@@ -112,10 +112,8 @@
     "exercises_other": "{{count}} exercises",
     "minutes_one": "about {{count}} min",
     "minutes_other": "about {{count}} min",
-    "lastTime": "Last time you did {{day}}",
     "start": "Start",
     "startError": "The plan could not be loaded. Check the connection and try again.",
-    "otherDays": "Or choose another day",
     "noDays": "This plan has no days yet.",
     "editPlan": "Edit the plan",
     "loading": "Loading your plan…",
@@ -150,7 +148,22 @@
       "empty": "No workouts in this period.",
       "loading": "Loading the calendar…",
       "loadError": "The calendar could not be loaded."
-    }
+    },
+    "ending": {
+      "lastWeekTitle": "The plan's last week",
+      "lastWeekText": "Its {{weeks}} weeks end on {{date}}.",
+      "endedTitle": "The plan has ended",
+      "endedText": "Its {{weeks}} weeks ended on {{date}}. Add weeks to keep going, or close it to choose the next.",
+      "extend": "Add weeks",
+      "addWeeks_one": "{{count}} week",
+      "addWeeks_other": "{{count}} weeks",
+      "close": "Close the plan",
+      "ignore": "Ignore",
+      "error": "That did not work. Check the connection and try again."
+    },
+    "startDay": "Start {{day}}",
+    "lastDone": "Last time",
+    "planDays": "The plan's days"
   },
   "plans": {
     "new": "New plan",
@@ -203,7 +216,12 @@
       "changedElsewhere": "This plan was changed somewhere else in the meantime. Your version was saved over it.",
       "forTime": "as fast as possible",
       "export": "Export",
-      "exportError": "The plan could not be exported. Try again."
+      "exportError": "The plan could not be exported. Try again.",
+      "restartTitle": "Start {{name}} again?",
+      "restartText": "Its {{weeks}} weeks ended on {{date}}. Start them again from today, or keep its dates.",
+      "restartToday": "Start again from today",
+      "restartKeep": "Keep the dates",
+      "restartCancel": "Not now"
     },
     "editor": {
       "newTitle": "New plan",
@@ -276,7 +294,9 @@
         "rpe": "An RPE from 1 to 10, such as 8 or 8.5.",
         "rest": "Seconds, up to 3600.",
         "seconds": "Whole seconds, from 1.",
-        "meters": "Whole meters, from 1."
+        "meters": "Whole meters, from 1.",
+        "duration": "A duration from 1 to 52 weeks.",
+        "date": "Not a valid date."
       },
       "dnd": {
         "instructions": "To pick up an exercise, press space or enter. Move it with the arrow keys, then press space or enter to drop it, or escape to cancel.",
@@ -291,7 +311,17 @@
         "added": "«{{exercise}}» added at the end of {{day}}. Save to keep it.",
         "full": "«{{exercise}}» was not added: {{day}} already has as many exercises as a day can hold.",
         "failed": "The exercise could not be added. Try again from its page."
-      }
+      },
+      "durationLabel": "Duration",
+      "durationHint": "Optional, never a limit: Home tells you when the plan is ending. Leave the first day empty and the plan's first workout sets it.",
+      "duration": "How long",
+      "durationNone": "No set duration",
+      "startsOn": "First day",
+      "durationOther": "Other",
+      "durationWeeks": "Weeks, 1 to {{max}}",
+      "planSection": "The plan",
+      "planSectionHint": "The name you see on Home and in the list of plans.",
+      "daysHint": "How many days the plan has and what they are called. Their exercises come next."
     },
     "lastUsed": "Used {{when}}",
     "neverUsed": "Never used yet",
@@ -334,6 +364,20 @@
         "notPlan": "This file is not a plan exported from AtleoPlan.",
         "newer": "This plan comes from a later version of AtleoPlan: update the app and try again."
       }
+    },
+    "duration": {
+      "weeks_one": "{{count}} week",
+      "weeks_other": "{{count}} weeks",
+      "withMonths_one": "{{weeks}} weeks (1 month)",
+      "withMonths_other": "{{weeks}} weeks ({{count}} months)",
+      "months_one": "{{count}} month",
+      "months_other": "{{count}} months"
+    },
+    "schedule": {
+      "notStarted": "{{length}} · starts with its first workout",
+      "upcoming": "{{length}} · starts on {{date}}",
+      "week": "Week {{week}} of {{weeks}} · started on {{date}}",
+      "ended": "{{length}} · ended on {{date}}"
     }
   },
   "exercises": {
@@ -438,7 +482,15 @@
       },
       "photosLater": "Photos come next: Create opens them.",
       "created": "Exercise created. Add its photos here, if you like.",
-      "done": "Go to the exercise"
+      "done": "Go to the exercise",
+      "exerciseSection": "The exercise",
+      "exerciseSectionHint": "The instructions, a step per line, are there during the workout.",
+      "loggingSection": "How it is logged",
+      "loggingSectionHint": "What each set asks for: weight and reps, reps only, a time or a distance.",
+      "musclesSection": "Muscles and equipment",
+      "musclesSectionHint": "The main muscle is what the library's filters look at; the others are optional.",
+      "videoSection": "Video",
+      "videoSectionHint": "A YouTube link, if you want a video to look at."
     },
     "photos": {
       "title": "Photos",

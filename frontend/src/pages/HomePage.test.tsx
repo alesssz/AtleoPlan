@@ -3,11 +3,12 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { HomeData } from '@/api/home'
-import { planKeys } from '@/api/plans'
+import { planKeys, type PlanSummary } from '@/api/plans'
 import type { WorkoutSession } from '@/api/sessions'
 import { loadActiveSession, loadFinished, storeActiveSession } from '@/components/workout/session-storage'
 import { startSession, workoutReducer } from '@/components/workout/workout-session'
-import { fakeApi, renderRoutes, signedInAs, type FakeAnswer } from '@/test/auth-helpers'
+import { dayKey } from '@/lib/calendar'
+import { fakeApi, renderRoutes, sentBody, signedInAs, type FakeAnswer } from '@/test/auth-helpers'
 import { testPlan, testPlanSummary } from '@/test/plan-helpers'
 import { HomePage } from './HomePage'
 
@@ -65,13 +66,18 @@ describe('HomePage', () => {
     const { router } = renderRoutes(routes, '/')
 
     const card = await screen.findByRole('region', { name: 'Push Pull Legs' })
-    expect(within(card).getByText('Suggested')).toBeInTheDocument()
-    expect(within(card).getByText('Day B – Legs', { selector: 'p' })).toBeInTheDocument()
-    expect(within(card).getByText('1 exercise')).toBeInTheDocument()
-    expect(within(card).getByText('about 8 min')).toBeInTheDocument()
-    expect(within(card).getByText('Last time you did Day A – Push')).toBeInTheDocument()
+    // Each day a tile with its numbers: the suggested one chosen, the last one done marked
+    const days = within(card).getByRole('list', { name: 'The plan\'s days' })
+    const dayB = within(days).getByRole('button', { name: /Day B – Legs/ })
+    expect(dayB).toHaveAttribute('aria-pressed', 'true')
+    expect(dayB).toHaveTextContent('Suggested')
+    expect(dayB).toHaveTextContent('1 exercise · about 8 min')
+    const dayA = within(days).getByRole('button', { name: /Day A – Push/ })
+    expect(dayA).toHaveAttribute('aria-pressed', 'false')
+    expect(dayA).toHaveTextContent('Last time')
+    expect(dayA).toHaveTextContent('3 exercises · about 25 min')
 
-    await userEvent.click(within(card).getByRole('button', { name: 'Start' }))
+    await userEvent.click(within(card).getByRole('button', { name: 'Start Day B – Legs' }))
 
     // The whole plan was read, then workout mode opened on Day B
     expect(await screen.findByText('workout mode')).toBeInTheDocument()
@@ -81,19 +87,19 @@ describe('HomePage', () => {
     expect(fake.mock.calls.map(([path]) => path)).toContain('/api/sessions/last-sets?exercises=40')
   })
 
-  it('chooses another day with its chip; Start then starts that one', async () => {
+  it('chooses another day with its tile; Start then starts that one', async () => {
     fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/home': homeAnswer(), ...startAnswers })
     renderRoutes(routes, '/')
 
     const card = await screen.findByRole('region', { name: 'Push Pull Legs' })
-    await userEvent.click(within(card).getByRole('button', { name: 'Day A – Push' }))
+    const days = within(card).getByRole('list', { name: 'The plan\'s days' })
+    await userEvent.click(within(days).getByRole('button', { name: /Day A – Push/ }))
 
-    // Day A on the card, no longer "Suggested", its chip pressed
-    expect(within(card).getByText('Day A – Push', { selector: 'p' })).toBeInTheDocument()
-    expect(within(card).queryByText('Suggested')).not.toBeInTheDocument()
-    expect(within(card).getByRole('button', { name: 'Day A – Push' })).toHaveAttribute('aria-pressed', 'true')
+    // Day A chosen; Day B keeps its "Suggested", as a suggestion only
+    expect(within(days).getByRole('button', { name: /Day A – Push/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(days).getByRole('button', { name: /Day B – Legs/ })).toHaveAttribute('aria-pressed', 'false')
 
-    await userEvent.click(within(card).getByRole('button', { name: 'Start' }))
+    await userEvent.click(within(card).getByRole('button', { name: 'Start Day A – Push' }))
     expect(await screen.findByText('workout mode')).toBeInTheDocument()
     expect(loadActiveSession()?.day_name).toBe('Day A – Push')
   })
@@ -102,7 +108,7 @@ describe('HomePage', () => {
     fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/home': homeAnswer(), 'GET /api/plans/plan-ppl': 'network' })
     renderRoutes(routes, '/')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Start' }))
+    await userEvent.click(await screen.findByRole('button', { name: /^Start Day/ }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The plan could not be loaded.')
     expect(loadActiveSession()).toBeNull()
@@ -117,7 +123,7 @@ describe('HomePage', () => {
 
     onlineManager.setOnline(false)
     const sentBefore = fake.mock.calls.length
-    await userEvent.click(within(card).getByRole('button', { name: 'Start' }))
+    await userEvent.click(within(card).getByRole('button', { name: /^Start Day/ }))
 
     expect(await screen.findByText('workout mode')).toBeInTheDocument()
     expect(loadActiveSession()?.day_name).toBe('Day B – Legs')
@@ -146,7 +152,7 @@ describe('HomePage', () => {
     ])))
 
     onlineManager.setOnline(false)
-    await userEvent.click(within(card).getByRole('button', { name: 'Start' }))
+    await userEvent.click(within(card).getByRole('button', { name: /^Start Day/ }))
 
     expect(await screen.findByText('workout mode')).toBeInTheDocument()
     expect(loadActiveSession()?.exercises[0]?.previous).toEqual(lastSquat.sets)
@@ -159,7 +165,7 @@ describe('HomePage', () => {
     const card = await screen.findByRole('region', { name: 'Push Pull Legs' })
 
     onlineManager.setOnline(false)
-    await userEvent.click(within(card).getByRole('button', { name: 'Start' }))
+    await userEvent.click(within(card).getByRole('button', { name: /^Start Day/ }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The plan could not be loaded.')
     expect(loadActiveSession()).toBeNull()
@@ -187,7 +193,7 @@ describe('HomePage', () => {
 
     expect(await screen.findByText('Workout in progress: Day A – Push')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Resume' })).toHaveAttribute('href', `/session/${session.id}`)
-    expect(await screen.findByRole('button', { name: 'Start' })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: /^Start Day/ })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Start a free workout' })).toBeDisabled()
   })
 
@@ -237,7 +243,7 @@ describe('HomePage', () => {
 
     // The banner gone, Start usable again; forgotten on the phone, no request
     await waitFor(() => expect(screen.queryByText('Workout in progress: Day A – Push')).not.toBeInTheDocument())
-    expect(await screen.findByRole('button', { name: 'Start' })).toBeEnabled()
+    expect(await screen.findByRole('button', { name: /^Start Day/ })).toBeEnabled()
     expect(loadActiveSession()).toBeNull()
     expect(fake.mock.calls.some(([path]) => path.startsWith('/api/sessions'))).toBe(false)
   })
@@ -277,6 +283,70 @@ describe('HomePage', () => {
     await router.navigate('/', { state: { workout: 'deleted' } })
 
     expect(await screen.findByText('Workout deleted.')).toBeInTheDocument()
+  })
+
+  describe('a plan with a duration', () => {
+    /** A plan of 4 weeks started `daysAgo` days ago, on this device's calendar. */
+    function startedDaysAgo(daysAgo: number, changes: Partial<PlanSummary> = {}) {
+      const start = new Date()
+      start.setDate(start.getDate() - daysAgo)
+      return testPlanSummary({ duration_weeks: 4, starts_on: dayKey(start), ...changes })
+    }
+
+    it('says its week, and nothing more before its last week', async () => {
+      fakeApi({ 'GET /api/home': homeAnswer({ active_plan: startedDaysAgo(9) }) })
+      renderRoutes(routes, '/')
+
+      expect(await screen.findByText(/^Week 2 of 4 · started on/)).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'The plan\'s last week' })).not.toBeInTheDocument()
+    })
+
+    it('says in its last week that it is ending, and adds weeks', async () => {
+      const fake = fakeApi({
+        'GET /api/home': homeAnswer({ active_plan: startedDaysAgo(25) }),
+        'POST /api/plans/plan-ppl/extend': { status: 200, body: { data: testPlanSummary({ duration_weeks: 6 }) } },
+      })
+      renderRoutes(routes, '/')
+
+      const notice = await screen.findByRole('region', { name: 'The plan\'s last week' })
+      await userEvent.click(within(notice).getByRole('button', { name: '2 weeks' }))
+
+      await waitFor(() => expect(sentBody(fake, '/api/plans/plan-ppl/extend')).toEqual({ weeks: 2 }))
+    })
+
+    it('says it has ended, and remembers on the server that the notice was ignored', async () => {
+      const fake = fakeApi({
+        'GET /api/home': homeAnswer({ active_plan: startedDaysAgo(40) }),
+        'POST /api/plans/plan-ppl/dismiss-ending': { status: 200, body: { data: testPlanSummary() } },
+      })
+      renderRoutes(routes, '/')
+
+      const notice = await screen.findByRole('region', { name: 'The plan has ended' })
+      await userEvent.click(within(notice).getByRole('button', { name: 'Ignore' }))
+
+      await waitFor(() => expect(fake.mock.calls.some(([path, init]) => path === '/api/plans/plan-ppl/dismiss-ending' && init?.method === 'POST')).toBe(true))
+    })
+
+    it('closes the plan, and opens the list to choose the next', async () => {
+      fakeApi({
+        'GET /api/home': homeAnswer({ active_plan: startedDaysAgo(40) }),
+        'POST /api/plans/plan-ppl/archive': { status: 200, body: { data: testPlanSummary({ archived_at: '2026-11-27T10:00:00Z' }) } },
+      })
+      const { router } = renderRoutes([...routes, { path: 'plans', element: <p>the plans</p> }], '/')
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Close the plan' }))
+
+      expect(await screen.findByText('the plans')).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/plans')
+    })
+
+    it('says nothing once ignored', async () => {
+      fakeApi({ 'GET /api/home': homeAnswer({ active_plan: startedDaysAgo(40, { duration_notice_dismissed: true }) }) })
+      renderRoutes(routes, '/')
+
+      expect(await screen.findByText(/· ended on/)).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'The plan has ended' })).not.toBeInTheDocument()
+    })
   })
 
   it('offers to try again when Home cannot be read', async () => {

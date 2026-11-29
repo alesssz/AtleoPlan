@@ -55,6 +55,9 @@ export function testPlanSummary(changes: Partial<PlanSummary> = {}): PlanSummary
     is_active: true,
     archived_at: null,
     updated_at: '2026-11-07T09:00:00.000000Z',
+    duration_weeks: null,
+    starts_on: null,
+    duration_notice_dismissed: false,
     days_count: 3,
     ...changes,
   }
@@ -73,6 +76,9 @@ export function testPlan(changes: Partial<Plan> = {}): Plan {
     version: 3,
     is_active: false,
     archived_at: null,
+    duration_weeks: null,
+    starts_on: null,
+    duration_notice_dismissed: false,
     updated_at: '2026-11-07T09:00:00.000000Z',
     days: [
       {

@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { loadActiveSession, storeActiveSession } from '@/components/workout/session-storage'
 import { startSession } from '@/components/workout/workout-session'
-import { fakeApi, renderRoutes, signedInAs, testUser, type FakeAnswer } from '@/test/auth-helpers'
+import { dayKey } from '@/lib/calendar'
+import { fakeApi, renderRoutes, sentBody, signedInAs, testUser, type FakeAnswer } from '@/test/auth-helpers'
 import { testPlan } from '@/test/plan-helpers'
 import { PlanDetailPage } from './PlanDetailPage'
 
@@ -210,6 +211,43 @@ describe('PlanDetailPage', () => {
     expect(await screen.findByText('Active')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Set as active' })).not.toBeInTheDocument()
     expect(fake.mock.calls.some(([path, init]) => path === '/api/plans/plan-ppl/activate' && init?.method === 'POST')).toBe(true)
+  })
+
+  it('says where the plan stands in its duration', async () => {
+    fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/plans/plan-ppl': planAnswer({ duration_weeks: 8, starts_on: null }) })
+    renderRoutes(routes, '/plans/plan-ppl')
+
+    expect(await screen.findByText('8 weeks (2 months) · starts with its first workout')).toBeInTheDocument()
+  })
+
+  it('asks whether a plan past its end starts again from today when set active', async () => {
+    const fake = fakeApi({
+      'GET /api/user': signedInAs(),
+      'GET /api/plans/plan-ppl': planAnswer({ duration_weeks: 4, starts_on: '2026-01-05' }),
+      'POST /api/plans/plan-ppl/activate': { status: 200, body: { data: {} } },
+    })
+    renderRoutes(routes, '/plans/plan-ppl')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Set as active' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Start Push Pull Legs again?' })
+    expect(within(dialog).getByText(/Its 4 weeks ended on February 1/)).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Start again from today' }))
+
+    await waitFor(() => expect(sentBody(fake, '/api/plans/plan-ppl/activate')).toEqual({ starts_on: dayKey(new Date()) }))
+  })
+
+  it('keeps the old dates when asked, setting it active with no body', async () => {
+    const fake = fakeApi({
+      'GET /api/user': signedInAs(),
+      'GET /api/plans/plan-ppl': planAnswer({ duration_weeks: 4, starts_on: '2026-01-05' }),
+      'POST /api/plans/plan-ppl/activate': { status: 200, body: { data: {} } },
+    })
+    renderRoutes(routes, '/plans/plan-ppl')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Set as active' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Keep the dates' }))
+
+    await waitFor(() => expect(fake.mock.calls.some(([path, init]) => path === '/api/plans/plan-ppl/activate' && init?.method === 'POST' && init.body === undefined)).toBe(true))
   })
 
   it('archives the plan, and offers to restore it', async () => {

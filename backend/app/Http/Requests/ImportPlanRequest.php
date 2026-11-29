@@ -6,6 +6,7 @@ use App\Actions\Plans\ExportPlan;
 use App\Enums\LoggingType;
 use App\Enums\MuscleRole;
 use App\Http\Requests\Concerns\ChecksListLengthsFirst;
+use App\Models\Plan;
 use App\Rules\SupersetsAreNeighbours;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -42,6 +43,8 @@ class ImportPlanRequest extends FormRequest
             'plan.name' => ['required', 'string', 'max:100'],
             'plan.goal' => ['nullable', 'string', 'max:100'],
             'plan.notes' => ['nullable', 'string', 'max:2000'],
+            // Missing in files from before durations
+            'plan.duration_weeks' => ['nullable', 'integer', 'between:1,'.Plan::MAX_DURATION_WEEKS],
             'plan.days' => ['present', 'array', 'max:14'],
             'plan.days.*.name' => ['required', 'string', 'max:50'],
             'plan.days.*.items' => ['present', 'array', 'max:30', new SupersetsAreNeighbours],

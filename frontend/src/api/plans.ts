@@ -64,6 +64,12 @@ interface PlanFields {
   is_active: boolean
   archived_at: string | null
   updated_at: string
+  /** How long it is meant to be followed, 1 to 52; null: no end (lib/plan-schedule.ts). */
+  duration_weeks: number | null
+  /** Its first day, "2026-10-05", on the user's calendar; set by its first workout when empty. */
+  starts_on: string | null
+  /** "Ignore" on Home's notice that it is ending. */
+  duration_notice_dismissed: boolean
 }
 
 export interface PlanSummary extends PlanFields {
@@ -159,6 +165,8 @@ export interface PlanInput {
   name: string
   goal: string | null
   notes: string | null
+  duration_weeks: number | null
+  starts_on: string | null
   days: PlanDayInput[]
 }
 
@@ -230,6 +238,39 @@ export function usePlanAction(id: string) {
   return useMutation({
     mutationFn: (action: PlanAction) =>
       request<{ data: PlanSummary }>(`/api/plans/${id}/${action}`, { method: 'POST' }).then(answer => answer.data),
+    onSuccess: () => refreshPlans(queryClient),
+  })
+}
+
+/**
+ * Sets the plan active and starts it again that day: a plan taken up after
+ * its end. `starts_on` is the device's day.
+ */
+export function useStartPlanAgain(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (startsOn: string) =>
+      request<{ data: PlanSummary }>(`/api/plans/${id}/activate`, { method: 'POST', body: { starts_on: startsOn } }).then(answer => answer.data),
+    onSuccess: () => refreshPlans(queryClient),
+  })
+}
+
+/** Weeks more, from Home's notice that the plan is ending. */
+export function useExtendPlan(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (weeks: number) =>
+      request<{ data: PlanSummary }>(`/api/plans/${id}/extend`, { method: 'POST', body: { weeks } }).then(answer => answer.data),
+    onSuccess: () => refreshPlans(queryClient),
+  })
+}
+
+/** "Ignore" on Home's notice: kept on the server, so no other device shows it. */
+export function useDismissPlanEnding(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      request<{ data: PlanSummary }>(`/api/plans/${id}/dismiss-ending`, { method: 'POST' }).then(answer => answer.data),
     onSuccess: () => refreshPlans(queryClient),
   })
 }

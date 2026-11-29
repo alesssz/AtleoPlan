@@ -51,6 +51,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::post('/plans/{plan}/activate', [PlanController::class, 'activate']);
         Route::post('/plans/{plan}/archive', [PlanController::class, 'archive']);
         Route::post('/plans/{plan}/unarchive', [PlanController::class, 'unarchive']);
+        Route::post('/plans/{plan}/extend', [PlanController::class, 'extend']);
+        Route::post('/plans/{plan}/dismiss-ending', [PlanController::class, 'dismissEnding']);
         Route::get('/plans/{plan}/export', [PlanController::class, 'export']);
         Route::post('/plans/import', [PlanController::class, 'import'])->middleware('throttle:imports');
 

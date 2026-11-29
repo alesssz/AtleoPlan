@@ -54,7 +54,7 @@ it('sends each plan with its number of days, not the days', function () {
 
     expect($plan['days_count'])->toBe(3)
         ->and($plan)->not->toHaveKey('days')
-        ->and(array_keys($plan))->toBe(['id', 'name', 'goal', 'notes', 'version', 'is_active', 'archived_at', 'updated_at', 'days_count', 'last_used_at']);
+        ->and(array_keys($plan))->toBe(['id', 'name', 'goal', 'notes', 'version', 'is_active', 'archived_at', 'duration_weeks', 'starts_on', 'duration_notice_dismissed', 'updated_at', 'days_count', 'last_used_at']);
 });
 
 it('says when each plan was last used: its latest finished workout, deleted ones left out', function () {

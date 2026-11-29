@@ -6,6 +6,7 @@
  */
 import type { Exercise, LoggingType } from '@/api/exercises'
 import type { Plan, PlanInput, PlanItem, PlanSetInput, SetType } from '@/api/plans'
+import { parseDayKey } from '@/lib/calendar'
 import { formatNumber, type WeightUnit } from '@/lib/format'
 import { KG_PER_LB, weightIn } from './plan-format'
 
@@ -63,11 +64,18 @@ export interface PlanDraft {
   goal: string
   /** '' for none. */
   notes: string
+  /** Whole weeks, '1' to '52'; '' for none. */
+  durationWeeks: string
+  /** "2026-10-05", as a date field gives it; '' for none. */
+  startsOn: string
   days: DraftDay[]
 }
 
 /** The limits of the backend (PlanRequest), enforced on screen too. */
 export const LIMITS = { days: 14, items: 30, sets: 20 } as const
+
+/** The longest duration, a year (backend Plan::MAX_DURATION_WEEKS). */
+export const MAX_DURATION_WEEKS = 52
 
 /** The set types, in the order the list of SetTypeSelect.tsx shows them. */
 export const SET_TYPES: readonly SetType[] = ['normal', 'warm_up', 'drop', 'failure']
@@ -212,7 +220,7 @@ export function dayLetter(index: number): string {
  * @param dayName the first day's name, translated: "Day A"
  */
 export function emptyDraft(dayName: string): PlanDraft {
-  return { id: newId(), version: null, name: '', goal: '', notes: '', days: [{ id: newId(), name: dayName, items: [] }] }
+  return { id: newId(), version: null, name: '', goal: '', notes: '', durationWeeks: '', startsOn: '', days: [{ id: newId(), name: dayName, items: [] }] }
 }
 
 /**
@@ -230,6 +238,8 @@ export function draftFromPlan(plan: Plan, unit: WeightUnit, language: string): P
     name: plan.name,
     goal: plan.goal ?? '',
     notes: plan.notes ?? '',
+    durationWeeks: plan.duration_weeks === null ? '' : String(plan.duration_weeks),
+    startsOn: plan.starts_on ?? '',
     days: plan.days.map(day => ({
       id: day.id,
       name: day.name,
@@ -294,6 +304,8 @@ export function toPlanInput(draft: PlanDraft, unit: WeightUnit): PlanInput {
     name: draft.name.trim(),
     goal: orNull(draft.goal),
     notes: orNull(draft.notes),
+    duration_weeks: draft.durationWeeks === '' ? null : Number(draft.durationWeeks),
+    starts_on: orNull(draft.startsOn),
     days: draft.days.map(day => ({
       id: day.id,
       name: day.name.trim(),
@@ -322,7 +334,7 @@ export function toPlanInput(draft: PlanDraft, unit: WeightUnit): PlanInput {
  * @param unit the user's weight unit
  */
 export function draftItemAsPlanItem(item: DraftItem, unit: WeightUnit): PlanItem {
-  const input = toPlanInput({ id: '', version: null, name: '', goal: '', notes: '', days: [{ id: '', name: '', items: [item] }] }, unit)
+  const input = toPlanInput({ id: '', version: null, name: '', goal: '', notes: '', durationWeeks: '', startsOn: '', days: [{ id: '', name: '', items: [item] }] }, unit)
   const converted = input.days[0]!.items[0]!
   return {
     ...converted,
@@ -357,6 +369,10 @@ export function validateDraft(draft: PlanDraft, unit: WeightUnit): DraftErrors {
   else if (draft.name.trim().length > 100) errors.name = 'plans.editor.errors.tooLong'
   if (draft.goal.trim().length > 100) errors.goal = 'plans.editor.errors.tooLong'
   if (draft.notes.trim().length > 2000) errors.notes = 'plans.editor.errors.tooLong'
+  // A select and a date field: wrong only in a draft kept from elsewhere
+  const weeks = parseWhole(draft.durationWeeks)
+  if (weeks !== null && (Number.isNaN(weeks) || weeks < 1 || weeks > MAX_DURATION_WEEKS)) errors.durationWeeks = 'plans.editor.errors.duration'
+  if (draft.startsOn !== '' && parseDayKey(draft.startsOn) === null) errors.startsOn = 'plans.editor.errors.date'
 
   draft.days.forEach((day, d) => {
     if (day.name.trim() === '') errors[`days.${d}.name`] = 'plans.editor.errors.dayNameRequired'
@@ -398,6 +414,8 @@ const SERVER_FIELDS: Record<string, string> = {
   target_duration_seconds: 'seconds',
   target_distance_meters: 'meters',
   rest_seconds: 'rest',
+  duration_weeks: 'durationWeeks',
+  starts_on: 'startsOn',
 }
 
 /**
@@ -464,7 +482,7 @@ export type SetField = 'reps' | 'weight' | 'rpe' | 'seconds' | 'meters'
 
 /** `day`, `item` and `set` are indexes. */
 export type DraftAction
-  = | { type: 'setPlanField', field: 'name' | 'goal' | 'notes', value: string }
+  = | { type: 'setPlanField', field: 'name' | 'goal' | 'notes' | 'durationWeeks' | 'startsOn', value: string }
     | { type: 'addDay', name: string }
     | { type: 'renameDay', day: number, name: string }
     | { type: 'moveDay', from: number, to: number }

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Actions\Plans\ExportPlan;
 use App\Actions\Plans\ImportPlan;
 use App\Actions\Plans\SavePlan;
+use App\Http\Requests\ActivatePlanRequest;
+use App\Http\Requests\ExtendPlanRequest;
 use App\Http\Requests\ImportPlanRequest;
 use App\Http\Requests\ListPlansRequest;
 use App\Http\Requests\StorePlanRequest;
@@ -112,12 +114,56 @@ class PlanController extends Controller
     /**
      * Replaces the active plan. A single column, so two plans can never be
      * active at once.
+     *
+     * With `starts_on`, the plan starts again that day: a plan taken up after
+     * its end. The start is an editor's field, hence the new version.
      */
-    public function activate(Request $request, Plan $plan): PlanResource
+    public function activate(ActivatePlanRequest $request, Plan $plan): PlanResource
     {
         Gate::authorize('activate', $plan);
 
-        $request->user()->activePlan()->associate($plan)->save();
+        DB::transaction(function () use ($request, $plan) {
+            $request->user()->activePlan()->associate($plan)->save();
+
+            if ($request->has('starts_on')) {
+                $plan->starts_on = $request->validated('starts_on');
+                $plan->duration_notice_dismissed_at = null;
+                $plan->version++;
+                $plan->save();
+            }
+        });
+
+        return new PlanResource($plan->loadCount('days'));
+    }
+
+    /**
+     * POST /api/plans/{plan}/extend: weeks more, from the notice that the plan
+     * is ending. A new end, so the notice may come back for it; the duration
+     * is an editor's field, hence the new version.
+     */
+    public function extend(ExtendPlanRequest $request, Plan $plan): PlanResource
+    {
+        Gate::authorize('update', $plan);
+
+        $plan->duration_weeks = ($plan->duration_weeks ?? 0) + $request->integer('weeks');
+        $plan->duration_notice_dismissed_at = null;
+        $plan->version++;
+        $plan->save();
+
+        return new PlanResource($plan->loadCount('days'));
+    }
+
+    /**
+     * POST /api/plans/{plan}/dismiss-ending: "Ignore" on the notice that the
+     * plan is ending. Kept on the server, so another device does not show it
+     * again; a new duration or start brings it back (SavePlan).
+     */
+    public function dismissEnding(Plan $plan): PlanResource
+    {
+        Gate::authorize('update', $plan);
+
+        $plan->duration_notice_dismissed_at = now();
+        $plan->save();
 
         return new PlanResource($plan->loadCount('days'));
     }

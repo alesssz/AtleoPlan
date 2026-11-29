@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\SetType;
 use App\Http\Requests\Concerns\ChecksListLengthsFirst;
 use App\Http\Requests\Concerns\LowercasesIds;
+use App\Models\Plan;
 use App\Rules\SupersetsAreNeighbours;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
@@ -85,6 +86,10 @@ abstract class PlanRequest extends FormRequest
             'name' => ['required', 'string', 'max:100'],
             'goal' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            // Both optional, each without the other: a plan with a start and
+            // no duration simply never ends
+            'duration_weeks' => ['nullable', 'integer', 'between:1,'.Plan::MAX_DURATION_WEEKS],
+            'starts_on' => ['nullable', 'date_format:Y-m-d'],
 
             'days' => ['present', 'array', 'max:14'],
             // A non-UUID fails 'uuid' first, and Laravel then skips the rules

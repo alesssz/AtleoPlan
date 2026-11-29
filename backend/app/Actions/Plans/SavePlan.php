@@ -73,7 +73,9 @@ class SavePlan
     }
 
     /**
-     * A field left out is emptied: the body is the whole plan.
+     * A field left out is emptied: the body is the whole plan. A new duration
+     * or start is a new end, so a notice dismissed for the old one may come
+     * back.
      *
      * @param  array<string, mixed>  $data
      */
@@ -83,7 +85,12 @@ class SavePlan
             'name' => $data['name'],
             'goal' => $data['goal'] ?? null,
             'notes' => $data['notes'] ?? null,
+            'duration_weeks' => $data['duration_weeks'] ?? null,
+            'starts_on' => $data['starts_on'] ?? null,
         ]);
+        if ($plan->isDirty(['duration_weeks', 'starts_on'])) {
+            $plan->duration_notice_dismissed_at = null;
+        }
     }
 
     /**
