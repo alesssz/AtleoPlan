@@ -112,10 +112,8 @@
     "exercises_other": "{{count}} ejercicios",
     "minutes_one": "unos {{count}} min",
     "minutes_other": "unos {{count}} min",
-    "lastTime": "La última vez hiciste {{day}}",
     "start": "Empezar",
     "startError": "No se pudo cargar el plan. Revisa la conexión y vuelve a intentarlo.",
-    "otherDays": "O elige otro día",
     "noDays": "Este plan aún no tiene días.",
     "editPlan": "Editar el plan",
     "loading": "Cargando tu plan…",
@@ -150,7 +148,22 @@
       "empty": "Ningún entrenamiento en este periodo.",
       "loading": "Cargando el calendario…",
       "loadError": "No se pudo cargar el calendario."
-    }
+    },
+    "ending": {
+      "lastWeekTitle": "Última semana de la rutina",
+      "lastWeekText": "Sus {{weeks}} semanas terminan el {{date}}.",
+      "endedTitle": "La rutina ha terminado",
+      "endedText": "Sus {{weeks}} semanas terminaron el {{date}}. Añade semanas para seguir, o ciérrala para elegir la siguiente.",
+      "extend": "Añadir semanas",
+      "addWeeks_one": "{{count}} semana",
+      "addWeeks_other": "{{count}} semanas",
+      "close": "Cerrar la rutina",
+      "ignore": "Ignorar",
+      "error": "No ha funcionado. Revisa la conexión e inténtalo de nuevo."
+    },
+    "startDay": "Empezar {{day}}",
+    "lastDone": "La última vez",
+    "planDays": "Los días del plan"
   },
   "plans": {
     "new": "Nueva rutina",
@@ -203,7 +216,12 @@
       "changedElsewhere": "Esta rutina se cambió en otro lugar mientras tanto. Tu versión la ha reemplazado.",
       "forTime": "lo más rápido posible",
       "export": "Exportar",
-      "exportError": "No se pudo exportar la rutina. Inténtalo de nuevo."
+      "exportError": "No se pudo exportar la rutina. Inténtalo de nuevo.",
+      "restartTitle": "¿Empezar {{name}} de nuevo?",
+      "restartText": "Sus {{weeks}} semanas terminaron el {{date}}. Empiézalas de nuevo hoy, o mantén sus fechas.",
+      "restartToday": "Empezar de nuevo hoy",
+      "restartKeep": "Mantener las fechas",
+      "restartCancel": "Ahora no"
     },
     "editor": {
       "newTitle": "Nueva rutina",
@@ -276,7 +294,9 @@
         "rpe": "Un RPE de 1 a 10, como 8 u 8,5.",
         "rest": "Segundos, hasta 3600.",
         "seconds": "Segundos enteros, desde 1.",
-        "meters": "Metros enteros, desde 1."
+        "meters": "Metros enteros, desde 1.",
+        "duration": "Una duración de 1 a 52 semanas.",
+        "date": "No es una fecha válida."
       },
       "dnd": {
         "instructions": "Para coger un ejercicio pulsa espacio o intro. Muévelo con las flechas y pulsa espacio o intro para soltarlo, o escape para cancelar.",
@@ -291,7 +311,17 @@
         "added": "«{{exercise}}» añadido al final de {{day}}. Guarda para conservarlo.",
         "full": "«{{exercise}}» no se ha añadido: {{day}} ya tiene todos los ejercicios que caben en un día.",
         "failed": "No se ha podido añadir el ejercicio. Vuelve a intentarlo desde su página."
-      }
+      },
+      "durationLabel": "Duración",
+      "durationHint": "Opcional, nunca un límite: Inicio te avisa cuando la rutina está por terminar. Si dejas vacío el primer día, lo fija el primer entrenamiento con la rutina.",
+      "duration": "Cuánto dura",
+      "durationNone": "Sin duración",
+      "startsOn": "Primer día",
+      "durationOther": "Otra",
+      "durationWeeks": "Semanas, de 1 a {{max}}",
+      "planSection": "La rutina",
+      "planSectionHint": "El nombre que ves en Inicio y en la lista de rutinas.",
+      "daysHint": "Cuántos días tiene la rutina y cómo se llaman. Los ejercicios, en el paso siguiente."
     },
     "lastUsed": "Usado {{when}}",
     "neverUsed": "Aún sin usar",
@@ -334,6 +364,20 @@
         "notPlan": "Este archivo no es una rutina exportada de AtleoPlan.",
         "newer": "Esta rutina viene de una versión más reciente de AtleoPlan: actualiza la app e inténtalo de nuevo."
       }
+    },
+    "duration": {
+      "weeks_one": "{{count}} semana",
+      "weeks_other": "{{count}} semanas",
+      "withMonths_one": "{{weeks}} semanas (1 mes)",
+      "withMonths_other": "{{weeks}} semanas ({{count}} meses)",
+      "months_one": "{{count}} mes",
+      "months_other": "{{count}} meses"
+    },
+    "schedule": {
+      "notStarted": "{{length}} · empieza con su primer entrenamiento",
+      "upcoming": "{{length}} · empieza el {{date}}",
+      "week": "Semana {{week}} de {{weeks}} · empezó el {{date}}",
+      "ended": "{{length}} · terminó el {{date}}"
     }
   },
   "exercises": {
@@ -438,7 +482,15 @@
       },
       "photosLater": "Las fotos vienen justo después: Crear las abre.",
       "created": "Ejercicio creado. Si quieres, añade aquí sus fotos.",
-      "done": "Ir al ejercicio"
+      "done": "Ir al ejercicio",
+      "exerciseSection": "El ejercicio",
+      "exerciseSectionHint": "Las instrucciones, un paso por línea, las tienes durante el entrenamiento.",
+      "loggingSection": "Cómo se registra",
+      "loggingSectionHint": "Qué pide cada serie: peso y repeticiones, solo repeticiones, un tiempo o una distancia.",
+      "musclesSection": "Músculos y equipamiento",
+      "musclesSectionHint": "El músculo principal es el que miran los filtros de la biblioteca; los demás son opcionales.",
+      "videoSection": "Vídeo",
+      "videoSectionHint": "Un enlace de YouTube, si quieres un vídeo de referencia."
     },
     "photos": {
       "title": "Fotos",

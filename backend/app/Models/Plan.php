@@ -21,12 +21,21 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
  * generates a UUIDv7 only when it is empty. StorePlanRequest refuses an id that
  * belongs to someone else's plan.
  *
- * user_id, version and archived_at are set by the code
- * (`$user->plans()->make()`, SavePlan, PlanController), never mass-assigned.
+ * user_id, version, archived_at and duration_notice_dismissed_at are set by
+ * the code (`$user->plans()->make()`, SavePlan, PlanController), never
+ * mass-assigned.
+ *
+ * **A duration is optional, never a constraint**: `duration_weeks` and
+ * `starts_on` say how long the plan is meant to be followed, from which day of
+ * the user's calendar. The app works out the weeks and the end in the
+ * device's own day; Home says when the plan is nearing its end.
  */
-#[Fillable(['id', 'name', 'goal', 'notes'])]
+#[Fillable(['id', 'name', 'goal', 'notes', 'duration_weeks', 'starts_on'])]
 class Plan extends Model
 {
+    /** The longest duration, a year. */
+    public const MAX_DURATION_WEEKS = 52;
+
     /** @use HasFactory<PlanFactory> */
     use HasFactory, HasUuids;
 
@@ -38,6 +47,9 @@ class Plan extends Model
         return [
             'version' => 'integer',
             'archived_at' => 'datetime',
+            'duration_weeks' => 'integer',
+            'starts_on' => 'date',
+            'duration_notice_dismissed_at' => 'datetime',
         ];
     }
 

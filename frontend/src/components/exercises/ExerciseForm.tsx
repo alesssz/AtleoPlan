@@ -13,6 +13,7 @@ import { LOGGING_TYPES, type Exercise, type ExerciseInput } from '@/api/exercise
 import { useMuscles } from '@/api/muscles'
 import { FormBanner } from '@/components/FormBanner'
 import { FormField } from '@/components/FormField'
+import { FormSection } from '@/components/FormSection'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -73,107 +74,116 @@ export function ExerciseForm({ defaultValues, save, onSaved, submitLabel, cancel
   }
 
   return (
-    // noValidate: the messages come from the schema, translated. The grids
-    // follow the form's width, not the screen's: in the plan editor's picker it
-    // sits in a narrow window
+    // noValidate: the messages come from the schema, translated. A form with
+    // sections (D1.5), laid out by its own width, not the screen's: in the
+    // plan editor's picker it sits in a narrow window
     <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="@container flex flex-col gap-6">
       {errors.root?.message && <FormBanner variant="error">{errors.root.message}</FormBanner>}
 
-      <p className="text-sm text-muted-foreground">
-        {t('exercises.editor.languageHint', { language: LANGUAGE_NAMES[language] })}
-      </p>
+      <div className="flex flex-col divide-y">
+        <FormSection
+          title={t('exercises.editor.exerciseSection')}
+          description={`${t('exercises.editor.languageHint', { language: LANGUAGE_NAMES[language] })} ${t('exercises.editor.exerciseSectionHint')}`}
+        >
+          <FormField label={t('exercises.editor.name')} error={errors.name?.message} autoComplete="off" {...form.register('name')} />
 
-      <FormField label={t('exercises.editor.name')} error={errors.name?.message} autoComplete="off" {...form.register('name')} />
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={ids.description}>{t('exercises.editor.description')}</Label>
+            <Textarea
+              id={ids.description}
+              rows={3}
+              aria-invalid={errors.description ? true : undefined}
+              className="rounded-xl"
+              {...form.register('description')}
+            />
+            {errors.description && <p role="alert" className="text-sm text-destructive">{errors.description.message}</p>}
+          </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={ids.description}>{t('exercises.editor.description')}</Label>
-        <Textarea
-          id={ids.description}
-          rows={3}
-          aria-invalid={errors.description ? true : undefined}
-          className="rounded-xl"
-          {...form.register('description')}
-        />
-        {errors.description && <p role="alert" className="text-sm text-destructive">{errors.description.message}</p>}
-      </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={ids.instructions}>{t('exercises.editor.instructions')}</Label>
+            <Textarea id={ids.instructions} rows={5} aria-describedby={ids.instructionsHint} className="rounded-xl" {...form.register('instructions')} />
+            <p id={ids.instructionsHint} className="text-sm text-muted-foreground">{t('exercises.editor.instructionsHint')}</p>
+            {errors.instructions && <p role="alert" className="text-sm text-destructive">{errors.instructions.message}</p>}
+          </div>
+        </FormSection>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={ids.instructions}>{t('exercises.editor.instructions')}</Label>
-        <Textarea id={ids.instructions} rows={5} aria-describedby={ids.instructionsHint} className="rounded-xl" {...form.register('instructions')} />
-        <p id={ids.instructionsHint} className="text-sm text-muted-foreground">{t('exercises.editor.instructionsHint')}</p>
-        {errors.instructions && <p role="alert" className="text-sm text-destructive">{errors.instructions.message}</p>}
-      </div>
+        <FormSection title={t('exercises.editor.loggingSection')} description={t('exercises.editor.loggingSectionHint')}>
+          <div className="flex flex-col gap-2 @md:max-w-72">
+            <Label htmlFor={ids.logging}>{t('exercises.editor.loggingType')}</Label>
+            <NativeSelect id={ids.logging} className={SELECT_CLASSES} {...form.register('logging_type')}>
+              {LOGGING_TYPES.map(type => (
+                <NativeSelectOption key={type} value={type}>{t(`exercises.logging.${type}`)}</NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
+        </FormSection>
 
-      <div className="grid gap-6 @xl:grid-cols-3">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={ids.primary}>{t('exercises.editor.primaryMuscle')}</Label>
-          <NativeSelect id={ids.primary} className={SELECT_CLASSES} {...form.register('primary_muscle')}>
-            <NativeSelectOption value="">{t('exercises.editor.noMuscle')}</NativeSelectOption>
-            {(muscles.data ?? []).map(muscle => (
-              <NativeSelectOption key={muscle.id} value={String(muscle.id)}>{muscle.name}</NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={ids.equipment}>{t('exercises.editor.equipment')}</Label>
-          <NativeSelect id={ids.equipment} aria-invalid={errors.equipment_id ? true : undefined} className={SELECT_CLASSES} {...form.register('equipment_id')}>
-            <NativeSelectOption value="">{t('exercises.editor.noEquipment')}</NativeSelectOption>
-            {(equipment.data ?? []).map(item => (
-              <NativeSelectOption key={item.id} value={String(item.id)}>{item.name}</NativeSelectOption>
-            ))}
-          </NativeSelect>
-          {errors.equipment_id && <p role="alert" className="text-sm text-destructive">{errors.equipment_id.message}</p>}
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={ids.logging}>{t('exercises.editor.loggingType')}</Label>
-          <NativeSelect id={ids.logging} className={SELECT_CLASSES} {...form.register('logging_type')}>
-            {LOGGING_TYPES.map(type => (
-              <NativeSelectOption key={type} value={type}>{t(`exercises.logging.${type}`)}</NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </div>
-      </div>
-
-      <Controller
-        control={form.control}
-        name="secondary_muscles"
-        render={({ field }) => (
-          <fieldset className="flex flex-col gap-3">
-            <legend className="mb-3 text-sm font-medium">{t('exercises.editor.secondaryMuscles')}</legend>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-3 @xl:grid-cols-3">
-              {(muscles.data ?? []).map((muscle) => {
-                const id = `${ids.secondary}-${muscle.id}`
-                const isPrimary = String(muscle.id) === primaryMuscle
-                return (
-                  <div key={muscle.id} className="flex min-h-8 items-center gap-3">
-                    <Checkbox
-                      id={id}
-                      // The main muscle cannot be secondary as well
-                      checked={!isPrimary && field.value.includes(muscle.id)}
-                      disabled={isPrimary}
-                      onCheckedChange={checked => field.onChange(
-                        checked ? [...field.value, muscle.id] : field.value.filter(value => value !== muscle.id),
-                      )}
-                    />
-                    <Label htmlFor={id} className="font-normal">{muscle.name}</Label>
-                  </div>
-                )
-              })}
+        <FormSection title={t('exercises.editor.musclesSection')} description={t('exercises.editor.musclesSectionHint')}>
+          <div className="grid gap-4 @xl:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={ids.primary}>{t('exercises.editor.primaryMuscle')}</Label>
+              <NativeSelect id={ids.primary} className={SELECT_CLASSES} {...form.register('primary_muscle')}>
+                <NativeSelectOption value="">{t('exercises.editor.noMuscle')}</NativeSelectOption>
+                {(muscles.data ?? []).map(muscle => (
+                  <NativeSelectOption key={muscle.id} value={String(muscle.id)}>{muscle.name}</NativeSelectOption>
+                ))}
+              </NativeSelect>
             </div>
-          </fieldset>
-        )}
-      />
 
-      <FormField
-        label={t('exercises.editor.youtube')}
-        type="url"
-        inputMode="url"
-        placeholder={t('exercises.editor.youtubeHint')}
-        error={errors.youtube_url?.message}
-        {...form.register('youtube_url')}
-      />
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={ids.equipment}>{t('exercises.editor.equipment')}</Label>
+              <NativeSelect id={ids.equipment} aria-invalid={errors.equipment_id ? true : undefined} className={SELECT_CLASSES} {...form.register('equipment_id')}>
+                <NativeSelectOption value="">{t('exercises.editor.noEquipment')}</NativeSelectOption>
+                {(equipment.data ?? []).map(item => (
+                  <NativeSelectOption key={item.id} value={String(item.id)}>{item.name}</NativeSelectOption>
+                ))}
+              </NativeSelect>
+              {errors.equipment_id && <p role="alert" className="text-sm text-destructive">{errors.equipment_id.message}</p>}
+            </div>
+          </div>
+
+          <Controller
+            control={form.control}
+            name="secondary_muscles"
+            render={({ field }) => (
+              <fieldset className="flex flex-col gap-3">
+                <legend className="mb-3 text-sm font-medium">{t('exercises.editor.secondaryMuscles')}</legend>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-3 @xl:grid-cols-3">
+                  {(muscles.data ?? []).map((muscle) => {
+                    const id = `${ids.secondary}-${muscle.id}`
+                    const isPrimary = String(muscle.id) === primaryMuscle
+                    return (
+                      <div key={muscle.id} className="flex min-h-8 items-center gap-3">
+                        <Checkbox
+                          id={id}
+                          // The main muscle cannot be secondary as well
+                          checked={!isPrimary && field.value.includes(muscle.id)}
+                          disabled={isPrimary}
+                          onCheckedChange={checked => field.onChange(
+                            checked ? [...field.value, muscle.id] : field.value.filter(value => value !== muscle.id),
+                          )}
+                        />
+                        <Label htmlFor={id} className="font-normal">{muscle.name}</Label>
+                      </div>
+                    )
+                  })}
+                </div>
+              </fieldset>
+            )}
+          />
+        </FormSection>
+
+        <FormSection title={t('exercises.editor.videoSection')} description={t('exercises.editor.videoSectionHint')}>
+          <FormField
+            label={t('exercises.editor.youtube')}
+            type="url"
+            inputMode="url"
+            placeholder={t('exercises.editor.youtubeHint')}
+            error={errors.youtube_url?.message}
+            {...form.register('youtube_url')}
+          />
+        </FormSection>
+      </div>
 
       {/* Save first for the keyboard: the main action */}
       <div className="flex flex-wrap gap-3">

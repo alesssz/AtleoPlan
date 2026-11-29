@@ -79,6 +79,7 @@ class ImportPlan
                 'name' => $file['plan']['name'],
                 'goal' => $file['plan']['goal'] ?? null,
                 'notes' => $file['plan']['notes'] ?? null,
+                'duration_weeks' => $file['plan']['duration_weeks'] ?? null,
                 'days' => array_map(fn (array $day) => [
                     'name' => $day['name'],
                     'items' => array_map(fn (array $item) => [

@@ -266,13 +266,17 @@ Photos and Duplicate as mine: [C2.5.9](#c259-the-photos-of-an-exercise).
 | `POST /api/plans` | Creates a whole plan | 201; 200 when the same id is sent again; 422; 429 |
 | `PUT /api/plans/{id}` | Saves the whole plan | 200 with `meta.changed_elsewhere`; 403; 422; 429 |
 | `DELETE /api/plans/{id}` | Deletes it with its days, items and sets | 204; 403 |
-| `POST /api/plans/{id}/activate` | Makes it the active plan | 200; 403 someone else's or archived |
+| `POST /api/plans/{id}/activate` | Makes it the active plan; with `{ "starts_on": "2026-11-27" }`, also starts it again that day (a plan past its end) | 200; 422; 403 someone else's or archived |
+| `POST /api/plans/{id}/extend` | `{ "weeks": 2 }` more, from Home's notice; the notice may come back for the new end | 200; 422 past 52 weeks in all; 403 |
+| `POST /api/plans/{id}/dismiss-ending` | "Ignore" on Home's notice that the plan is ending | 200; 403 |
 | `POST /api/plans/{id}/archive` | Archives it; if active, no plan is active any more | 200; 403 |
 | `POST /api/plans/{id}/unarchive` | Back to the list, not active | 200; 403 |
 | `GET /api/plans/{id}/export` | The plan file ([C2.5.8](#c258-a-plan-as-a-file)) | 200; 403 |
 | `POST /api/plans/import` | A plan file as a new plan, with `meta.created_exercises` | 201; 422 |
 
 **State changes are routes of their own** (`POST …/activate`), not `PATCH {"archived": true}`, which would mix them into the whole-plan save and its rules.
+
+**A plan's duration** ([D3.5.1](../design/D3-data-model.md#d351-plans)): `duration_weeks` and `starts_on` are whole-plan fields, saved by the editor (`PlanRequest`: 1 to 52, `Y-m-d`), and also changed by `extend`, by `activate` with `starts_on`, and by a plan's first workout (`SaveWorkoutSession`, [C2.5.7](#c257-the-workouts-endpoints)); each of those adds 1 to `version`, so an editor open elsewhere warns. A new duration or start empties `duration_notice_dismissed_at` (`SavePlan::fillPlan()`), so the notice comes back for the new end. The server works out no week: the app does, on the device's calendar (`lib/plan-schedule.ts`, [C1.18](C1-frontend.md#c118-home)).
 
 **`PlanResource`:**
 
@@ -285,6 +289,9 @@ Photos and Duplicate as mine: [C2.5.9](#c259-the-photos-of-an-exercise).
   "version": 1,
   "is_active": false,
   "archived_at": null,
+  "duration_weeks": 8,
+  "starts_on": "2026-10-05",
+  "duration_notice_dismissed": false,
   "updated_at": "2026-11-07T09:11:10.000000Z",
   "days": [
     {
@@ -411,6 +418,7 @@ PUT /api/sessions/0192…f30  { started_at, finished_at, exercises: [ { sets: [ 
    │   ├─ deleted ............... nothing written → 410 Gone: the phone stops resending
    │   └─ unknown ............... a new session of this user
    ├─ plan, day, each item: kept if still the user's, nulled otherwise
+   ├─ the plan's start, if it has a duration and none yet: the workout's day on the phone
    ├─ moments converted to UTC
    ├─ exercises and sets matched by UUID; those not sent are deleted
    └─ commit

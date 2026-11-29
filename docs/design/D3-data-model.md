@@ -371,7 +371,12 @@ Push Pull Legs                     plans        the name and the goal
 | `notes` | text, nullable | |
 | `version` | integer | Starts at 1, plus 1 on every save ([D3.5.7](#d357-when-a-plan-is-changed-in-two-places)) |
 | `archived_at` | timestampTz, nullable | Filled: archived ([D1.4.6](D1-ui.md#d146-plan-list)) |
+| `duration_weeks` | smallint, nullable | How long it is meant to be followed, 1 to 52 weeks; empty: no end |
+| `starts_on` | date, nullable | Its first day, on the user's calendar; set by its first workout when empty |
+| `duration_notice_dismissed_at` | timestampTz, nullable | When Home's notice that it is ending was ignored; emptied by a new duration or start |
 | `created_at`, `updated_at` | | |
+
+**A duration is optional, never a constraint.** Nothing is refused past the end: Home says the plan is ending, from its last week on, and offers more weeks, closing it or ignoring the notice ([D1.4.2](D1-ui.md#d142-home)). **`starts_on` is a date, not a moment:** the weeks are counted on the phone's calendar, as the server knows no time zone, and the first workout's day is read from the moment the phone sent, offset included. **Weeks, not months:** extensions are in weeks, and "8 weeks (2 months)" is shown for a multiple of four. The start is not in the plan file ([D3.5.8](#d358-the-plan-file)): whoever imports a plan begins it when they choose.
 
 ### D3.5.2 `plan_days`
 
@@ -485,7 +490,7 @@ A plan saved as a file by **Export** and read back by **Import plan** ([D1.4.7](
   "version": 1,
   "exported_at": "2026-11-10T14:00:00.000000Z",
   "plan": {
-    "name": "Calisthenics", "goal": null, "notes": null,
+    "name": "Calisthenics", "goal": null, "notes": null, "duration_weeks": 8,
     "days": [
       { "name": "Day A", "items": [
         { "exercise": "e1", "superset_group": null, "rest_seconds": 90, "notes": null, "for_time": true,
@@ -505,7 +510,7 @@ A plan saved as a file by **Export** and read back by **Import plan** ([D1.4.7](
 | Key | What it is |
 |---|---|
 | `format`, `version` | What the file is, and the version of its shape: the import refuses another format or a version it does not read |
-| `plan` | The plan's fields, `plan_days` and `plan_items` with their `plan_sets`, in order, **without ids**: the import makes new ones |
+| `plan` | The plan's fields, `plan_days` and `plan_items` with their `plan_sets`, in order, **without ids**: the import makes new ones. The duration, not the start, which is the importer's to choose; a file from before durations has none, and still reads |
 | `plan…items[].exercise` | A reference to one of `exercises`, `e1`, `e2`…: only within the file |
 | `exercises[].external_id` | A public exercise's stable id ([D3.4.2](#d342-exercises)), the same on every server; `null` for a personal one |
 | `exercises[].name`, `description`, `instructions` | In the language of the export, the app's |

@@ -225,6 +225,56 @@ describe('PlanEditorPage', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('PPL v2')
   })
 
+  it('saves a duration and a first day, both optional', async () => {
+    const fake = fakeApi({
+      'GET /api/user': signedInAs(),
+      'GET /api/plans/plan-ppl': savedPlan,
+      'PUT /api/plans/plan-ppl': savedAgain,
+    })
+    renderRoutes(routes, '/plans/plan-ppl/edit')
+    const user = userEvent.setup()
+
+    const length = await screen.findByRole('group', { name: 'How long' })
+    expect(within(length).getByRole('button', { name: 'No set duration' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(within(length).getByRole('button', { name: '2 months' }))
+    // A date field takes its value whole, as a phone's picker gives it
+    const first = screen.getByLabelText('First day')
+    await user.clear(first)
+    await user.type(first, '2026-12-07')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await screen.findByText('the plan page')
+    expect(sentBody(fake, '/api/plans/plan-ppl')).toMatchObject({ duration_weeks: 8, starts_on: '2026-12-07' })
+  })
+
+  it('takes any other number of weeks, typed', async () => {
+    const fake = fakeApi({
+      'GET /api/user': signedInAs(),
+      'GET /api/plans/plan-ppl': savedPlan,
+      'PUT /api/plans/plan-ppl': savedAgain,
+    })
+    renderRoutes(routes, '/plans/plan-ppl/edit')
+    const user = userEvent.setup()
+
+    await user.click(within(await screen.findByRole('group', { name: 'How long' })).getByRole('button', { name: 'Other' }))
+    await user.type(screen.getByLabelText('Weeks, 1 to 52'), '6')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await screen.findByText('the plan page')
+    expect(sentBody(fake, '/api/plans/plan-ppl')).toMatchObject({ duration_weeks: 6 })
+  })
+
+  it('opens a plan saved with a duration the chips do not offer on Other, with its weeks', async () => {
+    fakeApi({
+      'GET /api/user': signedInAs(),
+      'GET /api/plans/plan-ppl': { status: 200, body: { data: testPlan({ duration_weeks: 6 }) } },
+    })
+    renderRoutes(routes, '/plans/plan-ppl/edit')
+
+    expect(within(await screen.findByRole('group', { name: 'How long' })).getByRole('button', { name: 'Other' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText('Weeks, 1 to 52')).toHaveValue(6)
+  })
+
   it('saves a plan again with its version and its ids', async () => {
     const fake = fakeApi({
       'GET /api/user': signedInAs(),

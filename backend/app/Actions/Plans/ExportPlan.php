@@ -18,7 +18,7 @@ use App\Models\PlanSet;
  *       "format": "atleoplan.plan", "version": 1,
  *       "exported_at": "2026-11-10T14:00:00.000000Z",
  *       "plan": {
- *         "name": "Calisthenics", "goal": null, "notes": null,
+ *         "name": "Calisthenics", "goal": null, "notes": null, "duration_weeks": 8,
  *         "days": [
  *           { "name": "Day A", "items": [
  *             { "exercise": "e1", "superset_group": null, "rest_seconds": 90,
@@ -106,6 +106,8 @@ class ExportPlan
                 'name' => $plan->name,
                 'goal' => $plan->goal,
                 'notes' => $plan->notes,
+                // Not the start: whoever imports the plan begins it when they choose
+                'duration_weeks' => $plan->duration_weeks,
                 'days' => $days,
             ],
             // A list, without this server's ids as keys

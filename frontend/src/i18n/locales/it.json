@@ -112,10 +112,8 @@
     "exercises_other": "{{count}} esercizi",
     "minutes_one": "circa {{count}} min",
     "minutes_other": "circa {{count}} min",
-    "lastTime": "L'ultima volta hai fatto {{day}}",
     "start": "Inizia",
     "startError": "Non è stato possibile caricare il piano. Controlla la connessione e riprova.",
-    "otherDays": "Oppure scegli un altro giorno",
     "noDays": "Questo piano non ha ancora giorni.",
     "editPlan": "Modifica il piano",
     "loading": "Caricamento del piano…",
@@ -150,7 +148,22 @@
       "empty": "Nessun allenamento in questo periodo.",
       "loading": "Caricamento del calendario…",
       "loadError": "Non è stato possibile caricare il calendario."
-    }
+    },
+    "ending": {
+      "lastWeekTitle": "Ultima settimana della scheda",
+      "lastWeekText": "Le sue {{weeks}} settimane finiscono il {{date}}.",
+      "endedTitle": "La scheda è finita",
+      "endedText": "Le sue {{weeks}} settimane sono finite il {{date}}. Aggiungi settimane per continuare, o chiudila per sceglierne un'altra.",
+      "extend": "Aggiungi settimane",
+      "addWeeks_one": "{{count}} settimana",
+      "addWeeks_other": "{{count}} settimane",
+      "close": "Chiudi la scheda",
+      "ignore": "Ignora",
+      "error": "Non è andato a buon fine. Controlla la connessione e riprova."
+    },
+    "startDay": "Inizia {{day}}",
+    "lastDone": "L'ultima volta",
+    "planDays": "I giorni del piano"
   },
   "plans": {
     "new": "Nuova scheda",
@@ -203,7 +216,12 @@
       "changedElsewhere": "Questa scheda è stata modificata altrove nel frattempo. La tua versione l'ha sostituita.",
       "forTime": "nel minor tempo possibile",
       "export": "Esporta",
-      "exportError": "Impossibile esportare la scheda. Riprova."
+      "exportError": "Impossibile esportare la scheda. Riprova.",
+      "restartTitle": "Ricominciare {{name}}?",
+      "restartText": "Le sue {{weeks}} settimane sono finite il {{date}}. Ricominciale da oggi, o tieni le date di prima.",
+      "restartToday": "Ricomincia da oggi",
+      "restartKeep": "Tieni le date",
+      "restartCancel": "Non ora"
     },
     "editor": {
       "newTitle": "Nuova scheda",
@@ -276,7 +294,9 @@
         "rpe": "Un RPE da 1 a 10, come 8 oppure 8,5.",
         "rest": "Secondi, fino a 3600.",
         "seconds": "Secondi interi, da 1.",
-        "meters": "Metri interi, da 1."
+        "meters": "Metri interi, da 1.",
+        "duration": "Una durata da 1 a 52 settimane.",
+        "date": "Non è una data valida."
       },
       "dnd": {
         "instructions": "Per prendere un esercizio premi spazio o invio. Spostalo con le frecce, poi premi spazio o invio per lasciarlo, oppure esc per annullare.",
@@ -291,7 +311,17 @@
         "added": "«{{exercise}}» aggiunto in fondo a {{day}}. Salva per tenerlo.",
         "full": "«{{exercise}}» non è stato aggiunto: {{day}} ha già tutti gli esercizi che un giorno può contenere.",
         "failed": "Non è stato possibile aggiungere l'esercizio. Riprova dalla sua pagina."
-      }
+      },
+      "durationLabel": "Durata",
+      "durationHint": "Facoltativa, mai un vincolo: la Home ti avvisa quando la scheda sta per finire. Se lasci vuoto il primo giorno, lo fissa il primo allenamento con la scheda.",
+      "duration": "Quanto dura",
+      "durationNone": "Nessuna durata",
+      "startsOn": "Primo giorno",
+      "durationOther": "Altro",
+      "durationWeeks": "Settimane, da 1 a {{max}}",
+      "planSection": "La scheda",
+      "planSectionHint": "Il nome che vedi in Home e nella lista delle schede.",
+      "daysHint": "Quanti giorni ha la scheda e come si chiamano. Gli esercizi nel passo successivo."
     },
     "lastUsed": "Usato {{when}}",
     "neverUsed": "Mai usato",
@@ -334,6 +364,20 @@
         "notPlan": "Questo file non è una scheda esportata da AtleoPlan.",
         "newer": "Questa scheda viene da una versione più recente di AtleoPlan: aggiorna l'app e riprova."
       }
+    },
+    "duration": {
+      "weeks_one": "{{count}} settimana",
+      "weeks_other": "{{count}} settimane",
+      "withMonths_one": "{{weeks}} settimane (1 mese)",
+      "withMonths_other": "{{weeks}} settimane ({{count}} mesi)",
+      "months_one": "{{count}} mese",
+      "months_other": "{{count}} mesi"
+    },
+    "schedule": {
+      "notStarted": "{{length}} · inizia col primo allenamento",
+      "upcoming": "{{length}} · inizia il {{date}}",
+      "week": "Settimana {{week}} di {{weeks}} · iniziata il {{date}}",
+      "ended": "{{length}} · finita il {{date}}"
     }
   },
   "exercises": {
@@ -438,7 +482,15 @@
       },
       "photosLater": "Le foto vengono subito dopo: Crea le apre.",
       "created": "Esercizio creato. Se vuoi, aggiungi qui le sue foto.",
-      "done": "Vai all'esercizio"
+      "done": "Vai all'esercizio",
+      "exerciseSection": "L'esercizio",
+      "exerciseSectionHint": "Le istruzioni, un passo per riga, le ritrovi durante l'allenamento.",
+      "loggingSection": "Come si registra",
+      "loggingSectionHint": "Cosa chiede ogni serie: peso e ripetizioni, solo ripetizioni, un tempo o una distanza.",
+      "musclesSection": "Muscoli e attrezzatura",
+      "musclesSectionHint": "Il muscolo principale è quello che guardano i filtri della libreria; gli altri sono facoltativi.",
+      "videoSection": "Video",
+      "videoSectionHint": "Un link YouTube, se vuoi un video di riferimento."
     },
     "photos": {
       "title": "Foto",

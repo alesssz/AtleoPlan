@@ -146,12 +146,12 @@ frontend/
     │   │   └── editor/         the plan editor (C1.16)
     │   ├── workout/          workout mode: workout-session.ts, session-storage.ts, the screen's pieces (C1.17);
     │   │                     useStartWorkout.ts, usePrepareWorkouts.ts and ResumeBanner, shared with Home (C1.18)
-    │   └── *.tsx             shared across pages: PageHeader, EmptyState, ComingSoon, SettingRow, FormField, FormBanner…
+    │   └── *.tsx             shared across pages: PageHeader, EmptyState, ComingSoon, SettingRow, FormField, FormSection, FormBanner…
     ├── pages/              one component per route; auth-schemas.ts
     ├── routes/             RequireAuth, RequireGuest, useAccountPreferences, useDeviceOwner (C1.13)
     ├── i18n/               setup, languages.ts, i18next.d.ts (typed keys), locales/{it,en,es,de}.json
     ├── lib/                framework-free helpers (http, query-client, query-persistence, form, format, week, download, alarm,
-    │                       pending-sessions, pending-preferences, sync-state, shown-data, device-owner) and app-wide hooks (useDebouncedValue, useNow,
+    │                       pending-sessions, pending-preferences, sync-state, shown-data, device-owner, plan-schedule) and app-wide hooks (useDebouncedValue, useNow,
     │                       useWakeLock, usePendingSessions, useSyncState, useServerWatch)
     ├── theme/              theme logic, context, provider, hook
     └── test/               setup.ts; fake API and page rendering (auth-helpers.tsx); fixtures per area
@@ -190,7 +190,7 @@ The frame, the query cache and component state survive navigation between screen
 | Server data, the signed-in user included | TanStack Query's cache, never copied into `useState` | `useCurrentUser()`, `usePlan()` |
 | State the address should keep (filters, open tab, editor step) | The query string, through `useSearchParams()` | `?q=panca`, `?day=2` |
 | A screen's own workflow (the plan draft, the workout) | `useReducer` over a pure reducer in a plain module | `plan-draft.ts`, `workout-session.ts` |
-| Local UI state (a dialog's view, a chosen chip) | `useState` | `FinishButton`, `ActivePlanCard` |
+| Local UI state (a dialog's view, a chosen day) | `useState` | `FinishButton`, `ActivePlanCard` |
 | Values the whole tree needs | Context, only for the theme | `src/theme/` |
 | What must survive a reload | `localStorage`, behind one module per kind of data | `draft-storage.ts`, `session-storage.ts` |
 
@@ -568,6 +568,8 @@ Form values are shaped for the screen, not for the API:
 
 `toExerciseInput()` and `formValuesFrom()` (`exercise-form.ts`) convert both ways, tested without React.
 
+**Laid out in sections** (`FormSection`, [D1.5](../design/D1-ui.md#d15-design-system)): the exercise, how it is logged, muscles and equipment, video. The form is the `@container`, so in the plan editor's picker, a narrow window, it falls to one column by itself.
+
 - **Native selects** (`components/ui/native-select.tsx`): on a phone they open the system picker, and they work with `register()` like an input.
 - **The form awaits `mutateAsync`,** so `isSubmitting` covers the request and a 422 reaches `showRequestError`. Field names are the backend's (`equipment_id`, `youtube_url`), so each message lands under its field.
 - **Editing waits for the data** before rendering the form: `useForm()` reads `defaultValues` once.
@@ -669,6 +671,7 @@ Activate, Archive and Restore are each a `POST` to the plan's address plus a ver
 
 - **Every plan is refetched afterwards** (`['plans']`): activating one deactivates another, archiving moves it between lists. The page keeps no state of its own to reconcile.
 - **Buttons follow the plan's state:** an archived plan offers Restore, not Set as active (`PlanPolicy::activate` refuses it).
+- **A plan past its end** ([D3.5.1](../design/D3-data-model.md#d351-plans)) asks before Set as active: **Start again from today** sends `useStartPlanAgain()`, the same `POST …/activate` with `starts_on`, today on the device (`dayKey()`); **Keep the dates** is the plain activate. Home's notice adds `useExtendPlan()` and `useDismissPlanEnding()`; all refetch plans and Home.
 - **Delete** is confirmed in an `AlertDialog`; the plan's cached copies are removed and the list opens with `replace: true`, so Back does not return to a deleted plan.
 - **A failed action** shows a `role="alert"` banner under the buttons; the plan stays as it was.
 
@@ -764,6 +767,7 @@ D1.4.8 asks for auto-saved drafts. After every change an effect writes the draft
 - **`dirty`** compares the two trees serialised with `JSON.stringify`.
 - **`localStorage`, not IndexedDB** ([D3.5.6](../design/D3-data-model.md#d356-saving-a-plan)): a draft is a few kilobytes, and its reads stay synchronous.
 - **Every access is in `try`/`catch`:** a private window or full storage throws, and the editor must still work without persistence.
+- **A draft kept before a field existed** gets it empty on reading (`loadDraft()`), as the plan's duration and first day were added: the editor would otherwise read `undefined` where it expects text.
 - **A draft is per browser and per account.** A saved plan follows the user to other devices; a draft stays on this one, and another user signed in here does not see it ([C1.13.2](#c1132-the-guards)).
 
 ### C1.16.5 Saving
@@ -1284,7 +1288,8 @@ HomePage                 route `/`, inside AppLayout
 ├── useHome()            GET /api/home: active plan, its days, suggested day, last day, recent workouts
 ├── FormBanner           after a summary: "saved" / "will be sent" / "refused" / "deleted"
 ├── ResumeBanner         a workout in progress on this phone: Resume, Finish
-├── ActivePlanCard       the plan, the chosen day (the suggested one initially), Start, a chip per day
+├── ActivePlanCard       the plan, its week, the days as tiles (the suggested one chosen initially), Start Day 2
+│   └── PlanEndingNotice from the plan's last week: +1/+2/+4 weeks, Close the plan, Ignore
 │   or EmptyState        no active plan: Create a plan, Browse exercises
 ├── Free workout         startFree()
 └── TrainingCalendar     Week · Month · Year: WeekStrip, a month's table or twelve months; a line, "3 workouts · 2 h 15 min"
@@ -1293,7 +1298,10 @@ HomePage                 route `/`, inside AppLayout
 | File | Holds |
 |---|---|
 | `api/home.ts` | `HomeData`, `HomeDay`, `homeKeys`, `useHome()` |
-| `components/home/ActivePlanCard.tsx` | The card: chosen day, its numbers, Start, chips |
+| `components/home/ActivePlanCard.tsx` | The card: a tile per day with its numbers, Start |
+| `components/home/PlanEndingNotice.tsx` | A plan with a duration in its last week, or past it: `useExtendPlan()`, archive then `/plans`, `useDismissPlanEnding()` |
+| `lib/plan-schedule.ts` | `planSchedule()`: a plan's week and state (`upcoming`, `running`, `ending`, `ended`) on the device's calendar; `endingNoticeDue()`; `durationText()` ("8 weeks (2 months)"); no React |
+| `components/plans/PlanScheduleLine.tsx` | "Week 3 of 8 · started on October 5", on the card and the plan's page |
 | `components/home/TrainingCalendar.tsx` | The calendar card: views, arrows, the month's table and the year's months |
 | `components/home/period-summary.ts` | `periodSummary()`: the span's workouts, time trained and workouts per day; no React |
 | `components/home/WeekStrip.tsx`, `CalendarDay.tsx` | Seven days; one day, a link when trained |
@@ -1325,9 +1333,10 @@ const start = useStartWorkout()
 
 ### C1.18.3 The card: choose, then start
 
-- **The chosen day** is `useState`, initialised from `suggested_day_id`, the day after the last one done, computed by the backend ([D2.8](../design/D2-decisions.md#d28-workout-rules)). A **Suggested** badge marks it; "Last time you did Day A – Push" comes from `last_day`.
-- **A chip selects a day; Start starts it.** One tap that starts a workout is too easy to make by mistake on a phone, and a stray workout stays in progress until finished. `aria-pressed` marks the selected chip.
-- **The selected chip's look** must beat the outline button's `dark:border-input dark:bg-input/30`: a `dark:` class wins over the same property without it, so the selected style repeats border and tint under `dark:`.
+- **The chosen day** is `useState`, initialised from `suggested_day_id`, the day after the last one done, computed by the backend ([D2.8](../design/D2-decisions.md#d28-workout-rules)). A **Suggested** badge marks that tile; **Last time** marks `last_day`'s.
+- **A tile selects a day; Start starts it** ("Start Day B – Legs"). One tap that starts a workout is too easy to make by mistake on a phone, and a stray workout stays in progress until finished. `aria-pressed` marks the selected tile; the tiles are a list named "The plan's days", so a test finds them apart from Start, whose name holds the day's too.
+- **Two tiles a row** once the card is 28rem wide (`@md:grid-cols-2`, a container query on the card), one under the other below; **an odd last tile spans the row** (`@md:col-span-2`). The empty line above a tile's name (no Suggested, no Last time) is kept only when the other tile of its row has one, so the names line up.
+- **The selected tile's look** must beat the outline button's `dark:border-input dark:bg-input/30`: a `dark:` class wins over the same property without it, so the selected style repeats border and tint under `dark:`.
 - **Start is disabled** while a workout is in progress (the reason is written below it), while starting, and on a day with no exercises. A plan with no days shows **Edit the plan** instead.
 - **One lime button:** Start. When Resume (also lime) is shown, Start is disabled.
 
@@ -1362,7 +1371,7 @@ const summary = periodSummary([...recent, ...fetched], span)
 - **The spans** (`lib/calendar.test.ts`, `week.test.ts`): weeks from Monday, a Sunday in the week before, months and years to the next one's midnight, 31 January plus a month is February, a month's grid with empty cells, day keys that do not exist refused.
 - **The summary** (`period-summary.test.ts`): "today" a Thursday, workouts on Thursday, twice on Tuesday, on the previous Sunday and one in both answers; the Sunday is left out, the duplicate counted once.
 - **The calendar** (`TrainingCalendar.test.tsx`): this month first, as a table, with no request and its days as links; this week with no request either; an empty month; the previous week and the previous month asked for their spans, a workout in both answers counted once, then Today; the year's months opening a month, those ahead disabled; the line of workouts and time; an error with Try again.
-- **The page** (`HomePage.test.tsx`): `homeAnswer()` with the test plan active and Day B suggested; the card is found as `region` named by its heading. Covers Start (plan and last sets fetched, workout mode on the right day), the reading ahead and Start offline from it, chip then Start, plan fetch failure, Resume, free workout, this month's days and time.
+- **The page** (`HomePage.test.tsx`): `homeAnswer()` with the test plan active and Day B suggested; the card is found as `region` named by its heading. Covers Start (plan and last sets fetched, workout mode on the right day), the reading ahead and Start offline from it, tile then Start, plan fetch failure, Resume, free workout, this month's days and time.
 
 ---
 

@@ -3,6 +3,7 @@
 namespace App\Actions\Workouts;
 
 use App\Models\LoggedSet;
+use App\Models\Plan;
 use App\Models\PlanDay;
 use App\Models\PlanItem;
 use App\Models\SessionExercise;
@@ -29,6 +30,8 @@ use Illuminate\Support\Facades\DB;
  * 3. **Makes the exercises and the sets exactly the ones sent**, matched by
  *    their UUIDs, the place in each list as the position. Those not sent are
  *    deleted: an exercise taken out, a set unticked on the phone.
+ * 4. **Starts the plan** when it has a duration and no start yet: its first
+ *    workout is the day it begins, as a plan is often set active days before.
  *
  * Sending the same session twice changes nothing the second time: every row
  * is found by its id, and save() writes only what changed.
@@ -73,10 +76,33 @@ class SaveWorkoutSession
             ]);
             $session->save();
 
+            if ($planId !== null) {
+                $this->startPlan($planId, $data['started_at']);
+            }
+
             $this->saveExercises($user, $session, $data['exercises']);
 
             return $session;
         });
+    }
+
+    /**
+     * The day the workout began on the phone's calendar, read before the
+     * moment is turned into UTC: 00:30 in Rome is still the day before in UTC.
+     * The start is an editor's field, hence the new version.
+     *
+     * @param  string  $startedAt  such as "2026-11-09T18:00:00+01:00"
+     */
+    private function startPlan(string $planId, string $startedAt): void
+    {
+        $plan = Plan::query()->whereKey($planId)->whereNotNull('duration_weeks')->whereNull('starts_on')->first();
+        if ($plan === null) {
+            return;
+        }
+
+        $plan->starts_on = Carbon::parse($startedAt)->toDateString();
+        $plan->version++;
+        $plan->save();
     }
 
     /**

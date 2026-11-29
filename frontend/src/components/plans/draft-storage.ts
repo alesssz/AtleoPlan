@@ -32,8 +32,14 @@ export function loadDraft(key: string | null): StoredDraft | null {
   if (key === null) return null
   try {
     const text = localStorage.getItem(key)
-    // Trusted: only this file writes these keys
-    return text === null ? null : (JSON.parse(text) as StoredDraft)
+    if (text === null) return null
+    // Trusted: only this file writes these keys. A draft kept before plans
+    // had a duration lacks its two fields
+    const stored = JSON.parse(text) as StoredDraft
+    const draft: PlanDraft = { ...stored.draft }
+    draft.durationWeeks ??= ''
+    draft.startsOn ??= ''
+    return { ...stored, draft }
   }
   catch {
     return null

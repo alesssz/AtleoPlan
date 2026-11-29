@@ -7,10 +7,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useCurrentUser } from '@/api/auth'
-import { useDeletePlan, usePlan, usePlanAction, type Plan, type PlanDay } from '@/api/plans'
+import { useDeletePlan, usePlan, usePlanAction, useStartPlanAgain, type Plan, type PlanDay } from '@/api/plans'
 import { FormBanner } from '@/components/FormBanner'
 import { PageHeader } from '@/components/PageHeader'
 import { PlanDayView } from '@/components/plans/PlanDayView'
+import { PlanScheduleLine } from '@/components/plans/PlanScheduleLine'
 import { ResumeBanner } from '@/components/workout/ResumeBanner'
 import { loadActiveSession } from '@/components/workout/session-storage'
 import { usePrepareWorkouts } from '@/components/workout/usePrepareWorkouts'
@@ -30,7 +31,10 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { dayKey } from '@/lib/calendar'
+import { formatDayMonth } from '@/lib/format'
 import { ApiError } from '@/lib/http'
+import { planSchedule } from '@/lib/plan-schedule'
 import { shownData } from '@/lib/shown-data'
 import { ExportPlanButton } from '@/components/plans/ExportPlanButton'
 import type { PlanImportedState } from '@/components/plans/ImportPlanButton'
@@ -76,10 +80,19 @@ interface PlanDetailProps {
 }
 
 function PlanDetail({ plan }: PlanDetailProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   // Already cached: RequireAuth asked before any page opened
   const { data: user } = useCurrentUser()
   const action = usePlanAction(plan.id)
+  const startAgain = useStartPlanAgain(plan.id)
+  // A plan past its end asks first whether to start again from today
+  const [askingRestart, setAskingRestart] = useState(false)
+  const schedule = planSchedule(plan, new Date())
+
+  function makeActive() {
+    if (schedule?.state === 'ended') setAskingRestart(true)
+    else action.mutate('activate')
+  }
   const [searchParams, setSearchParams] = useSearchParams()
   const archived = plan.archived_at !== null
   // From the editor after a save, or from an import with the exercises it
@@ -121,11 +134,13 @@ function PlanDetail({ plan }: PlanDetailProps) {
           </div>
         )}
 
+        <PlanScheduleLine plan={plan} />
+
         {/* An archived plan cannot be made active (PlanPolicy::activate) */}
         <div className="flex flex-wrap items-center gap-3">
           {!plan.is_active && !archived && (
             // One mutation for both: the spinner goes on the one pressed
-            <Button size="xl" disabled={action.isPending} pending={action.isPending && action.variables === 'activate'} onClick={() => action.mutate('activate')}>
+            <Button size="xl" disabled={action.isPending || startAgain.isPending} pending={(action.isPending && action.variables === 'activate') || startAgain.isPending} onClick={makeActive}>
               <Star aria-hidden="true" />
               {t('plans.detail.setActive')}
             </Button>
@@ -145,6 +160,23 @@ function PlanDetail({ plan }: PlanDetailProps) {
         </div>
       </section>
 
+      {/* Three ways: from today, its old dates, or not now */}
+      {schedule && (
+        <AlertDialog open={askingRestart} onOpenChange={setAskingRestart}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t('plans.detail.restartTitle', { name: plan.name })}</AlertDialogTitle>
+              <AlertDialogDescription>{t('plans.detail.restartText', { weeks: schedule.weeks, date: formatDayMonth(schedule.lastDay, i18n.language) })}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t('plans.detail.restartCancel')}</AlertDialogCancel>
+              <AlertDialogAction variant="outline" onClick={() => action.mutate('activate')}>{t('plans.detail.restartKeep')}</AlertDialogAction>
+              <AlertDialogAction onClick={() => startAgain.mutate(dayKey(new Date()))}>{t('plans.detail.restartToday')}</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+
       <div className="flex flex-col gap-6">
         {/* Saved over a version changed elsewhere: the last change won */}
         {state?.changedElsewhere && <FormBanner variant="error">{t('plans.detail.changedElsewhere')}</FormBanner>}
@@ -160,7 +192,7 @@ function PlanDetail({ plan }: PlanDetailProps) {
 
         {active && <ResumeBanner session={active} onDiscarded={() => setActive(null)} />}
 
-        {action.isError && <FormBanner variant="error">{t('plans.detail.actionError')}</FormBanner>}
+        {(action.isError || startAgain.isError) && <FormBanner variant="error">{t('plans.detail.actionError')}</FormBanner>}
 
         {plan.notes && (
           <section aria-labelledby="plan-notes-title" className="rounded-3xl border bg-card/60 p-5">

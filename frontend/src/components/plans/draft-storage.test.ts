@@ -16,7 +16,13 @@ describe('draft-storage', () => {
     clearDraft(draftKey('plan-ppl'))
 
     setDeviceOwner(testUser.id)
-    expect(loadDraft(draftKey('plan-ppl'))?.draft).toEqual(draft)
+    expect(loadDraft(draftKey('plan-ppl'))?.draft).toMatchObject(draft)
+  })
+
+  it('gives a draft kept before plans had a duration its two empty fields', () => {
+    storeDraft(draftKey('plan-ppl'), draft)
+
+    expect(loadDraft(draftKey('plan-ppl'))?.draft).toEqual({ name: 'Push Pull Legs', durationWeeks: '', startsOn: '' })
   })
 
   it('keeps nothing while nobody is signed in', () => {

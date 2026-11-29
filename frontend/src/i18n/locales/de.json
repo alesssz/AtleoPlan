@@ -112,10 +112,8 @@
     "exercises_other": "{{count}} Übungen",
     "minutes_one": "etwa {{count}} Min.",
     "minutes_other": "etwa {{count}} Min.",
-    "lastTime": "Zuletzt hast du {{day}} gemacht",
     "start": "Starten",
     "startError": "Der Plan konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.",
-    "otherDays": "Oder wähle einen anderen Tag",
     "noDays": "Dieser Plan hat noch keine Tage.",
     "editPlan": "Plan bearbeiten",
     "loading": "Dein Plan wird geladen …",
@@ -150,7 +148,22 @@
       "empty": "Keine Trainings in diesem Zeitraum.",
       "loading": "Kalender wird geladen…",
       "loadError": "Der Kalender konnte nicht geladen werden."
-    }
+    },
+    "ending": {
+      "lastWeekTitle": "Letzte Woche des Plans",
+      "lastWeekText": "Seine {{weeks}} Wochen enden am {{date}}.",
+      "endedTitle": "Der Plan ist zu Ende",
+      "endedText": "Seine {{weeks}} Wochen endeten am {{date}}. Füge Wochen hinzu, um weiterzumachen, oder schließe ihn, um den nächsten zu wählen.",
+      "extend": "Wochen hinzufügen",
+      "addWeeks_one": "{{count}} Woche",
+      "addWeeks_other": "{{count}} Wochen",
+      "close": "Plan schließen",
+      "ignore": "Ignorieren",
+      "error": "Das hat nicht geklappt. Prüfe die Verbindung und versuche es noch einmal."
+    },
+    "startDay": "{{day}} starten",
+    "lastDone": "Letztes Mal",
+    "planDays": "Die Tage des Plans"
   },
   "plans": {
     "new": "Neuer Plan",
@@ -203,7 +216,12 @@
       "changedElsewhere": "Dieser Plan wurde inzwischen woanders geändert. Deine Version hat ihn ersetzt.",
       "forTime": "so schnell wie möglich",
       "export": "Exportieren",
-      "exportError": "Der Plan konnte nicht exportiert werden. Versuche es noch einmal."
+      "exportError": "Der Plan konnte nicht exportiert werden. Versuche es noch einmal.",
+      "restartTitle": "{{name}} neu beginnen?",
+      "restartText": "Seine {{weeks}} Wochen endeten am {{date}}. Beginne sie ab heute neu, oder behalte die Daten.",
+      "restartToday": "Ab heute neu beginnen",
+      "restartKeep": "Daten behalten",
+      "restartCancel": "Nicht jetzt"
     },
     "editor": {
       "newTitle": "Neuer Plan",
@@ -276,7 +294,9 @@
         "rpe": "Eine RPE von 1 bis 10, wie 8 oder 8,5.",
         "rest": "Sekunden, bis 3600.",
         "seconds": "Ganze Sekunden, ab 1.",
-        "meters": "Ganze Meter, ab 1."
+        "meters": "Ganze Meter, ab 1.",
+        "duration": "Eine Dauer von 1 bis 52 Wochen.",
+        "date": "Kein gültiges Datum."
       },
       "dnd": {
         "instructions": "Um eine Übung aufzunehmen, drücke Leertaste oder Eingabe. Verschiebe sie mit den Pfeiltasten und drücke Leertaste oder Eingabe zum Ablegen, oder Escape zum Abbrechen.",
@@ -291,7 +311,17 @@
         "added": "„{{exercise}}“ am Ende von {{day}} hinzugefügt. Speichere, um sie zu behalten.",
         "full": "„{{exercise}}“ wurde nicht hinzugefügt: {{day}} hat schon so viele Übungen, wie ein Tag fassen kann.",
         "failed": "Die Übung konnte nicht hinzugefügt werden. Versuch es noch einmal auf ihrer Seite."
-      }
+      },
+      "durationLabel": "Dauer",
+      "durationHint": "Optional, nie eine Grenze: Die Startseite sagt dir, wenn der Plan zu Ende geht. Lässt du den ersten Tag leer, setzt ihn das erste Training mit dem Plan.",
+      "duration": "Wie lange",
+      "durationNone": "Keine Dauer",
+      "startsOn": "Erster Tag",
+      "durationOther": "Andere",
+      "durationWeeks": "Wochen, 1 bis {{max}}",
+      "planSection": "Der Plan",
+      "planSectionHint": "Der Name, den du auf der Startseite und in der Liste der Pläne siehst.",
+      "daysHint": "Wie viele Tage der Plan hat und wie sie heißen. Die Übungen kommen im nächsten Schritt."
     },
     "lastUsed": "Zuletzt {{when}} genutzt",
     "neverUsed": "Noch nie genutzt",
@@ -334,6 +364,20 @@
         "notPlan": "Diese Datei ist kein aus AtleoPlan exportierter Plan.",
         "newer": "Dieser Plan stammt aus einer neueren Version von AtleoPlan: Aktualisiere die App und versuche es noch einmal."
       }
+    },
+    "duration": {
+      "weeks_one": "{{count}} Woche",
+      "weeks_other": "{{count}} Wochen",
+      "withMonths_one": "{{weeks}} Wochen (1 Monat)",
+      "withMonths_other": "{{weeks}} Wochen ({{count}} Monate)",
+      "months_one": "{{count}} Monat",
+      "months_other": "{{count}} Monate"
+    },
+    "schedule": {
+      "notStarted": "{{length}} · beginnt mit dem ersten Training",
+      "upcoming": "{{length}} · beginnt am {{date}}",
+      "week": "Woche {{week}} von {{weeks}} · begonnen am {{date}}",
+      "ended": "{{length}} · beendet am {{date}}"
     }
   },
   "exercises": {
@@ -438,7 +482,15 @@
       },
       "photosLater": "Die Fotos kommen gleich danach: Erstellen öffnet sie.",
       "created": "Übung erstellt. Wenn du willst, füge hier ihre Fotos hinzu.",
-      "done": "Zur Übung"
+      "done": "Zur Übung",
+      "exerciseSection": "Die Übung",
+      "exerciseSectionHint": "Die Anleitung, ein Schritt pro Zeile, siehst du beim Training.",
+      "loggingSection": "Wie sie erfasst wird",
+      "loggingSectionHint": "Was jeder Satz abfragt: Gewicht und Wiederholungen, nur Wiederholungen, eine Zeit oder eine Strecke.",
+      "musclesSection": "Muskeln und Ausrüstung",
+      "musclesSectionHint": "Nach dem Hauptmuskel filtert die Bibliothek; die anderen sind optional.",
+      "videoSection": "Video",
+      "videoSectionHint": "Ein YouTube-Link, wenn du ein Video zum Nachsehen möchtest."
     },
     "photos": {
       "title": "Fotos",

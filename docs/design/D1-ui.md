@@ -173,14 +173,15 @@ Fifteen screens, each with its purpose, content and actions. Workout mode (D1.4.
 ### D1.4.2 Home
 
 - **Active plan card** at the top. Only one plan is active at a time ([D2.8](D2-decisions.md#d28-workout-rules)).
-  - The **suggested day** stands out: the day after the last one completed, in the plan's order, back to the first after the last ("Suggested: Day 2 · last time you did Day 1"). Number of exercises and estimated duration; a large **Start** button.
-  - Under it, a chip for each day: one tap puts that day on the card, and Start starts it. The suggestion is only a suggestion: the choice is always the user's. A chip never starts the day by itself: one tap is too easy to make by mistake on a phone, and a workout started by mistake stays in progress until it is finished.
+  - **A plan with a duration** says its week under its name ("Week 3 of 8 · started on October 5"). **From its last week on**, an amber box says it is ending ("The plan's last week: its 8 weeks end on November 29") or has ended, with three ways on: **+1 week**, **+2 weeks**, **+4 weeks** (within a year in all); **Close the plan**, which archives it and opens the plan list to choose the next; **Ignore**, remembered for that plan on every device, until a new duration or start brings the notice back. A duration is never a limit: nothing else changes past the end ([D3.5.1](D3-data-model.md#d351-plans)).
+  - **The days as tiles,** two a row once the card has room (one under the other on a phone), each with its number of exercises and estimated minutes, so they are compared at a glance. An odd last day takes the whole row: three days are two side by side and one wide, never a row half empty. The **suggested day**, the day after the last one completed in the plan's order (back to the first after the last), carries **Suggested** and is chosen at first; the day done last says **Last time**. One tap on a tile chooses it.
+  - Under them one large **Start Day 2**, the whole width: a tile never starts the day by itself, as one tap is too easy to make by mistake on a phone, and a workout started by mistake stays in progress until it is finished. The suggestion is only a suggestion: the choice is always the user's.
 - **Session in progress** banner when a session was left open on this phone: Resume or Finish (with the same question as in workout mode, then its summary; or **Delete workout**, from the same question, and the banner goes). Start and Free workout are disabled meanwhile, with the reason.
 - **The calendar:** when did I train. **Week · Month · Year**, with arrows back (none ahead of today) and **Today** to come back; it opens on this month, titled with its name ("November 2026"); the week is titled "This week". An empty current week or month encourages the first workout. The week is a strip of 7 days, the month a table of weeks from Monday, the year twelve small months with a dot per day. A day trained is tinted and opens **that day's workouts in history**; in the year a month opens as a month, since a day there is too small for a finger. Under it one line for the span shown, how many and how long: "3 workouts · 2 h 15 min". No total of sets, nor volume: both add up unlike exercises ([D2.8](D2-decisions.md#d28-workout-rules)).
 - **Recent records:** the last 3 personal records.
 - **Free workout** shortcut (no plan): an empty workout, whose exercises are added on the way.
 - No active plan: the empty state of [D1.6](#d16-states-and-edge-cases).
-- Implemented: the card with the suggested day, the day done last, the number of exercises and the estimated minutes, Start and the chips; the banner with Resume and Finish; Free workout; the calendar and its numbers ([C1.18](../concepts/C1-frontend.md#c118-home)). Waiting: the recent records, which come with Progress (phase 2).
+- Implemented: the card with the days as tiles, the suggested day, the day done last, the number of exercises and the estimated minutes, and Start; the banner with Resume and Finish; Free workout; the calendar and its numbers ([C1.18](../concepts/C1-frontend.md#c118-home)). Waiting: the recent records, which come with Progress (phase 2).
 
 ### D1.4.3 Exercise library
 
@@ -204,7 +205,7 @@ Fifteen screens, each with its purpose, content and actions. Workout mode (D1.4.
 
 ### D1.4.5 Exercise editor
 
-- Fields: name, description, instructions, main muscle, secondary muscles, equipment, logging type (weight × reps, reps only, time, distance).
+- Fields: name, description, instructions, main muscle, secondary muscles, equipment, logging type (weight × reps, reps only, time, distance). A form with sections (D1.5 "Forms with sections"): **The exercise** (name, description, instructions), **How it is logged**, **Muscles and equipment**, **Video**. The photos stay a card of their own under the form: each change to them is saved at once, not by the form's Save.
 - A personal exercise is written in the user's language only; public exercises get every language in the admin panel ([D1.4.15](#d1415-admin-panel-filament)).
 - **Photos:** drag and drop or pick files, a progress bar for each, move earlier or later (the first is the cover), remove after a question; a failed upload stays with its reason, **Retry** and **Dismiss**. The limits are stated next to the field ([D2.5](D2-decisions.md#d25-photos-and-videos)): JPEG, PNG or WebP, up to 10 MB, at most 5. On the edit page, each change saved at once. A new exercise gets its photos after Create, which opens its edit page at the photos, with "Exercise created" and **Go to the exercise** under them.
 - **Videos** (phase 2): up to 30 s and 100 MB, at most 2; after upload a video shows "Processing…" until the server has converted it, and the exercise can be saved and used meanwhile.
@@ -223,7 +224,8 @@ Fifteen screens, each with its purpose, content and actions. Workout mode (D1.4.
 
 ### D1.4.7 Plan details
 
-- Header: name, goal, notes, author (when duplicated from someone else).
+- Header: name, goal, notes, author (when duplicated from someone else); for a plan with a duration, where it stands: "Week 3 of 8 · started on October 5", "8 weeks (2 months) · starts with its first workout", "… · starts on December 1", "… · ended on November 29".
+- **Set as active** on a plan past its end asks "Start Push Pull Legs again?": **Start again from today** (a new first day), **Keep the dates**, or **Not now**.
 - **Days as tabs**; in each day the exercises with sets × reps and rest ("4 × 8–10 · 90 s"), warm-up sets counted apart ("+ 2 warm-up"). Supersets are joined by a coloured bar on the side.
 - Actions: **Start this day**, **Set as active** (replaces the current active plan), **Edit**, **Share**, **Duplicate**, **Archive**, **Export**.
 - **Export** saves the plan as a file, `<name>.atleoplan.json`: its days, exercises, sets and notes, and a description of each exercise it uses (no photos), so that **Import plan** can rebuild it on another server, finding each exercise there or creating it ([D3.5.8](D3-data-model.md#d358-the-plan-file)). Meant first for moving a plan written on the development server to production.
@@ -233,7 +235,8 @@ Fifteen screens, each with its purpose, content and actions. Workout mode (D1.4.
 ### D1.4.8 Plan editor
 
 - **Two steps**, so the plan's details and the days' exercises are not mixed on one long page:
-  1. **The plan's details:** name, goal, notes; **Number of days** (1 to 14) and a name for each day (new days are named "Day C", "Day D"…). Fewer days removes the last ones; when one of them has exercises, a dialog asks first. **Next: the exercises** leads on; it is the step's lime button, and Save is outlined here.
+  1. **The plan's details:** name, goal, notes; **Duration**, both optional: how long, as chips like Home's days (**No set duration**, **1 month**, **2 months**, **3 months**, that is 4, 8 and 12 weeks, and **Other**, which shows a field of weeks, 1 to 52: the common lengths in sight, any other typed), and the first day, a date field, left empty to be set by the plan's first workout; **Number of days** (1 to 14) and a name for each day (new days are named "Day C", "Day D"…). Fewer days removes the last ones; when one of them has exercises, a dialog asks first. **Next: the exercises** leads on; it is the step's lime button, and Save is outlined here.
+     A form with sections (D1.5 "Forms with sections"): **The plan** (name, goal, notes), **Duration**, **Days**.
   2. **The exercises:** **Back to the plan's details**, then the days as tabs, and under the open tab that day's exercises. A tab with an error carries a red dot.
   - The open tab is in the address (`?day=2`), as on the plan's page: the phone's Back button goes from the exercises to the details, and moving from tab to tab does not stack up in the history. Save, Discard and Cancel are in both steps.
   - Days are not reordered in the editor: the number of days adds or removes them at the end, and an exercise moves to another day from its own row.
@@ -398,7 +401,8 @@ Built on shadcn/ui over Tailwind: colours are CSS variables (tokens), so the dar
 | `ExerciseInfoSheet` | Workout mode | "How to do it": the exercise's photos, muscles and steps, in a panel from the bottom |
 | `UpNextCard` | Workout mode | A reminder of the next exercise under the sets; not a button |
 | `SupersetGroup` | Editor, workout mode | Coloured side bar joining the exercises |
-| `SuggestedDayCard` | Home | Suggested day highlighted, chips for the other days |
+| `ActivePlanCard` | Home | The plan's days as tiles, the suggested one chosen, one Start |
+| `FormSection` | Plan editor, exercise editor | A section of a form with sections: title and purpose on the left, fields on the right |
 | `SetRow` | Workout mode, session details | Type · Last · kg · reps · ✓ |
 | `NumberStepper` | Workout mode | Large number with −/+, configurable step |
 | `RestTimer` | Workout mode | Fixed bar, −15 / +15 / Skip, vibration |
@@ -420,6 +424,23 @@ The look of a sports app, chosen over a minimal or a "glass" style: the lime is 
 - **Navigation.** The current tab sits in a lime "pill" (phones); the current sidebar link has a glowing lime bar on its left edge.
 - **Motion, short and optional.** Each page fades in while rising 8 px (300 ms); the server's "connected" dot pulses. Both are switched off with the device's reduced-motion setting ([D1.7](#d17-responsive-layout-and-accessibility)).
 - **Main actions** are 48 px tall, bold, and glow when enabled (`Button size="xl"`).
+
+**Forms with sections**
+
+A form that creates or changes one thing, ends with **Save** and has more than one group of fields (the plan editor's first step, the exercise editor) is made of sections (`components/FormSection.tsx`):
+
+```
+The plan        Name [............]  Goal [............]
+The name you    Notes [..............................]
+see on Home.
+────────────────────────────────────────────────────────
+Duration        [None] [1 month] [2 months] [3 months] [Other]
+Optional…       First day [05/10/2026]
+```
+
+- **Title and what the section is for on the left, its fields on the right,** once the form is 48 rem wide; one column below. The form's own width decides (a container query), so the same form lays itself out on a page and inside a window (the exercise form in the plan editor's picker). The width goes to explanations, instead of fields stretched across it.
+- **Sections are separated by a line,** with no card of their own; **Save** stays where it is, after the last.
+- **Not for** forms of two or three fields (signing in, password reset), nor for settings saved one by one (Profile, with its own rows: an icon, a label and a control), nor for lists edited in place (the plan's exercises).
 
 **Page header**
 

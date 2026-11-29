@@ -85,6 +85,16 @@ describe('from the API and back', () => {
     expect(draftField('days.0.items.1.sets.2.target_reps_max')).toBe('days.0.items.1.sets.2.reps')
     expect(draftField('days.1.items.0.rest_seconds')).toBe('days.1.items.0.rest')
     expect(draftField('name')).toBe('name')
+    expect(draftField('duration_weeks')).toBe('durationWeeks')
+    expect(draftField('starts_on')).toBe('startsOn')
+  })
+
+  it('carries the duration and the first day, empty as null', () => {
+    const scheduled = draftFromPlan(testPlan({ duration_weeks: 8, starts_on: '2026-10-05' }), 'kg', 'en')
+
+    expect([scheduled.durationWeeks, scheduled.startsOn]).toEqual(['8', '2026-10-05'])
+    expect(toPlanInput(scheduled, 'kg')).toMatchObject({ duration_weeks: 8, starts_on: '2026-10-05' })
+    expect(toPlanInput(draft(), 'kg')).toMatchObject({ duration_weeks: null, starts_on: null })
   })
 })
 
@@ -101,10 +111,14 @@ describe('validateDraft', () => {
       { type: 'setSetField', day: 0, item: 0, set: 2, field: 'reps', value: '10-8' },
       { type: 'setSetField', day: 0, item: 0, set: 3, field: 'rpe', value: '8.25' },
       { type: 'setItemField', day: 0, item: 0, field: 'rest', value: '1 min' },
+      { type: 'setPlanField', field: 'durationWeeks', value: '53' },
+      { type: 'setPlanField', field: 'startsOn', value: '2026-02-30' },
     )
 
     expect(validateDraft(wrong, 'kg')).toEqual({
       'name': 'plans.editor.errors.nameRequired',
+      'durationWeeks': 'plans.editor.errors.duration',
+      'startsOn': 'plans.editor.errors.date',
       'days.1.name': 'plans.editor.errors.dayNameRequired',
       'days.0.items.0.sets.2.reps': 'plans.editor.errors.reps',
       'days.0.items.0.sets.3.rpe': 'plans.editor.errors.rpe',
