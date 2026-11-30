@@ -5,6 +5,7 @@
  */
 import { useId, useState, type Dispatch, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AppSelect } from '@/components/AppSelect'
 import { FormField } from '@/components/FormField'
 import { FormSection } from '@/components/FormSection'
 import {
@@ -19,7 +20,6 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { LIMITS, MAX_DURATION_WEEKS, dayLetter, type DraftAction, type PlanDraft } from '../plan-draft'
@@ -162,17 +162,7 @@ export function EditorOverview({ draft, dispatch, errorOf }: EditorOverviewProps
         <FormSection title={t('plans.editor.daysLabel')} description={t('plans.editor.daysHint')}>
           <div className="flex flex-col gap-2 @md:w-40">
             <Label htmlFor={countId}>{t('plans.editor.dayCount')}</Label>
-            {/* Native: on a phone, the system's own wheel, easy with a thumb */}
-            <NativeSelect
-              id={countId}
-              value={String(draft.days.length)}
-              onChange={event => chooseCount(Number(event.target.value))}
-              className="w-full [&_select]:h-12 [&_select]:rounded-xl [&_select]:text-base"
-            >
-              {DAY_COUNTS.map(count => (
-                <NativeSelectOption key={count} value={String(count)}>{count}</NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <AppSelect id={countId} value={String(draft.days.length)} onValueChange={value => chooseCount(Number(value))} options={DAY_COUNTS.map(count => ({ value: String(count), label: String(count) }))} />
           </div>
           <div className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
             {draft.days.map((day, index) => (

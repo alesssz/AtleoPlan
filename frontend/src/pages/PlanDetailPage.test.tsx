@@ -6,6 +6,7 @@ import { loadActiveSession, storeActiveSession } from '@/components/workout/sess
 import { startSession } from '@/components/workout/workout-session'
 import { dayKey } from '@/lib/calendar'
 import { fakeApi, renderRoutes, sentBody, signedInAs, testUser, type FakeAnswer } from '@/test/auth-helpers'
+import { choose } from '@/test/select-helpers'
 import { testPlan, testPlanItem } from '@/test/plan-helpers'
 import { PlanDetailPage } from './PlanDetailPage'
 
@@ -140,7 +141,7 @@ describe('PlanDetailPage', () => {
 
     const menu = await screen.findByRole('combobox', { name: 'Days' })
     expect(screen.queryByRole('tab')).not.toBeInTheDocument()
-    expect(menu).toHaveValue('7')
+    expect(menu).toHaveTextContent('Day 8')
     // Beside it an unseen "8 of 8" holds the width
     expect(screen.getByText('8 of 8', { ignore: '[aria-hidden="true"]' })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Day 8' })).toBeInTheDocument()
@@ -153,7 +154,7 @@ describe('PlanDetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Previous day' }))
     expect(router.state.location.search).toBe('?day=8')
 
-    await userEvent.selectOptions(menu, '4')
+    await choose(userEvent, menu, 'Day 5')
     expect(router.state.location.search).toBe('?day=5')
     expect(screen.getByRole('button', { name: 'Start Day 5' })).toBeInTheDocument()
   })

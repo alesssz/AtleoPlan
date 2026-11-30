@@ -9,6 +9,7 @@ import { loadActiveSession, loadFinished, storeActiveSession } from '@/component
 import { startSession, workoutReducer } from '@/components/workout/workout-session'
 import { dayKey } from '@/lib/calendar'
 import { fakeApi, renderRoutes, sentBody, signedInAs, type FakeAnswer } from '@/test/auth-helpers'
+import { choose, optionsOf } from '@/test/select-helpers'
 import { testPlan, testPlanSummary } from '@/test/plan-helpers'
 import { HomePage } from './HomePage'
 
@@ -113,10 +114,10 @@ describe('HomePage', () => {
     expect(within(card).queryByRole('list', { name: 'The plan\'s days' })).not.toBeInTheDocument()
     // Every day in the menu, the suggested and the last one done said so
     const menu = within(card).getByRole('combobox', { name: 'Day to start' })
-    expect(menu).toHaveValue('day-5')
-    expect(within(menu).getAllByRole('option')).toHaveLength(9)
-    expect(within(menu).getByRole('option', { name: 'Day 5 · Suggested' })).toBeInTheDocument()
-    expect(within(menu).getByRole('option', { name: 'Day 4 · Last time' })).toBeInTheDocument()
+    expect(menu).toHaveTextContent('Day 5 · Suggested')
+    const options = await optionsOf(userEvent, menu)
+    expect(options).toHaveLength(9)
+    expect(options).toContain('Day 4 · Last time')
     // Only three tiles: the chosen day, and the days before and after it
     const tiles = within(card).getAllByRole('button', { pressed: false }).concat(within(card).getAllByRole('button', { pressed: true }))
     expect(tiles.map(tile => tile.textContent?.match(/Day \d/)?.[0]).sort()).toEqual(['Day 4', 'Day 5', 'Day 6'])
@@ -128,13 +129,13 @@ describe('HomePage', () => {
 
     // A neighbour chooses itself, and the window moves
     await userEvent.click(within(card).getByRole('button', { name: /After.*Day 6/ }))
-    expect(menu).toHaveValue('day-6')
+    expect(menu).toHaveTextContent('Day 6')
     expect(within(card).getByRole('button', { pressed: true })).toHaveTextContent('Day 6')
     expect(within(card).getByRole('button', { name: /After.*Day 7/ })).toBeInTheDocument()
     expect(within(card).getByRole('button', { name: 'Start Day 6' })).toBeInTheDocument()
 
     // Around the cycle: before the first day is the last
-    await userEvent.selectOptions(menu, 'day-1')
+    await choose(userEvent, menu, 'Day 1')
     expect(within(card).getByRole('button', { name: /Before.*Day 9/ })).toBeInTheDocument()
     expect(within(card).getByRole('button', { name: /After.*Day 2/ })).toBeInTheDocument()
     expect(within(card).getByRole('button', { name: 'Start Day 1' })).toBeInTheDocument()

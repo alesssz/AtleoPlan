@@ -79,6 +79,7 @@ Copy `src/pages/LoginPage.tsx` ([C1.13.3](../concepts/C1-frontend.md#c1133-anato
   - `URLSearchParams` escapes brackets (`filter%5Bmuscle%5D`): compare with `decodeURIComponent(path)`;
   - `Intl` unit names differ between Node and the browser ("52 min" / "52 mins"): assert the number, not the unit's spelling;
   - jsdom has no layout: dnd-kit measures zero, so test the action a drag dispatches, not the drag.
+  - jsdom has no `matchMedia`, so an `AppSelect` is the mouse's list, not a `<select>`: its options exist only while it is open. Pick one with `choose(user, select, 'Chest')` and read them with `optionsOf(user, select)` (`src/test/select-helpers.ts`); the closed field's text is the value.
 - **What jsdom lacks** (`ResizeObserver`, pointer capture, `scrollIntoView`) is stubbed in `src/test/setup.ts`; a new Radix component may need one more.
 
 ---

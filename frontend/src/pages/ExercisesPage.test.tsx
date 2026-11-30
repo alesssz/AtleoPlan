@@ -3,6 +3,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { fakeApi, renderRoutes, type FakeAnswer } from '@/test/auth-helpers'
+import { choose } from '@/test/select-helpers'
 import { exercisePage, fixedLists, testExercise } from '@/test/exercise-helpers'
 import { ExercisesPage } from './ExercisesPage'
 
@@ -99,7 +100,7 @@ describe('ExercisesPage', () => {
     expect(sentFilter(fake, 'filter[source]')).toEqual(['mine'])
     expect(screen.getByRole('button', { name: 'Mine' })).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(screen.getByRole('button', { name: 'Filters, 1 active' }))
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Muscle group' })).toHaveValue('chest'))
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Muscle group' })).toHaveTextContent('Chest'))
   })
 
   it('changes a filter in the address and in the request', async () => {
@@ -108,9 +109,8 @@ describe('ExercisesPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }))
     const panel = screen.getByRole('dialog', { name: 'Filters' })
-    // The option exists once GET /api/equipment has answered
-    await within(panel).findByRole('option', { name: 'Barbell' })
-    await userEvent.selectOptions(within(panel).getByRole('combobox', { name: 'Equipment' }), 'barbell')
+    // The option is found once GET /api/equipment has answered
+    await choose(userEvent, within(panel).getByRole('combobox', { name: 'Equipment' }), 'Barbell')
     await userEvent.click(within(panel).getByRole('button', { name: 'Show exercises' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(screen.getByRole('button', { name: 'Filters, 1 active' })).toBeInTheDocument()

@@ -12,12 +12,12 @@ import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { HomeData, HomeDay } from '@/api/home'
+import { AppSelect } from '@/components/AppSelect'
 import type { PlanSummary } from '@/api/plans'
 import { MANY_DAYS } from '@/components/plans/DayTabs'
 import { PlanScheduleLine } from '@/components/plans/PlanScheduleLine'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { cn } from '@/lib/utils'
 import { PlanEndingNotice } from './PlanEndingNotice'
 
@@ -199,14 +199,7 @@ function DayWindow({ days, day, suggestedId, lastId, markOf, onChoose }: DayWind
   return (
     <div className="flex flex-col gap-3">
       <label htmlFor={menuId} className="sr-only">{t('home.chooseDay')}</label>
-      <NativeSelect
-        id={menuId}
-        value={day.id}
-        onChange={event => onChoose(event.target.value)}
-        className="w-full [&_select]:h-12 [&_select]:rounded-xl [&_select]:text-base [&_select]:font-semibold"
-      >
-        {days.map(entry => <NativeSelectOption key={entry.id} value={entry.id}>{optionText(entry)}</NativeSelectOption>)}
-      </NativeSelect>
+      <AppSelect id={menuId} value={day.id} onValueChange={onChoose} options={days.map(entry => ({ value: entry.id, label: optionText(entry) }))} className="font-semibold" />
       {/* Three in a row once the card has room; on a phone the chosen day
           takes the row and its neighbours share the one under it */}
       <div className="grid grid-cols-2 gap-3 @md:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1fr)]">

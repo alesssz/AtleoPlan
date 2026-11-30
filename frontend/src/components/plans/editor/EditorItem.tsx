@@ -8,11 +8,11 @@ import { CSS } from '@dnd-kit/utilities'
 import { ChevronDown, Dumbbell, GripVertical, Plus, Timer, Trash2, Unlink } from 'lucide-react'
 import { useId, useState, type Dispatch } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AppSelect } from '@/components/AppSelect'
 import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import type { WeightUnit } from '@/lib/format'
@@ -194,17 +194,13 @@ export function EditorItem(props: EditorItemProps) {
             {days.length > 1 && (
               <div className="flex flex-col gap-2">
                 <Label htmlFor={`${panelId}-day`}>{t('plans.editor.moveToDay')}</Label>
-                <NativeSelect
+                <AppSelect
                   id={`${panelId}-day`}
                   value=""
-                  onChange={event => dispatch({ type: 'moveItemToDay', ...at, toDay: Number(event.target.value) })}
-                  className="w-full [&_select]:h-12 [&_select]:rounded-xl [&_select]:text-base"
-                >
-                  <NativeSelectOption value="" disabled>{t('plans.editor.moveToDayChoose')}</NativeSelectOption>
-                  {days.map((day, index) => index !== at.day && (
-                    <NativeSelectOption key={day.id} value={String(index)}>{day.name}</NativeSelectOption>
-                  ))}
-                </NativeSelect>
+                  placeholder={t('plans.editor.moveToDayChoose')}
+                  onValueChange={value => dispatch({ type: 'moveItemToDay', ...at, toDay: Number(value) })}
+                  options={days.flatMap((day, index) => index === at.day ? [] : [{ value: String(index), label: day.name }])}
+                />
               </div>
             )}
           </div>

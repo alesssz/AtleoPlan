@@ -155,7 +155,8 @@ frontend/
     │                       pending-sessions, pending-preferences, sync-state, shown-data, device-owner, plan-schedule) and app-wide hooks (useDebouncedValue, useNow,
     │                       useWakeLock, usePendingSessions, useSyncState, useServerWatch)
     ├── theme/              theme logic, context, provider, hook
-    └── test/               setup.ts; fake API and page rendering (auth-helpers.tsx); fixtures per area
+    └── test/               setup.ts; fake API and page rendering (auth-helpers.tsx); AppSelect's choose() and
+                            optionsOf() (select-helpers.ts); fixtures per area
                             (exercise-, plan-, session-helpers.ts)
 ```
 
@@ -571,7 +572,7 @@ Form values are shaped for the screen, not for the API:
 
 **Laid out in sections** (`FormSection`, [D1.5](../design/D1-ui.md#d15-design-system)): the exercise, how it is logged, muscles and equipment, video. The form is the `@container`, so in the plan editor's picker, a narrow window, it falls to one column by itself. Its Cancel and Save are `FormActions`, with `inDialog` in the picker's window, where no tab bar is under it.
 
-- **Native selects** (`components/ui/native-select.tsx`): on a phone they open the system picker, and they work with `register()` like an input.
+- **Selects are `AppSelect`** ([D1.5](../design/D1-ui.md#d15-design-system)), held by `Controller`: a list in the app's style, not an input `register()` can reach.
 - **The form awaits `mutateAsync`,** so `isSubmitting` covers the request and a 422 reaches `showRequestError`. Field names are the backend's (`equipment_id`, `youtube_url`), so each message lands under its field.
 - **Editing waits for the data** before rendering the form: `useForm()` reads `defaultValues` once.
 
@@ -871,7 +872,7 @@ The letters W, D, F mean nothing to someone who does not know them, and an RPE f
 </Select>
 ```
 
-- **Profile's Select** (`components/ui/select.tsx`) **with its own trigger:** shadcn's `SelectTrigger` is a bordered field with a chevron, too wide for a 48 px square. `SelectPrimitive.Trigger asChild` passes the handlers, `role="combobox"` and `aria-expanded` to our `Button`.
+- **Radix's Select** (`components/ui/select.tsx`) **with its own trigger,** the one select that is not `AppSelect`: shadcn's `SelectTrigger` is a bordered field with a chevron, too wide for a 48 px square. `SelectPrimitive.Trigger asChild` passes the handlers, `role="combobox"` and `aria-expanded` to our `Button`.
 - **`position="popper"`** opens the list below the button; the default (item-aligned) would cover the row.
 - **In tests** the button is a combobox (`'Set 1, normal: change the type'`) and each type an option whose name includes its hint.
 
@@ -1320,7 +1321,7 @@ HomePage                 route `/`, inside AppLayout
 
 **Two columns that end on one line,** once Home is 56rem wide (`@container/home`, `@4xl/home:`): a container query, not a breakpoint, since what counts is the room beside the sidebar, which a tablet held sideways lacks ([D1.5 "Breakpoints"](../design/D1-ui.md#d15-design-system)). The grid stretches the shorter column; on the left the plan's card takes the rest (`@4xl/home:flex-1`) and keeps Start at its bottom (`mt-auto`). For Start not to move when the calendar changes, the calendar keeps one height: its three views are mounted together (`forceMount`) in one grid cell, those not shown `invisible` and `inert`, so the card is as tall as the tallest; a month always takes six rows, each of the year's months six weeks, and the line under them is as tall as a line and the history link. In one column the views not shown are hidden, and each takes its own height: the calendar is under the plan's card, so nothing above it moves.
 
-**A long plan** (`DayWindow`, from `MANY_DAYS`, seven): a `NativeSelect` of every day, its text marking the suggested and the last one done, and three `DayTile`s, the chosen one `large`, with its numbers, between the day before and the day after, taken around the cycle (`(index ± 1) mod length`); those two have `numbers={false}`, as their numbers would not fit beside it. Their height never changes: the mark's line is always kept, the chosen name is `truncate`, a neighbour's `line-clamp-2` in a box two lines tall (`h-[2lh]`), with `leading-snug`: clamped at `leading-tight`, the letters below the line were cut. A neighbour's tap chooses it, like any tile, so the window moves with it. The card then has one height whatever the number of days.
+**A long plan** (`DayWindow`, from `MANY_DAYS`, seven): an `AppSelect` of every day, its text marking the suggested and the last one done, and three `DayTile`s, the chosen one `large`, with its numbers, between the day before and the day after, taken around the cycle (`(index ± 1) mod length`); those two have `numbers={false}`, as their numbers would not fit beside it. Their height never changes: the mark's line is always kept, the chosen name is `truncate`, a neighbour's `line-clamp-2` in a box two lines tall (`h-[2lh]`), with `leading-snug`: clamped at `leading-tight`, the letters below the line were cut. A neighbour's tap chooses it, like any tile, so the window moves with it. The card then has one height whatever the number of days.
 
 **Invalidation.** `['home']` is marked stale after a workout is sent (`WorkoutScreen.finish()`, `usePendingSessions`) and after any plan change (`refreshPlans()` in `api/plans.ts`), since both change the card or the suggested day.
 

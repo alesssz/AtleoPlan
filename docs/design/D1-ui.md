@@ -411,6 +411,7 @@ Built on shadcn/ui over Tailwind: colours are CSS variables (tokens), so the dar
 | `FillTabsList` | Plan's page, plan editor, Home's calendar, Profile | Tabs that share their row |
 | `DayTabs` | Plan's page, plan editor | A plan's days: `FillTabsList`, or from seven days a menu between ‹ and › |
 | `DropdownMenu` | Plan's page | The ⋯ menu of rare actions |
+| `AppSelect` | Every select but a set's type | A 48 px field; with a mouse its list in the app's style, on a touch screen the phone's own picker |
 | `SetRow` | Workout mode, session details | Type · Last · kg · reps · ✓ |
 | `NumberStepper` | Workout mode | Large number with −/+, configurable step |
 | `RestTimer` | Workout mode | Fixed bar, −15 / +15 / Skip, vibration |

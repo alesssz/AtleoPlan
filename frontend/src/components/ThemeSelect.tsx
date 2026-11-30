@@ -5,7 +5,7 @@
 import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useUpdatePreferences } from '@/api/auth'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { AppSelect } from '@/components/AppSelect'
 import { THEMES, type Theme } from '@/theme/theme'
 import { useTheme } from '@/theme/useTheme'
 
@@ -26,21 +26,12 @@ export function ThemeSelect({ id }: ThemeSelectProps) {
   const updatePreferences = useUpdatePreferences()
 
   return (
-    <Select value={theme} onValueChange={value => updatePreferences.mutate({ theme: value as Theme })}>
-      <SelectTrigger id={id} className="h-11 w-full rounded-xl sm:w-56">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {THEMES.map((option) => {
-          const Icon = THEME_ICONS[option]
-          return (
-            <SelectItem key={option} value={option}>
-              <Icon aria-hidden="true" />
-              {t(`theme.${option}`)}
-            </SelectItem>
-          )
-        })}
-      </SelectContent>
-    </Select>
+    <AppSelect
+      id={id}
+      value={theme}
+      onValueChange={value => updatePreferences.mutate({ theme: value as Theme })}
+      options={THEMES.map(option => ({ value: option, label: t(`theme.${option}`), icon: THEME_ICONS[option] }))}
+      className="sm:w-56"
+    />
   )
 }
