@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeApi, renderRoutes, sentBody } from '@/test/auth-helpers'
+import { choose } from '@/test/select-helpers'
 import { fixedLists, testExercise } from '@/test/exercise-helpers'
 import { ExerciseEditorPage } from './ExerciseEditorPage'
 
@@ -31,12 +32,13 @@ describe('ExerciseEditorPage', () => {
 
     await user.type(screen.getByLabelText('Name'), 'Panca mia')
     await user.type(screen.getByLabelText('Instructions'), 'Sdraiati.{Enter}Spingi.')
-    // The selects' options arrive with the fixed lists
-    await screen.findByRole('option', { name: 'Chest' })
-    await user.selectOptions(screen.getByLabelText('Main muscle'), 'Chest')
-    await user.selectOptions(screen.getByLabelText('Equipment'), 'Barbell')
-    await user.selectOptions(screen.getByLabelText('Logged as'), 'Reps only')
+    // The lists' options arrive with the fixed lists, found once there
+    await choose(user, screen.getByLabelText('Main muscle'), 'Chest')
+    await choose(user, screen.getByLabelText('Equipment'), 'Barbell')
+    await choose(user, screen.getByLabelText('Logged as'), 'Reps only')
     await user.click(screen.getByRole('checkbox', { name: 'Triceps' }))
+    // The lists scroll their chosen option into view too
+    scroll.mockClear()
     await user.click(screen.getByRole('button', { name: 'Create exercise' }))
 
     expect(await screen.findByText('Exercise created. Add its photos here, if you like.')).toBeInTheDocument()
@@ -82,8 +84,7 @@ describe('ExerciseEditorPage', () => {
     fakeApi(fixedLists)
     renderRoutes(routes, '/exercises/new')
 
-    await screen.findByRole('option', { name: 'Chest' })
-    await userEvent.selectOptions(screen.getByLabelText('Main muscle'), 'Chest')
+    await choose(userEvent, screen.getByLabelText('Main muscle'), 'Chest')
 
     expect(screen.getByRole('checkbox', { name: 'Chest' })).toBeDisabled()
   })

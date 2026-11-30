@@ -12,10 +12,10 @@ import { Gauge, Hourglass, SlidersHorizontal, Timer, Vibrate, Volume2, Weight } 
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser, useUpdatePreferences, type User } from '@/api/auth'
+import { AppSelect } from '@/components/AppSelect'
 import { formatSeconds } from '@/components/plans/plan-format'
 import { SettingGroup } from '@/components/SettingGroup'
 import { SettingRow } from '@/components/SettingRow'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { loadActiveSession } from '@/components/workout/session-storage'
 import { formatWeight } from '@/lib/format'
@@ -89,58 +89,44 @@ export function WorkoutPreferences() {
     <div className="flex flex-col gap-6">
       <SettingGroup title={t('preferences.groups.weights')}>
         <SettingRow icon={Weight} label={t('preferences.unit')} description={busy ? t('preferences.unitBusy') : t('preferences.unitHint')} controlId={unitId}>
-          <Select value={unit} disabled={busy} onValueChange={value => changeUnit(value as WeightUnit)}>
-            <SelectTrigger id={unitId} className="h-11 w-full rounded-xl sm:w-56">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="kg">{t('preferences.kg')}</SelectItem>
-              <SelectItem value="lb">{t('preferences.lb')}</SelectItem>
-            </SelectContent>
-          </Select>
+          <AppSelect
+            id={unitId}
+            value={unit}
+            disabled={busy}
+            onValueChange={value => changeUnit(value as WeightUnit)}
+            options={[{ value: 'kg', label: t('preferences.kg') }, { value: 'lb', label: t('preferences.lb') }]}
+            className="sm:w-56"
+          />
         </SettingRow>
         <SettingRow icon={SlidersHorizontal} label={t('preferences.step')} description={t('preferences.stepHint')} controlId={stepId}>
-          <Select value={stepValue(step)} onValueChange={value => updatePreferences.mutate({ weight_step: value })}>
-            <SelectTrigger id={stepId} className="h-11 w-full rounded-xl sm:w-56">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {withCurrent(STEP_CHOICES[unit], step).map(choice => (
-                <SelectItem key={choice} value={stepValue(choice)}>{formatWeight(choice, language, unit)}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <AppSelect
+            id={stepId}
+            value={stepValue(step)}
+            onValueChange={value => updatePreferences.mutate({ weight_step: value })}
+            options={withCurrent(STEP_CHOICES[unit], step).map(choice => ({ value: stepValue(choice), label: formatWeight(choice, language, unit) }))}
+            className="sm:w-56"
+          />
         </SettingRow>
       </SettingGroup>
 
       <SettingGroup title={t('preferences.groups.timers')}>
         <SettingRow icon={Timer} label={t('preferences.rest')} description={t('preferences.restHint')} controlId={restId}>
-          <Select value={String(user.default_rest_seconds)} onValueChange={value => updatePreferences.mutate({ default_rest_seconds: Number(value) })}>
-            <SelectTrigger id={restId} className="h-11 w-full rounded-xl sm:w-56">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {withCurrent(REST_CHOICES, user.default_rest_seconds).map(seconds => (
-                <SelectItem key={seconds} value={String(seconds)}>
-                  {seconds === 0 ? t('preferences.restNone') : formatSeconds(seconds, language)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <AppSelect
+            id={restId}
+            value={String(user.default_rest_seconds)}
+            onValueChange={value => updatePreferences.mutate({ default_rest_seconds: Number(value) })}
+            options={withCurrent(REST_CHOICES, user.default_rest_seconds).map(seconds => ({ value: String(seconds), label: seconds === 0 ? t('preferences.restNone') : formatSeconds(seconds, language) }))}
+            className="sm:w-56"
+          />
         </SettingRow>
         <SettingRow icon={Hourglass} label={t('preferences.countdown')} description={t('preferences.countdownHint')} controlId={countdownId}>
-          <Select value={String(user.countdown_seconds)} onValueChange={value => updatePreferences.mutate({ countdown_seconds: Number(value) })}>
-            <SelectTrigger id={countdownId} className="h-11 w-full rounded-xl sm:w-56">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {withCurrent(COUNTDOWN_CHOICES, user.countdown_seconds).map(seconds => (
-                <SelectItem key={seconds} value={String(seconds)}>
-                  {seconds === 0 ? t('preferences.countdownNone') : formatSeconds(seconds, language)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <AppSelect
+            id={countdownId}
+            value={String(user.countdown_seconds)}
+            onValueChange={value => updatePreferences.mutate({ countdown_seconds: Number(value) })}
+            options={withCurrent(COUNTDOWN_CHOICES, user.countdown_seconds).map(seconds => ({ value: String(seconds), label: seconds === 0 ? t('preferences.countdownNone') : formatSeconds(seconds, language) }))}
+            className="sm:w-56"
+          />
         </SettingRow>
       </SettingGroup>
 

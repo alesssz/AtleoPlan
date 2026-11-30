@@ -11,6 +11,7 @@ import { Link } from 'react-router'
 import { useEquipment } from '@/api/equipment'
 import { LOGGING_TYPES, type Exercise, type ExerciseInput } from '@/api/exercises'
 import { useMuscles } from '@/api/muscles'
+import { AppSelect } from '@/components/AppSelect'
 import { FormActions } from '@/components/FormActions'
 import { FormBanner } from '@/components/FormBanner'
 import { FormField } from '@/components/FormField'
@@ -18,7 +19,6 @@ import { FormSection } from '@/components/FormSection'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { FALLBACK_LANGUAGE, isLanguage, LANGUAGE_NAMES } from '@/i18n/languages'
 import { showRequestError } from '@/lib/form'
@@ -36,8 +36,6 @@ interface ExerciseFormProps {
 
 /** The fields the API may refuse one by one: their messages go under them. */
 const SERVER_FIELDS = ['name', 'description', 'instructions', 'logging_type', 'equipment_id', 'youtube_url'] as const
-
-const SELECT_CLASSES = 'w-full [&_select]:h-12 [&_select]:rounded-xl [&_select]:text-base'
 
 export function ExerciseForm({ defaultValues, save, onSaved, submitLabel, cancelTo, onCancel }: ExerciseFormProps) {
   const { t, i18n } = useTranslation()
@@ -111,11 +109,13 @@ export function ExerciseForm({ defaultValues, save, onSaved, submitLabel, cancel
         <FormSection title={t('exercises.editor.loggingSection')} description={t('exercises.editor.loggingSectionHint')}>
           <div className="flex flex-col gap-2 @md:max-w-72">
             <Label htmlFor={ids.logging}>{t('exercises.editor.loggingType')}</Label>
-            <NativeSelect id={ids.logging} className={SELECT_CLASSES} {...form.register('logging_type')}>
-              {LOGGING_TYPES.map(type => (
-                <NativeSelectOption key={type} value={type}>{t(`exercises.logging.${type}`)}</NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <Controller
+              control={form.control}
+              name="logging_type"
+              render={({ field }) => (
+                <AppSelect id={ids.logging} value={field.value} onValueChange={field.onChange} options={LOGGING_TYPES.map(type => ({ value: type, label: t(`exercises.logging.${type}`) }))} />
+              )}
+            />
           </div>
         </FormSection>
 
@@ -123,22 +123,35 @@ export function ExerciseForm({ defaultValues, save, onSaved, submitLabel, cancel
           <div className="grid gap-4 @xl:grid-cols-2">
             <div className="flex flex-col gap-2">
               <Label htmlFor={ids.primary}>{t('exercises.editor.primaryMuscle')}</Label>
-              <NativeSelect id={ids.primary} className={SELECT_CLASSES} {...form.register('primary_muscle')}>
-                <NativeSelectOption value="">{t('exercises.editor.noMuscle')}</NativeSelectOption>
-                {(muscles.data ?? []).map(muscle => (
-                  <NativeSelectOption key={muscle.id} value={String(muscle.id)}>{muscle.name}</NativeSelectOption>
-                ))}
-              </NativeSelect>
+              <Controller
+                control={form.control}
+                name="primary_muscle"
+                render={({ field }) => (
+                  <AppSelect
+                    id={ids.primary}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    options={[{ value: '', label: t('exercises.editor.noMuscle') }, ...(muscles.data ?? []).map(muscle => ({ value: String(muscle.id), label: muscle.name }))]}
+                  />
+                )}
+              />
             </div>
 
             <div className="flex flex-col gap-2">
               <Label htmlFor={ids.equipment}>{t('exercises.editor.equipment')}</Label>
-              <NativeSelect id={ids.equipment} aria-invalid={errors.equipment_id ? true : undefined} className={SELECT_CLASSES} {...form.register('equipment_id')}>
-                <NativeSelectOption value="">{t('exercises.editor.noEquipment')}</NativeSelectOption>
-                {(equipment.data ?? []).map(item => (
-                  <NativeSelectOption key={item.id} value={String(item.id)}>{item.name}</NativeSelectOption>
-                ))}
-              </NativeSelect>
+              <Controller
+                control={form.control}
+                name="equipment_id"
+                render={({ field }) => (
+                  <AppSelect
+                    id={ids.equipment}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    invalid={errors.equipment_id !== undefined}
+                    options={[{ value: '', label: t('exercises.editor.noEquipment') }, ...(equipment.data ?? []).map(item => ({ value: String(item.id), label: item.name }))]}
+                  />
+                )}
+              />
               {errors.equipment_id && <p role="alert" className="text-sm text-destructive">{errors.equipment_id.message}</p>}
             </div>
           </div>

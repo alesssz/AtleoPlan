@@ -10,9 +10,9 @@ import { useEquipment } from '@/api/equipment'
 import type { ExerciseSource } from '@/api/exercises'
 import { useMuscles } from '@/api/muscles'
 import { ExerciseSearchBox } from '@/components/exercises/ExerciseSearchBox'
+import { AppSelect } from '@/components/AppSelect'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 
@@ -35,9 +35,6 @@ interface ExerciseFiltersProps {
 }
 
 const SOURCES: readonly ExerciseSource[] = ['all', 'mine', 'public']
-
-/** 48 px, as the other fields. */
-const SELECT_CLASSES = 'w-full [&_select]:h-12 [&_select]:rounded-xl [&_select]:text-base'
 
 export function ExerciseFilters({ values, onChange, searching }: ExerciseFiltersProps) {
   const { t, i18n } = useTranslation()
@@ -89,22 +86,22 @@ export function ExerciseFilters({ values, onChange, searching }: ExerciseFilters
               {/* A visible label: clearer than the first option alone */}
               <div className="flex flex-col gap-2">
                 <Label htmlFor={muscleId}>{t('exercises.muscleFilter')}</Label>
-                <NativeSelect id={muscleId} value={values.muscle} onChange={event => onChange({ muscle: event.target.value })} className={SELECT_CLASSES}>
-                  <NativeSelectOption value="">{t('exercises.allMuscles')}</NativeSelectOption>
-                  {(muscles.data ?? []).map(muscle => (
-                    <NativeSelectOption key={muscle.slug} value={muscle.slug}>{muscle.name}</NativeSelectOption>
-                  ))}
-                </NativeSelect>
+                <AppSelect
+                  id={muscleId}
+                  value={values.muscle}
+                  onValueChange={muscle => onChange({ muscle })}
+                  options={[{ value: '', label: t('exercises.allMuscles') }, ...(muscles.data ?? []).map(muscle => ({ value: muscle.slug, label: muscle.name }))]}
+                />
               </div>
 
               <div className="flex flex-col gap-2">
                 <Label htmlFor={equipmentId}>{t('exercises.equipmentFilter')}</Label>
-                <NativeSelect id={equipmentId} value={values.equipment} onChange={event => onChange({ equipment: event.target.value })} className={SELECT_CLASSES}>
-                  <NativeSelectOption value="">{t('exercises.allEquipment')}</NativeSelectOption>
-                  {(equipment.data ?? []).map(item => (
-                    <NativeSelectOption key={item.slug} value={item.slug}>{item.name}</NativeSelectOption>
-                  ))}
-                </NativeSelect>
+                <AppSelect
+                  id={equipmentId}
+                  value={values.equipment}
+                  onValueChange={equipment => onChange({ equipment })}
+                  options={[{ value: '', label: t('exercises.allEquipment') }, ...(equipment.data ?? []).map(item => ({ value: item.slug, label: item.name }))]}
+                />
               </div>
 
               {/* Show only closes: the choices are already applied */}

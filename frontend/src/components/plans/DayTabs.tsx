@@ -8,9 +8,9 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AppSelect } from '@/components/AppSelect'
 import { FillTabsList, FillTabsTrigger } from '@/components/FillTabs'
 import { Button } from '@/components/ui/button'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 
@@ -78,18 +78,13 @@ export function DayTabs<T extends DayTab>(props: DayTabsProps<T>) {
           <Button variant="outline" size="icon-xl" aria-label={t('plans.dayTabs.previous')} onClick={() => step(-1)}>
             <ChevronLeft aria-hidden="true" />
           </Button>
-          <NativeSelect
-            aria-label={label}
+          <AppSelect
+            label={label}
             value={String(open)}
-            onChange={event => onOpen(Number(event.target.value))}
-            className="min-w-0 flex-1 [&_select]:h-12 [&_select]:rounded-xl [&_select]:text-base [&_select]:font-semibold"
-          >
-            {days.map((entry, index) => (
-              <NativeSelectOption key={entry.id} value={String(index)}>
-                {entry.invalid ? `${entry.name} · ${t('plans.dayTabs.invalid')}` : entry.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+            onValueChange={value => onOpen(Number(value))}
+            options={days.map((entry, index) => ({ value: String(index), label: entry.invalid ? `${entry.name} · ${t('plans.dayTabs.invalid')}` : entry.name }))}
+            className="flex-1 font-semibold"
+          />
           <Button variant="outline" size="icon-xl" aria-label={t('plans.dayTabs.next')} onClick={() => step(1)}>
             <ChevronRight aria-hidden="true" />
           </Button>

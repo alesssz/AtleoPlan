@@ -1,8 +1,9 @@
-import { act, screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { PlanInput } from '@/api/plans'
 import { fakeApi, renderRoutes, sentBody, signedInAs, testUser } from '@/test/auth-helpers'
+import { choose, optionsOf } from '@/test/select-helpers'
 import { exercisePage, fixedLists, testExercise } from '@/test/exercise-helpers'
 import { testPlan, testPlanItem, testPlanSet } from '@/test/plan-helpers'
 import { PlanDetailPage } from './PlanDetailPage'
@@ -152,7 +153,7 @@ describe('PlanEditorPage', () => {
     // Nothing found: the form, inside the window, with the search as the name
     await user.click(await within(dialog).findByRole('button', { name: 'Create «frog stand»' }))
     expect(within(dialog).getByLabelText('Name')).toHaveValue('frog stand')
-    await user.selectOptions(within(dialog).getByLabelText('Logged as'), 'Time')
+    await choose(user, within(dialog).getByLabelText('Logged as'), 'Time')
     await user.click(within(dialog).getByRole('button', { name: 'Create exercise' }))
 
     // The window closes, and the new exercise is in Day A
@@ -286,12 +287,12 @@ describe('PlanEditorPage', () => {
 
     await user.click(await screen.findByRole('tab', { name: 'Exercises' }))
     const menu = screen.getByRole('combobox', { name: 'Days' })
-    expect(menu).toHaveValue('0')
+    expect(menu).toHaveTextContent('Day 1')
     expect(screen.getByRole('group', { name: 'Day 1' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add exercises' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Previous day' }))
-    expect(menu).toHaveValue('7')
+    expect(menu).toHaveTextContent('Day 8')
     expect(router.state.location.search).toBe('?day=8')
     expect(screen.getByRole('group', { name: 'Day 8' })).toBeInTheDocument()
 
@@ -299,8 +300,8 @@ describe('PlanEditorPage', () => {
     await user.click(within(screen.getByRole('group', { name: 'Day 8' })).getByRole('button', { name: /^Barbell Bench Press/ }))
     await user.type(screen.getByLabelText('Rest (seconds)'), '{Control>}a{/Control}99999')
     await user.click(screen.getByRole('button', { name: 'Save' }))
-    expect(await within(menu).findByRole('option', { name: 'Day 8 · needs fixing' })).toBeInTheDocument()
-    expect(within(menu).getByRole('option', { name: 'Day 1' })).toBeInTheDocument()
+    await waitFor(() => expect(menu).toHaveTextContent('Day 8 · needs fixing'))
+    expect(await optionsOf(user, menu)).toContain('Day 1')
   })
 
   it('saves a plan again with its version and its ids', async () => {
@@ -419,8 +420,8 @@ describe('PlanEditorPage', () => {
     const user = userEvent.setup()
 
     // Two days, then four: Day C and Day D, empty
-    expect(await screen.findByLabelText('Number of days')).toHaveValue('2')
-    await user.selectOptions(screen.getByLabelText('Number of days'), '4')
+    expect(await screen.findByLabelText('Number of days')).toHaveTextContent('2')
+    await choose(user, screen.getByLabelText('Number of days'), '4')
 
     expect(screen.getByLabelText('Name of day 3')).toHaveValue('Day C')
     expect(screen.getByLabelText('Name of day 4')).toHaveValue('Day D')
@@ -430,7 +431,7 @@ describe('PlanEditorPage', () => {
 
     // Back to three: Day D is empty, so it goes without a question
     await user.click(screen.getByRole('tab', { name: 'Plan details' }))
-    await user.selectOptions(screen.getByLabelText('Number of days'), '3')
+    await choose(user, screen.getByLabelText('Number of days'), '3')
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Name of day 4')).not.toBeInTheDocument()
   })
@@ -447,14 +448,14 @@ describe('PlanEditorPage', () => {
 
     // One day would remove Day B, which has the squat: the dialog asks.
     // Cancel keeps both days
-    await user.selectOptions(count, '1')
+    await choose(user, count, '1')
     const dialog = await screen.findByRole('alertdialog', { name: 'Remove Day B – Legs?' })
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
-    expect(count).toHaveValue('2')
+    expect(count).toHaveTextContent('2')
     expect(screen.getByLabelText('Name of day 2')).toHaveValue('Day B – Legs')
 
     // Asked again, and confirmed: Day B goes
-    await user.selectOptions(count, '1')
+    await choose(user, count, '1')
     await user.click(await screen.findByRole('button', { name: 'Remove' }))
     expect(screen.queryByLabelText('Name of day 2')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save' }))
