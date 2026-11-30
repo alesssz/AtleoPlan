@@ -84,6 +84,7 @@ export function testPlan(changes: Partial<Plan> = {}): Plan {
       {
         id: 'day-a',
         name: 'Day A – Push',
+        estimated_minutes: 25,
         items: [
           testPlanItem({ notes: 'Shoulder blades back' }),
           testPlanItem({
@@ -106,6 +107,7 @@ export function testPlan(changes: Partial<Plan> = {}): Plan {
       {
         id: 'day-b',
         name: 'Day B – Legs',
+        estimated_minutes: 2,
         items: [
           testPlanItem({ id: 'item-squat', exercise_id: 40, exercise: testExercise({ id: 40, name: 'Barbell Squat' }), sets: [testPlanSet({ target_reps_min: 5, target_reps_max: 5, target_weight_kg: '100.000' })] }),
         ],

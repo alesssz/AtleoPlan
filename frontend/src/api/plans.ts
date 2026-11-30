@@ -51,6 +51,11 @@ export interface PlanDay {
   /** Kept across saves. */
   id: string
   name: string
+  /**
+   * How long it takes, on the user's rest: the server's estimate, Home's too.
+   * Missing from a plan kept on the phone from before the server sent it.
+   */
+  estimated_minutes?: number
   items: PlanItem[]
 }
 

@@ -5,7 +5,6 @@ namespace App\Actions\Workouts;
 use App\Http\Resources\PlanResource;
 use App\Http\Resources\WorkoutSessionResource;
 use App\Models\PlanDay;
-use App\Models\PlanItem;
 use App\Models\User;
 use App\Models\WorkoutSession;
 
@@ -23,9 +22,8 @@ use App\Models\WorkoutSession;
  *
  * - **The suggested day** is Plan::suggestedDay(); `last_day` gives "last time
  *   you did Day 1".
- * - **The estimated duration** of a day is worked out, never stored: each set
- *   counts SET_SECONDS of work plus its exercise's rest (the user's default
- *   when the exercise has none). An estimate, which is all Home needs.
+ * - **The estimated duration** of a day is PlanDay::estimatedMinutes(), as on
+ *   the plan's page.
  * - **The session left open** is the most recent one not finished: Home offers
  *   to resume it. Two phones offline may each have opened one.
  * - **The recent sessions** are the finished ones of the last 32 days, with
@@ -35,9 +33,6 @@ use App\Models\WorkoutSession;
  */
 class HomeSummary
 {
-    /** A set's work in the estimate, rest excluded. */
-    public const SET_SECONDS = 40;
-
     private const RECENT_DAYS = 32;
 
     /**
@@ -58,7 +53,7 @@ class HomeSummary
                 'id' => $day->id,
                 'name' => $day->name,
                 'exercises' => $day->items->count(),
-                'estimated_minutes' => $this->estimatedMinutes($day, $user->default_rest_seconds),
+                'estimated_minutes' => $day->estimatedMinutes($user->default_rest_seconds),
             ])->values() : [],
             'suggested_day_id' => $suggested?->id,
             'last_day' => $lastDayId === null ? null : $this->lastDay($plan->id, $lastDayId),
@@ -70,18 +65,6 @@ class HomeSummary
                     ->get(),
             ),
         ];
-    }
-
-    /**
-     * In whole minutes, at least 1 for a day with sets.
-     *
-     * @param  int  $defaultRest  the user's rest, for an item that sets none
-     */
-    private function estimatedMinutes(PlanDay $day, int $defaultRest): int
-    {
-        $seconds = $day->items->sum(fn (PlanItem $item) => $item->sets->count() * (self::SET_SECONDS + ($item->rest_seconds ?? $defaultRest)));
-
-        return $seconds === 0 ? 0 : max(1, (int) round($seconds / 60));
     }
 
     /**

@@ -22,6 +22,9 @@ class PlanDay extends Model
     /** @use HasFactory<PlanDayFactory> */
     use HasFactory, HasUuids;
 
+    /** A set's work in the estimate, rest excluded. */
+    public const SET_SECONDS = 40;
+
     /**
      * @return array<string, string>
      */
@@ -44,5 +47,20 @@ class PlanDay extends Model
     public function items(): HasMany
     {
         return $this->hasMany(PlanItem::class)->orderBy('position');
+    }
+
+    /**
+     * How long the day takes, worked out and never stored: each set, warm-ups
+     * included, is SET_SECONDS of work plus its exercise's rest. An estimate
+     * in whole minutes, at least 1 for a day with sets. Reads `items.sets`,
+     * which the caller loads.
+     *
+     * @param  int  $defaultRest  the user's rest, for an item that sets none
+     */
+    public function estimatedMinutes(int $defaultRest): int
+    {
+        $seconds = $this->items->sum(fn (PlanItem $item) => $item->sets->count() * (self::SET_SECONDS + ($item->rest_seconds ?? $defaultRest)));
+
+        return $seconds === 0 ? 0 : max(1, (int) round($seconds / 60));
     }
 }

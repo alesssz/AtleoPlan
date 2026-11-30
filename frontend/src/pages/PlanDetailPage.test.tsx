@@ -107,7 +107,8 @@ describe('PlanDetailPage', () => {
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
 
     const day = screen.getByRole('tabpanel')
-    expect(within(day).getByText('3 exercises · 7 sets')).toBeInTheDocument()
+    // The server's estimate, warm-ups included
+    expect(within(day).getByText('3 exercises · 7 sets · about 25 min')).toBeInTheDocument()
     // The bench press: its line, its warm-ups, its notes, a link to it
     expect(within(day).getByText(/4 × 8–10 · 80 kg · 90 sec/)).toBeInTheDocument()
     expect(within(day).getByText('+ 2 warm-up')).toBeInTheDocument()

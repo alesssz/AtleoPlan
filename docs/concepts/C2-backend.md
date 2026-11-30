@@ -297,6 +297,7 @@ Photos and Duplicate as mine: [C2.5.9](#c259-the-photos-of-an-exercise).
     {
       "id": "0192f4a7-3c1e-7d2a-9b4f-8e6a1c5d3f21",
       "name": "Giorno A – Spinta",
+      "estimated_minutes": 36,
       "items": [
         {
           "id": "0192f4a7-3c1e-7d2a-9b4f-8e6a1c5d3f22",
@@ -319,6 +320,7 @@ Photos and Duplicate as mine: [C2.5.9](#c259-the-photos-of-an-exercise).
 
 - **The list** uses the same resource without `days` and with `days_count`, decided by `whenLoaded()` and `whenCounted()`.
 - **No `position`:** order is array order.
+- **`estimated_minutes`** is `PlanDay::estimatedMinutes()`, the same estimate as Home's ([C2.5.7](#c257-the-workouts-endpoints)), on the rest of the user asking; it comes only with the items, whose sets it counts.
 - **`exercise`** is `ExerciseResource`, also for an exercise deleted since: `PlanItem::exercise()` includes trashed rows ([D3.11](../design/D3-data-model.md#d311-traps-to-avoid)).
 - **Weights and RPE are strings** (`"40.000"`, `"8.5"`); clients send numbers back.
 - **A whole plan costs 8 queries** regardless of size: the plan, then one per relation in `$plan->load([...])`. A test asserts that 20 exercises cost as many as one.
@@ -455,7 +457,7 @@ PUT /api/sessions/0192…f30  { started_at, finished_at, exercises: [ { sets: [ 
 ```
 
 - **The suggested day** is `Plan::suggestedDay()`: the day after the last one done in a finished, non-deleted workout of the plan, wrapping to the first; the first when nothing was done or the last day done was deleted ([D2.8](../design/D2-decisions.md#d28-workout-rules)).
-- **The estimate** counts 40 seconds of work per planned set (`SET_SECONDS`) plus its rest (the user's default when none). Never stored.
+- **The estimate** counts 40 seconds of work per planned set, warm-ups included (`PlanDay::SET_SECONDS`), plus its rest (the user's default when none): `PlanDay::estimatedMinutes()`, which a plan's days send too ([C2.5.5](#c255-the-plans-endpoints)). Never stored.
 - **The month and the week** are the client's: 32 days cover the current month, and so its week, in any time zone, and the phone groups by its own first of the month and Monday ([D3.2.5](../design/D3-data-model.md#d325-times)).
 
 ### C2.5.8 A plan as a file

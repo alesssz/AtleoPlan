@@ -118,11 +118,13 @@ interface DayTileProps {
   markClassName?: string
   /** The chosen day of a long plan, between its neighbours. */
   large?: boolean
+  /** False for a long plan's neighbours: they move the window, and the numbers would not fit beside it. */
+  numbers?: boolean
   className?: string
 }
 
 /** A day to choose, with its numbers. */
-function DayTile({ day, chosen, onChoose, mark, markClassName = 'flex', large = false, className }: DayTileProps) {
+function DayTile({ day, chosen, onChoose, mark, markClassName = 'flex', large = false, numbers = true, className }: DayTileProps) {
   const { t } = useTranslation()
   return (
     // The chosen look repeats its classes with dark:, or the outline button's
@@ -132,19 +134,36 @@ function DayTile({ day, chosen, onChoose, mark, markClassName = 'flex', large = 
       aria-pressed={chosen}
       onClick={() => onChoose(day.id)}
       className={cn(
-        'h-full w-full flex-col items-start justify-start gap-1 rounded-2xl px-4 py-3 text-left whitespace-normal',
+        'h-full w-full min-w-0 flex-col items-start justify-start gap-1 rounded-2xl px-4 py-3 text-left whitespace-normal',
         chosen && 'border-primary bg-primary/15 text-foreground dark:border-primary dark:bg-primary/15',
-        large && 'justify-center py-4',
+        (large || !numbers) && 'justify-center',
+        large && 'py-4',
         className,
       )}
     >
       <span className={cn('min-h-5 items-center gap-1 text-xs text-muted-foreground', markClassName)}>{mark}</span>
-      <span className={cn('font-heading leading-tight font-extrabold text-balance', large ? 'text-2xl' : 'text-lg')}>{day.name}</span>
-      <span className="text-sm font-normal text-muted-foreground">
-        {day.estimated_minutes > 0
-          ? `${t('home.exercises', { count: day.exercises })} · ${t('home.minutes', { count: day.estimated_minutes })}`
-          : t('home.exercises', { count: day.exercises })}
+      {/* A long plan's tiles keep one height whatever the name, whole in
+          the menu and the tooltip: the chosen day's on one line, a
+          neighbour's on two, breaking where it must (balanced, a narrow tile
+          broke "Day 9 – Back" before its dash) */}
+      <span
+        title={large || !numbers ? day.name : undefined}
+        className={cn(
+          'font-heading font-extrabold',
+          // Clamped lines need room for the letters below the line: tight,
+          // "body" lost its tail
+          large ? 'max-w-full truncate text-xl leading-tight' : numbers ? 'text-lg leading-tight text-balance' : 'line-clamp-2 h-[2lh] text-base leading-snug break-words',
+        )}
+      >
+        {day.name}
       </span>
+      {numbers && (
+        <span className="text-sm font-normal text-muted-foreground">
+          {day.estimated_minutes > 0
+            ? `${t('home.exercises', { count: day.exercises })} · ${t('home.minutes', { count: day.estimated_minutes })}`
+            : t('home.exercises', { count: day.exercises })}
+        </span>
+      )}
     </Button>
   )
 }
@@ -159,8 +178,9 @@ interface DayWindowProps {
 }
 
 /**
- * A long plan: every day in a menu, and the chosen one larger between the day
- * before and the day after, which choose themselves when tapped. Around the
+ * A long plan: every day in a menu, and the chosen one larger, with its
+ * numbers, between the day before and the day after, named only, which choose
+ * themselves when tapped. Around the
  * cycle, as the plan goes: before the first day is the last.
  */
 function DayWindow({ days, day, suggestedId, lastId, markOf, onChoose }: DayWindowProps) {
@@ -189,11 +209,12 @@ function DayWindow({ days, day, suggestedId, lastId, markOf, onChoose }: DayWind
       </NativeSelect>
       {/* Three in a row once the card has room; on a phone the chosen day
           takes the row and its neighbours share the one under it */}
-      <div className="grid grid-cols-2 gap-3 @md:grid-cols-[1fr_1.4fr_1fr]">
+      <div className="grid grid-cols-2 gap-3 @md:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1fr)]">
         <DayTile
           day={before}
           chosen={false}
           onChoose={onChoose}
+          numbers={false}
           mark={markOf(before.id) ?? (
             <>
               <ChevronLeft aria-hidden="true" className="size-3.5" />
@@ -201,11 +222,12 @@ function DayWindow({ days, day, suggestedId, lastId, markOf, onChoose }: DayWind
             </>
           )}
         />
-        <DayTile day={day} chosen onChoose={onChoose} mark={markOf(day.id)} markClassName={markOf(day.id) === null ? 'hidden' : 'flex'} large className="-order-1 col-span-2 @md:order-none @md:col-span-1" />
+        <DayTile day={day} chosen onChoose={onChoose} mark={markOf(day.id)} large className="-order-1 col-span-2 @md:order-none @md:col-span-1" />
         <DayTile
           day={after}
           chosen={false}
           onChoose={onChoose}
+          numbers={false}
           mark={markOf(after.id) ?? (
             <>
               {t('home.dayAfter')}
