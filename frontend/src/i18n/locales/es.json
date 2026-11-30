@@ -834,6 +834,17 @@
       "clear": "Borrar las fechas",
       "results_one": "{{count}} entrenamiento en estos días",
       "results_other": "{{count}} entrenamientos en estos días"
+    },
+    "edit": {
+      "button": "Editar",
+      "title": "Editar entrenamiento",
+      "cancel": "Cancelar",
+      "removeSet": "Quitar {{name}}"
+    },
+    "edited": {
+      "saved": "Entrenamiento actualizado.",
+      "queued": "Cambios guardados en este teléfono: se enviarán cuando vuelva la conexión.",
+      "refused": "El servidor no aceptó los cambios. Revisa los valores e inténtalo de nuevo."
     }
   },
   "compare": {

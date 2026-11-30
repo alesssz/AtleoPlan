@@ -77,7 +77,8 @@ The stack's rationale is in [D2.2](../design/D2-decisions.md#d22-stack), the scr
   - [C1.19.2 The summary: drawn from the phone](#c1192-the-summary-drawn-from-the-phone)
   - [C1.19.3 Better than last time, exercise by exercise](#c1193-better-than-last-time-exercise-by-exercise)
   - [C1.19.4 History: pages from the server](#c1194-history-pages-from-the-server)
-  - [C1.19.5 Testing it](#c1195-testing-it)
+  - [C1.19.5 Editing a past workout](#c1195-editing-a-past-workout)
+  - [C1.19.6 Testing it](#c1196-testing-it)
 - [C1.20 Showing that something is loading](#c120-showing-that-something-is-loading)
 - [C1.21 Opening with no network](#c121-opening-with-no-network)
 
@@ -1411,8 +1412,8 @@ SummaryPage              /session/:id/summary: the finished workout from the pho
 ProgressPage             /progress: the 3 latest workouts, All workouts; charts and records "coming soon"
 HistoryPage              /progress/history: by month, 20 at a time, Show more
 └── SessionRow           the day in a box, day's name, plan, start–end · sets; links to its page
-HistoryDetailPage        /progress/history/:id: date and start–end above the title, numbers, verdict counts,
-                         feeling, notes, Delete
+HistoryDetailPage        /progress/history/:id: date and start–end above the title, Edit and ⋯ (Delete) beside it,
+                         numbers, verdict counts, feeling, notes; a change waiting in the queue shown (withPending)
 └── SessionExercises     each exercise against last time ("80×8 · last time 80×6"), its sets ("W1 40×10", "1 80×8";
                          "Skipped"), its own volume for weighted exercises
 ```
@@ -1424,6 +1425,8 @@ HistoryDetailPage        /progress/history/:id: date and start–end above the t
 | `components/history/totals.ts` | `inputTotals()` (from the phone's body), `sessionTotals()` (from the server) |
 | `components/history/compare.ts` | `compareExercise()`, `compareWorkout()`, `countVerdicts()`, `bestSet()`, `exerciseVolume()` (C1.19.3) |
 | `components/history/feeling.ts` | The five feelings, `feelingName()` |
+| `pages/HistoryEditPage.tsx` | `/progress/history/:id/edit`: each exercise's sets as workout mode draws them, Add set, feeling, notes, `FormActions` |
+| `components/history/workout-edit.ts` | `editFrom()`, `editToInput()`, `addedSet()`, `editProblems()`, `editedDetail()`, `withPending()` (C1.19.5) |
 
 ### C1.19.2 The summary: drawn from the phone
 
@@ -1478,17 +1481,30 @@ compareExercise(sets, previous, loggingType)
 - **The filter by date** is the address: `?from=2026-11-01&to=2026-11-19`, either end left out for an open one. `parseDayKey()` reads each, refusing a day that does not exist; ends typed backwards are swapped. `useSessions({ from, to })` sends the first day's local midnight and the midnight **after** the last day, so the last day is included (`from`, `to`, in UTC; `sessionKeys.listOf()` keys the list by both). Grouping stays by month, so a long span reads as the whole list does.
 - **`DateRangeFilter`** (`components/history/`) writes the address: two `<input type="date">`, the phone's own pickers, inside one bordered bar, each label small inside its field so the pair fits a phone; `max` today, and **To**'s `min` the start. Moving one end past the other moves the other with it, rather than asking the server for a span it refuses. ✕ ("Clear the dates") shows only while filtering. `setSearchParams(…, { replace: true })`: Back leaves history instead of stepping through the dates tried. Under the bar, "3 workouts in these days" from `meta.total`, read out (`aria-live`). While history is still empty there is no filter: nothing to filter.
 - **A workout's page** is `useSession(id, language)` (names come translated). `meta.last_sets` carries last time for each exercise, counting only workouts **before** it ([C2.5.7](C2-backend.md#c257-the-workouts-endpoints)), fed to the same `compareWorkout()` as the summary. Sets are numbered with `setNumbers()` and written with `loggedSetText()`: one way of writing a set across the app.
-- **Delete** (`useDeleteSession`) removes the workout's cached copies, marks the lists and Home stale, and opens history.
+- **Delete** (`useDeleteSession`), from ⋯, removes the workout's cached copies, marks the lists and Home stale, and opens history.
 - **Progress** shows the first three rows of the same `useSessions()` query, so **All workouts** opens from the cache.
 
-**Not built yet:** editing a past workout ([FEAT-6](../project/backlog.md#feat-6-edit-a-past-workout)), an exercise's own history ([FEAT-7](../project/backlog.md#feat-7-an-exercises-own-history)), records ([FEAT-5](../project/backlog.md#feat-5-new-records-during-a-workout)), Progress charts (phase 2).
+**Not built yet:** an exercise's own history ([FEAT-7](../project/backlog.md#feat-7-an-exercises-own-history)), records ([FEAT-5](../project/backlog.md#feat-5-new-records-during-a-workout)), Progress charts (phase 2).
 
-### C1.19.5 Testing it
+### C1.19.5 Editing a past workout
+
+`HistoryEditPage` edits the server's workout (`useSession()`), turned into fields by `editFrom()`: each set's values as text in the user's unit and language, as workout mode's fields are (`fieldsFor()`), with the set as it came (`original`) and its fields as first shown (`shown`).
+
+- **A value left alone goes back as it came.** `editToInput()` compares each field with how it was shown: unchanged, it sends the server's number; changed, it parses it (`parseDecimal()`, `parseWhole()`) and turns a weight into kilograms. Without it, 61.235 kg shown as 135 lb would come back 61.235… rounded through two decimals, a gram off.
+- **The fields are the logging type's** (`rules()`, the backend's `REQUIRED_BY_LOGGING` and `OPTIONAL_BY_LOGGING`): reps, with an optional weight, for both kinds of reps; seconds; meters. Reps done as fast as possible (sets with a time, `forTime`) show weight, reps and seconds, and require the last two.
+- **`editProblems()`** returns `setId.field` for a required value empty or a number outside the server's range (a weight up to 9,999.999 kg, the rest whole). Save marks them (`aria-invalid`), with the form's banner, and sends nothing: the server would refuse the whole workout.
+- **`addedSet()`** repeats the last set's values, a warm-up's as a normal set, with a new id; done at the workout's end, as nothing says when.
+- **Saving** is the summary's: `addPending()` then `sendPendingSessions()`, a `PUT` of the whole workout. The cache of the workout's page gets `editedDetail()` at once (the server's shape, totals by `inputTotals()`); the lists and Home are marked stale only once the server has it, since read sooner they would bring the old workout back. The page opens with `WorkoutEditedState`: saved, will be sent, or refused.
+- **A change waiting in the queue wins** (`withPending()`): while it waits, the server still answers the old workout, so both pages lay the queued body over it. Opening Edit again starts from the change, not from the server.
+- **Drawn as workout mode draws its sets** (`SetHeader`, `SetRow`): the photo and the name, small capital titles hidden from screen readers, a row per set with its type (`SetTypeSelect`, ghost) and its values centred in large fields, `<input>`s here rather than the stepper's buttons, and the bin in ✓'s column; Add set the whole width. Each exercise is a `role="table"`, every field named "Set 2, kg".
+
+### C1.19.6 Testing it
 
 - **Totals** (`totals.test.ts`) and **comparison** (`compare.test.ts`): one case per logging type, ties, weights as numbers and text, first time, skipped.
 - **The summary** (`SummaryPage.test.tsx`) builds a finished workout as Finish does (`startSession()`, `workoutReducer()`, `toSessionInput()`, `storeFinished()`), then checks the numbers, that the comparison made no request, the `PUT` with feeling and notes, no request with nothing to add, both delete paths, the redirect to history.
 - **History** (`HistoryPage.test.tsx`) answers each page by its exact query string.
 - **Workout mode's tests** end on a stand-in for the summary and read the finished workout back with `loadFinished()`.
+- **Editing** (`workout-edit.test.ts`): a workout left alone sent back exactly, a weight in pounds kept to the gram, changes typed in Italian in pounds, added sets, the problems, a race, the totals. `HistoryEditPage.test.tsx`: a corrected, removed and added set with feeling and notes in the `PUT`; offline, the change shown and the second edit starting from it; nothing sent with a field to fix.
 
 ---
 

@@ -834,6 +834,17 @@
       "clear": "Azzera le date",
       "results_one": "{{count}} allenamento in questi giorni",
       "results_other": "{{count}} allenamenti in questi giorni"
+    },
+    "edit": {
+      "button": "Modifica",
+      "title": "Modifica allenamento",
+      "cancel": "Annulla",
+      "removeSet": "Togli {{name}}"
+    },
+    "edited": {
+      "saved": "Allenamento aggiornato.",
+      "queued": "Modifiche tenute su questo telefono: verranno inviate quando torna la connessione.",
+      "refused": "Il server non ha accettato le modifiche. Controlla i valori e riprova."
     }
   },
   "compare": {

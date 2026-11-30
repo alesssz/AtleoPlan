@@ -6,6 +6,7 @@ import { ExerciseEditorPage } from '@/pages/ExerciseEditorPage'
 import { ExercisesPage } from '@/pages/ExercisesPage'
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage'
 import { HistoryDetailPage } from '@/pages/HistoryDetailPage'
+import { HistoryEditPage } from '@/pages/HistoryEditPage'
 import { HistoryPage } from '@/pages/HistoryPage'
 import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
@@ -63,6 +64,7 @@ export const router = createBrowserRouter([
           { path: 'progress', element: <ProgressPage /> },
           { path: 'progress/history', element: <HistoryPage /> },
           { path: 'progress/history/:id', element: <HistoryDetailPage /> },
+          { path: 'progress/history/:id/edit', element: <HistoryEditPage /> },
           // The summary inside the frame, since the workout is over
           { path: 'session/:id/summary', element: <SummaryPage /> },
           { path: 'profile', element: <ProfilePage /> },
