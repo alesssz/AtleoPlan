@@ -12,6 +12,11 @@ import { defineConfig } from 'vitest/config'
 /** APP_PORT as in compose.yaml. */
 const backendUrl = `http://localhost:${process.env.APP_PORT ?? '8500'}`
 
+// Spelled out: a target given as a plain string gets changeOrigin from Vite,
+// and Laravel would see its own address on every request. It sees the
+// browser's, as it does behind Caddy
+const toBackend = { target: backendUrl, changeOrigin: false }
+
 export default defineConfig({
   plugins: [
     react(),
@@ -68,15 +73,13 @@ export default defineConfig({
     // phone finds nothing. Still loopback only, not the LAN
     host: '127.0.0.1',
 
-    // No changeOrigin: Laravel must see the browser's host, so Sanctum
-    // treats it as its own app
     proxy: {
-      '/api': backendUrl,
-      '/sanctum': backendUrl,
-      '/storage': backendUrl,
+      '/api': toBackend,
+      '/sanctum': toBackend,
+      '/storage': toBackend,
       // Google sign-in and its registered callback. The trailing slash keeps
       // a route such as /authors in the React app
-      '/auth/': backendUrl,
+      '/auth/': toBackend,
     },
   },
 

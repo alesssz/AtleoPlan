@@ -101,8 +101,8 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureEmails(): void
     {
         // The confirmation link, on the React app's address like the reset
-        // link: the browser's host, which Laravel does not see behind the
-        // proxy, so the signature covers only the path (EmailVerificationController)
+        // link. Signed here on APP_URL's address and opened on the app's, so
+        // the signature covers only the path (EmailVerificationController)
         VerifyEmail::createUrlUsing(fn (User $user): string => config('app.frontend_url').URL::temporarySignedRoute(
             'verification.verify',
             now()->addMinutes($this->verificationMinutes()),
