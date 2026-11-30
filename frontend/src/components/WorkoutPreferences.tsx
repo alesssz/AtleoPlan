@@ -8,16 +8,18 @@
  * typed in the old unit, and would be read in the new one at Finish. Weights
  * are stored in kilograms, so changing it converts nothing on the server.
  */
-import { Gauge, Hourglass, SlidersHorizontal, Timer, Vibrate, Volume2, Weight } from 'lucide-react'
-import { useId, useState } from 'react'
+import { BellRing, Gauge, Hourglass, ListOrdered, Play, SlidersHorizontal, Timer, Vibrate, Volume1, Volume2, Weight } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser, useUpdatePreferences, type User } from '@/api/auth'
 import { AppSelect } from '@/components/AppSelect'
 import { formatSeconds } from '@/components/plans/plan-format'
 import { SettingGroup } from '@/components/SettingGroup'
 import { SettingRow } from '@/components/SettingRow'
+import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { loadActiveSession } from '@/components/workout/session-storage'
+import { previewTick, previewTone, TIMER_TICKS, TIMER_TONES, type TimerTick, type TimerTone } from '@/lib/alarm'
 import { formatWeight } from '@/lib/format'
 
 type WeightUnit = User['weight_unit']
@@ -134,6 +136,7 @@ export function WorkoutPreferences() {
         <SettingRow icon={Volume2} label={t('preferences.sound')} description={t('preferences.soundHint')} inline controlId={soundId}>
           <Switch id={soundId} size="lg" checked={user.timer_sound} onCheckedChange={checked => updatePreferences.mutate({ timer_sound: checked })} />
         </SettingRow>
+        <ToneRows user={user} />
         <SettingRow icon={Vibrate} label={t('preferences.vibration')} description={t('preferences.vibrationHint')} inline controlId={vibrationId}>
           <Switch id={vibrationId} size="lg" checked={user.timer_vibration} onCheckedChange={checked => updatePreferences.mutate({ timer_vibration: checked })} />
         </SettingRow>
@@ -145,5 +148,91 @@ export function WorkoutPreferences() {
         </SettingRow>
       </SettingGroup>
     </div>
+  )
+}
+
+/**
+ * Which sound ends a rest, which counts "3, 2, 1", and how loud: off with the
+ * sound. Choosing one plays it, and so does ▶; both are taps, which a phone
+ * needs before a page may make a sound.
+ */
+function ToneRows({ user }: { user: User }) {
+  const { t } = useTranslation()
+  const { mutate: savePreferences } = useUpdatePreferences()
+  const toneId = useId()
+  const tickId = useId()
+  const volumeId = useId()
+  // The slider's position while it moves: saved once it rests, rather than a
+  // request for every step
+  const [moving, setMoving] = useState<number | null>(null)
+  const tone = user.timer_tone ?? 'beeps'
+  const tick = user.timer_tick ?? 'beep'
+  const volume = moving ?? user.timer_volume ?? 50
+
+  useEffect(() => {
+    if (moving === null) return
+    const timer = setTimeout(() => {
+      savePreferences({ timer_volume: moving })
+      setMoving(null)
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [moving, savePreferences])
+
+  return (
+    <>
+      <SettingRow icon={BellRing} label={t('preferences.tone')} description={t('preferences.toneHint')} controlId={toneId}>
+        <div className="flex gap-2 sm:w-56">
+          <AppSelect
+            id={toneId}
+            value={tone}
+            disabled={!user.timer_sound}
+            onValueChange={(next) => {
+              savePreferences({ timer_tone: next as TimerTone })
+              previewTone(next as TimerTone, volume)
+            }}
+            options={TIMER_TONES.map(option => ({ value: option, label: t(`preferences.tones.${option}`) }))}
+            className="flex-1"
+          />
+          <Button variant="outline" size="icon-xl" aria-label={t('preferences.toneListen')} disabled={!user.timer_sound} onClick={() => previewTone(tone, volume)}>
+            <Play aria-hidden="true" />
+          </Button>
+        </div>
+      </SettingRow>
+      <SettingRow icon={ListOrdered} label={t('preferences.tick')} description={t('preferences.tickHint')} controlId={tickId}>
+        <div className="flex gap-2 sm:w-56">
+          <AppSelect
+            id={tickId}
+            value={tick}
+            disabled={!user.timer_sound}
+            onValueChange={(next) => {
+              savePreferences({ timer_tick: next as TimerTick })
+              previewTick(next as TimerTick, volume)
+            }}
+            options={TIMER_TICKS.map(option => ({ value: option, label: t(`preferences.ticks.${option}`) }))}
+            className="flex-1"
+          />
+          <Button variant="outline" size="icon-xl" aria-label={t('preferences.tickListen')} disabled={!user.timer_sound} onClick={() => previewTick(tick, volume)}>
+            <Play aria-hidden="true" />
+          </Button>
+        </div>
+      </SettingRow>
+      <SettingRow icon={Volume1} label={t('preferences.volume')} description={t('preferences.volumeHint')} controlId={volumeId}>
+        <div className="flex h-12 items-center gap-3 sm:w-56">
+          <input
+            id={volumeId}
+            type="range"
+            min={0}
+            max={100}
+            step={10}
+            value={volume}
+            disabled={!user.timer_sound}
+            onChange={event => setMoving(Number(event.target.value))}
+            aria-valuetext={`${volume}%`}
+            className="h-12 min-w-0 flex-1 cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50"
+          />
+          <span aria-hidden="true" className="w-11 text-right text-sm text-muted-foreground tabular-nums">{`${volume}%`}</span>
+        </div>
+      </SettingRow>
+    </>
   )
 }

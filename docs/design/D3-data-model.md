@@ -173,6 +173,9 @@ The schema builder has no check constraints, so they are added with `DB::stateme
 | `default_rest_seconds` | integer | 90 | Used when a plan item sets no rest |
 | `weight_step` | numeric(5,2) | 2.5 | The stepper's step in workout mode, in the user's unit |
 | `timer_sound` | boolean | true | Sound when the rest ends, during the countdown before a timed set, and when a hold reaches its target |
+| `timer_tone` | string(16), enum of 12 (`beeps`, `marimba`, `doorbell`, `tubular_bell`, `boxing_bell`…) | `beeps` | The sound of a rest's end and a hold's target (`TimerTone`); synthesised by the app, no file |
+| `timer_tick` | string(16), enum `beep`, `wood`, `marimba`, `click`, `race` | `beep` | The countdown's "3, 2, 1" and start, before a timed set and before a hold's end (`TimerTick`) |
+| `timer_volume` | smallint, 0–100 | 50 | A share of the phone's volume, for every sound of the app; 0 is silence |
 | `timer_vibration` | boolean | true | Vibration at the same moments |
 | `countdown_seconds` | integer | 5 | Seconds to get ready after ▶ on a timed set, before the stopwatch counts; 0 starts it at once |
 | `show_rpe` | boolean | false | Whether the plan editor shows the RPE field beside each set's reps ([D1.4.8](D1-ui.md#d148-plan-editor)) |

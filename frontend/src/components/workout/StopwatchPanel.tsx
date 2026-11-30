@@ -12,7 +12,7 @@ import { Pause, Play, Square } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { countdownStep, restOver } from '@/lib/alarm'
+import { countdownStep, restOver, type AlarmOptions } from '@/lib/alarm'
 import { useNow } from '@/lib/useNow'
 import { cn } from '@/lib/utils'
 import { clock } from './clock'
@@ -22,6 +22,9 @@ import { countdownLeft, stopwatchSeconds, stopwatchTargetAt, type Stopwatch } fr
 /** The countdown's last seconds that tick ("3, 2, 1"); 0 is the start. */
 const TICKS = [3, 2, 1, 0]
 
+/** A hold's last seconds that tick before its end ("3, 2, 1"). */
+const END_TICKS = [3, 2, 1]
+
 interface StopwatchPanelProps {
   stopwatch: Stopwatch
   exerciseName: string
@@ -30,8 +33,8 @@ interface StopwatchPanelProps {
   race: { reps: number | null } | null
   /** Last time's time for this set, as text ("1:31"); null when none. */
   lastText: string | null
-  /** Whether the countdown and the target are signalled with a sound and a vibration (Profile). */
-  alarm: { sound: boolean, vibration: boolean }
+  /** How the countdown and the target are signalled: sound, tone, volume, vibration (Profile). */
+  alarm: AlarmOptions
   /** Stop, by hand (now) or at a hold's target (`at`, the target's moment): the time goes into the set. */
   onStop: (at?: Date) => void
   /** Start now: the countdown is skipped. */
@@ -95,20 +98,21 @@ export function StopwatchPanel({ stopwatch, exerciseName, setName, race, lastTex
   // app reopened mid-hold stays quiet. The start may be a moment past when
   // Start now set it to now. None while paused: Resume moves the start, so new
   // timers
-  const { sound, vibration } = alarm
+  const { sound, vibration, tone, tick, volume } = alarm
   const startsAt = Date.parse(stopwatch.started_at)
   useEffect(() => {
     if (paused) return
-    const timers = TICKS.flatMap((tick) => {
-      const delay = startsAt - tick * 1000 - Date.now()
-      if (delay < (tick === 0 ? -1000 : 0)) return []
-      return [setTimeout(() => countdownStep({ sound, vibration }, tick === 0), Math.max(0, delay))]
+    const timers = TICKS.flatMap((step) => {
+      const delay = startsAt - step * 1000 - Date.now()
+      if (delay < (step === 0 ? -1000 : 0)) return []
+      return [setTimeout(() => countdownStep({ sound, vibration, tone, tick, volume }, step === 0), Math.max(0, delay))]
     })
     return () => timers.forEach(clearTimeout)
-  }, [startsAt, paused, sound, vibration])
+  }, [startsAt, paused, sound, vibration, tone, tick, volume])
 
-  // A hold stops itself at its target, with the end-of-rest signal. None
-  // while paused: Resume makes a new stopwatch object, so a new timer. Past
+  // A hold stops itself at its target, with the end-of-rest signal, after
+  // the countdown's ticks on its last three seconds, as before its start. None
+  // while paused: Resume makes a new stopwatch object, so new timers. Past
   // the target already (the app reopened after it), it stops at once and in
   // silence: the reducer writes the target, not the time since. Never in a
   // race, where the target is a time to beat
@@ -121,14 +125,20 @@ export function StopwatchPanel({ stopwatch, exerciseName, setName, race, lastTex
       stopRef.current()
       return
     }
+    const options = { sound, vibration, tone, tick, volume }
+    // Only ticks still ahead, and after the start: a 3 s hold gets none
+    const ticks = END_TICKS.flatMap((second) => {
+      const tickAt = at - second * 1000
+      return tickAt > Date.now() && tickAt > startsAt ? [setTimeout(() => countdownStep(options, false), tickAt - Date.now())] : []
+    })
     const timer = setTimeout(() => {
-      restOver({ sound, vibration })
+      restOver(options)
       // Stopped at the target's moment, not the timer's: a timer may fire a
       // millisecond early, which would write 29 s for a 30 s hold
       stopRef.current(new Date(at))
     }, delay)
-    return () => clearTimeout(timer)
-  }, [stopwatch, endsAtTarget, sound, vibration])
+    return () => [timer, ...ticks].forEach(clearTimeout)
+  }, [stopwatch, endsAtTarget, startsAt, sound, vibration, tone, tick, volume])
 
   return (
     // `relative` keeps the sr-only live region inside the panel
