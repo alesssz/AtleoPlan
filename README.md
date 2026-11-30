@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/alesssz/AtleoPlan/actions/workflows/ci.yml"><img src="https://github.com/alesssz/AtleoPlan/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/alesssz/AtleoPlan/actions/workflows/audit.yml"><img src="https://github.com/alesssz/AtleoPlan/actions/workflows/audit.yml/badge.svg?branch=main" alt="Audit"></a>
 </p>
 
 AtleoPlan builds training plans from a library of almost 900 exercises, follows them set by set on the phone, and compares each exercise with last time. A Laravel API and a React + TypeScript single-page app, in four languages, designed phone first. In development, not deployed yet.
