@@ -47,7 +47,9 @@ export function HomePage() {
         <p className="mt-4 max-w-prose text-lg text-muted-foreground">{t('home.tagline')}</p>
       </header>
 
-      <div className="flex flex-col gap-6">
+      {/* The columns go by the room Home has, not the window's: beside a
+          sidebar with labels, a tablet in landscape has too little for two */}
+      <div className="@container/home flex flex-col gap-6">
         {ended === 'saved' && <FormBanner variant="success">{t('workout.saved')}</FormBanner>}
         {ended === 'queued' && <FormBanner variant="success">{t('workout.queued')}</FormBanner>}
         {ended === 'refused' && <FormBanner variant="error">{t('workout.refused')}</FormBanner>}
@@ -55,10 +57,12 @@ export function HomePage() {
 
         {active && <ResumeBanner session={active} onDiscarded={() => setActive(null)} />}
 
-        <div className="grid gap-6 lg:grid-cols-5">
-          <div className="flex flex-col gap-6 lg:col-span-3">
+        {/* Both columns end on one line: the grid stretches the shorter one,
+            and in it the plan's card takes what is left */}
+        <div className="grid gap-6 @4xl/home:grid-cols-5">
+          <div className="flex flex-col gap-6 @4xl/home:col-span-3">
             {home.isPending && (
-              <div role="status" className="flex flex-col gap-4 rounded-3xl border p-6">
+              <div role="status" className="flex flex-col gap-4 rounded-3xl border p-6 @4xl/home:flex-1">
                 <Skeleton className="h-4 w-32" />
                 <Skeleton className="h-10 w-2/3" />
                 <Skeleton className="h-12 w-40" />
@@ -66,7 +70,7 @@ export function HomePage() {
               </div>
             )}
             {!home.isPending && data === undefined && (
-              <div role="alert" className="flex flex-col items-start gap-4 rounded-3xl border p-6">
+              <div role="alert" className="flex flex-col items-start gap-4 rounded-3xl border p-6 @4xl/home:flex-1">
                 <p>{t('home.loadError')}</p>
                 <Button variant="outline" size="xl" onClick={() => void home.refetch()}>{t('server.retry')}</Button>
               </div>
@@ -74,6 +78,7 @@ export function HomePage() {
             {data?.active_plan && (
               <ActivePlanCard
                 plan={data.active_plan}
+                className="@4xl/home:flex-1"
                 home={data}
                 busy={active !== null}
                 starting={start.starting}
@@ -85,6 +90,7 @@ export function HomePage() {
               <EmptyState
                 icon={ClipboardList}
                 title={t('home.noPlanTitle')}
+                className="justify-center @4xl/home:flex-1"
                 description={t('home.noPlanText')}
                 actions={(
                   <>

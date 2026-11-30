@@ -163,7 +163,10 @@
     },
     "startDay": "Start {{day}}",
     "lastDone": "Last time",
-    "planDays": "The plan's days"
+    "planDays": "The plan's days",
+    "chooseDay": "Day to start",
+    "dayBefore": "Before",
+    "dayAfter": "After"
   },
   "plans": {
     "new": "New plan",
@@ -221,7 +224,8 @@
       "restartText": "Its {{weeks}} weeks ended on {{date}}. Start them again from today, or keep its dates.",
       "restartToday": "Start again from today",
       "restartKeep": "Keep the dates",
-      "restartCancel": "Not now"
+      "restartCancel": "Not now",
+      "more": "More actions"
     },
     "editor": {
       "newTitle": "New plan",
@@ -239,16 +243,13 @@
       "dayCount": "Number of days",
       "dayNameOf": "Name of day {{number}}",
       "defaultDayName": "Day {{letter}}",
-      "next": "Next: the exercises",
-      "backToPlan": "Back to the plan's details",
       "removeDaysTitle": "Remove {{names}}?",
       "removeDaysText": "Their exercises go with them. Nothing is saved until you save the plan.",
       "removeDaysConfirm": "Remove",
       "addExercises": "Add exercises",
       "noItems": "No exercises yet: add them from the library.",
-      "select": "Make a superset",
-      "selectDone": "Cancel",
-      "selectHint": "Choose two or more exercises to do in turn.",
+      "selectDone": "Clear selection",
+      "selectHint": "Tick one more to make a superset: exercises done in turn.",
       "selectItem": "Choose {{name}}",
       "joinSuperset": "Join in superset ({{number}})",
       "dragHandle": "Move {{name}}",
@@ -321,7 +322,14 @@
       "durationWeeks": "Weeks, 1 to {{max}}",
       "planSection": "The plan",
       "planSectionHint": "The name you see on Home and in the list of plans.",
-      "daysHint": "How many days the plan has and what they are called. Their exercises come next."
+      "daysHint": "How many days the plan has and what they are called. Their exercises are in the Exercises tab.",
+      "steps": "The editor's steps",
+      "stepPlan": "Plan details",
+      "stepExercises": "Exercises",
+      "add": "Add",
+      "selection": "Selected exercises",
+      "selected_one": "{{count}} exercise selected",
+      "selected_other": "{{count}} exercises selected"
     },
     "lastUsed": "Used {{when}}",
     "neverUsed": "Never used yet",
@@ -378,6 +386,12 @@
       "upcoming": "{{length}} · starts on {{date}}",
       "week": "Week {{week}} of {{weeks}} · started on {{date}}",
       "ended": "{{length}} · ended on {{date}}"
+    },
+    "dayTabs": {
+      "previous": "Previous day",
+      "next": "Next day",
+      "position": "{{day}} of {{count}}",
+      "invalid": "needs fixing"
     }
   },
   "exercises": {

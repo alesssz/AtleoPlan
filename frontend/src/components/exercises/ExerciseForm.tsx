@@ -11,6 +11,7 @@ import { Link } from 'react-router'
 import { useEquipment } from '@/api/equipment'
 import { LOGGING_TYPES, type Exercise, type ExerciseInput } from '@/api/exercises'
 import { useMuscles } from '@/api/muscles'
+import { FormActions } from '@/components/FormActions'
 import { FormBanner } from '@/components/FormBanner'
 import { FormField } from '@/components/FormField'
 import { FormSection } from '@/components/FormSection'
@@ -185,9 +186,9 @@ export function ExerciseForm({ defaultValues, save, onSaved, submitLabel, cancel
         </FormSection>
       </div>
 
-      {/* Save first for the keyboard: the main action */}
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" size="xl" pending={isSubmitting}>{submitLabel}</Button>
+      {/* The same bar as every editor's (D1.5): Cancel, then Save. In the
+          plan editor's picker the form is in a window: no tab bar under it */}
+      <FormActions inDialog={onCancel !== undefined}>
         {onCancel
           ? <Button type="button" size="xl" variant="outline" onClick={onCancel}>{t('exercises.editor.cancel')}</Button>
           : (
@@ -195,7 +196,8 @@ export function ExerciseForm({ defaultValues, save, onSaved, submitLabel, cancel
                 <Link to={cancelTo ?? '/exercises'}>{t('exercises.editor.cancel')}</Link>
               </Button>
             )}
-      </div>
+        <Button type="submit" size="xl" pending={isSubmitting}>{submitLabel}</Button>
+      </FormActions>
     </form>
   )
 }

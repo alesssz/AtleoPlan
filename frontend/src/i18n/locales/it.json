@@ -163,7 +163,10 @@
     },
     "startDay": "Inizia {{day}}",
     "lastDone": "L'ultima volta",
-    "planDays": "I giorni del piano"
+    "planDays": "I giorni del piano",
+    "chooseDay": "Giorno da iniziare",
+    "dayBefore": "Prima",
+    "dayAfter": "Dopo"
   },
   "plans": {
     "new": "Nuova scheda",
@@ -221,7 +224,8 @@
       "restartText": "Le sue {{weeks}} settimane sono finite il {{date}}. Ricominciale da oggi, o tieni le date di prima.",
       "restartToday": "Ricomincia da oggi",
       "restartKeep": "Tieni le date",
-      "restartCancel": "Non ora"
+      "restartCancel": "Non ora",
+      "more": "Altre azioni"
     },
     "editor": {
       "newTitle": "Nuova scheda",
@@ -239,16 +243,13 @@
       "dayCount": "Numero di giorni",
       "dayNameOf": "Nome del giorno {{number}}",
       "defaultDayName": "Giorno {{letter}}",
-      "next": "Avanti: gli esercizi",
-      "backToPlan": "Torna ai dati della scheda",
       "removeDaysTitle": "Togliere {{names}}?",
       "removeDaysText": "Se ne vanno anche i loro esercizi. Nulla è salvato finché non salvi la scheda.",
       "removeDaysConfirm": "Togli",
       "addExercises": "Aggiungi esercizi",
       "noItems": "Ancora nessun esercizio: aggiungili dalla libreria.",
-      "select": "Crea una superserie",
-      "selectDone": "Annulla",
-      "selectHint": "Scegli due o più esercizi da fare a turno.",
+      "selectDone": "Annulla selezione",
+      "selectHint": "Spuntane un altro per fare una superserie: esercizi da fare a turno.",
       "selectItem": "Scegli {{name}}",
       "joinSuperset": "Unisci in superserie ({{number}})",
       "dragHandle": "Sposta {{name}}",
@@ -321,7 +322,14 @@
       "durationWeeks": "Settimane, da 1 a {{max}}",
       "planSection": "La scheda",
       "planSectionHint": "Il nome che vedi in Home e nella lista delle schede.",
-      "daysHint": "Quanti giorni ha la scheda e come si chiamano. Gli esercizi nel passo successivo."
+      "daysHint": "Quanti giorni ha la scheda e come si chiamano. Gli esercizi sono nella tab Esercizi.",
+      "steps": "I passi dell'editor",
+      "stepPlan": "Dati della scheda",
+      "stepExercises": "Esercizi",
+      "add": "Aggiungi",
+      "selection": "Esercizi selezionati",
+      "selected_one": "{{count}} esercizio selezionato",
+      "selected_other": "{{count}} esercizi selezionati"
     },
     "lastUsed": "Usato {{when}}",
     "neverUsed": "Mai usato",
@@ -378,6 +386,12 @@
       "upcoming": "{{length}} · inizia il {{date}}",
       "week": "Settimana {{week}} di {{weeks}} · iniziata il {{date}}",
       "ended": "{{length}} · finita il {{date}}"
+    },
+    "dayTabs": {
+      "previous": "Giorno precedente",
+      "next": "Giorno successivo",
+      "position": "{{day}} di {{count}}",
+      "invalid": "da correggere"
     }
   },
   "exercises": {

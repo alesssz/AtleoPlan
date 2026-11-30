@@ -104,6 +104,39 @@ describe('HomePage', () => {
     expect(loadActiveSession()?.day_name).toBe('Day A – Push')
   })
 
+  it('shows a long plan as a menu and the chosen day between its neighbours', async () => {
+    const days = Array.from({ length: 9 }, (_, index) => ({ id: `day-${index + 1}`, name: `Day ${index + 1}`, exercises: 4, estimated_minutes: 30 }))
+    fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/home': homeAnswer({ days, suggested_day_id: 'day-5', last_day: { id: 'day-4', name: 'Day 4', finished_at: new Date().toISOString() } }) })
+    renderRoutes(routes, '/')
+
+    const card = await screen.findByRole('region', { name: 'Push Pull Legs' })
+    expect(within(card).queryByRole('list', { name: 'The plan\'s days' })).not.toBeInTheDocument()
+    // Every day in the menu, the suggested and the last one done said so
+    const menu = within(card).getByRole('combobox', { name: 'Day to start' })
+    expect(menu).toHaveValue('day-5')
+    expect(within(menu).getAllByRole('option')).toHaveLength(9)
+    expect(within(menu).getByRole('option', { name: 'Day 5 · Suggested' })).toBeInTheDocument()
+    expect(within(menu).getByRole('option', { name: 'Day 4 · Last time' })).toBeInTheDocument()
+    // Only three tiles: the chosen day, and the days before and after it
+    const tiles = within(card).getAllByRole('button', { pressed: false }).concat(within(card).getAllByRole('button', { pressed: true }))
+    expect(tiles.map(tile => tile.textContent?.match(/Day \d/)?.[0]).sort()).toEqual(['Day 4', 'Day 5', 'Day 6'])
+    expect(within(card).getByRole('button', { pressed: true })).toHaveTextContent('Suggested')
+    expect(within(card).getByRole('button', { name: /Day 4/ })).toHaveTextContent('Last time')
+
+    // A neighbour chooses itself, and the window moves
+    await userEvent.click(within(card).getByRole('button', { name: /After.*Day 6/ }))
+    expect(menu).toHaveValue('day-6')
+    expect(within(card).getByRole('button', { pressed: true })).toHaveTextContent('Day 6')
+    expect(within(card).getByRole('button', { name: /After.*Day 7/ })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Start Day 6' })).toBeInTheDocument()
+
+    // Around the cycle: before the first day is the last
+    await userEvent.selectOptions(menu, 'day-1')
+    expect(within(card).getByRole('button', { name: /Before.*Day 9/ })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: /After.*Day 2/ })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Start Day 1' })).toBeInTheDocument()
+  })
+
   it('says so when the plan cannot be read to start', async () => {
     fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/home': homeAnswer(), 'GET /api/plans/plan-ppl': 'network' })
     renderRoutes(routes, '/')

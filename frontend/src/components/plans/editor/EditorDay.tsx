@@ -1,6 +1,8 @@
 /*
  * One day's exercises in the plan editor: reordered by dragging (pointer or
- * keyboard), joined into supersets, added from the library.
+ * keyboard), and joined into supersets from a selection: each row has its
+ * tick, and a bar under the list, once something is ticked, joins them. Add is
+ * on the days' row (EditorDays).
  */
 import {
   closestCenter,
@@ -14,14 +16,13 @@ import {
 } from '@dnd-kit/core'
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { Link2, Plus } from 'lucide-react'
+import { Link2 } from 'lucide-react'
 import { useState, type Dispatch } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import type { WeightUnit } from '@/lib/format'
-import { LIMITS, type DraftAction, type DraftDay } from '../plan-draft'
+import type { DraftAction, DraftDay } from '../plan-draft'
 import { EditorItem } from './EditorItem'
-import { ExercisePicker } from './ExercisePicker'
 
 interface EditorDayProps {
   /** The day. */
@@ -46,8 +47,9 @@ interface EditorDayProps {
 
 export function EditorDay({ day, dayIndex, days, dispatch, errorOf, unit, showRpe, defaultRestSeconds, language }: EditorDayProps) {
   const { t } = useTranslation()
-  const [selecting, setSelecting] = useState(false)
   const [chosen, setChosen] = useState<string[]>([])
+  // A superset needs two: with one exercise there is nothing to tick
+  const selecting = day.items.length >= 2
   const [open, setOpen] = useState<string[]>([])
 
   // 5 px of movement before a drag starts, so a tap on the handle is not one
@@ -80,15 +82,10 @@ export function EditorDay({ day, dayIndex, days, dispatch, errorOf, unit, showRp
     dispatch({ type: 'moveItem', day: dayIndex, from, to })
   }
 
-  function stopSelecting() {
-    setSelecting(false)
-    setChosen([])
-  }
-
   function join() {
     const indexes = chosen.map(id => day.items.findIndex(item => item.id === id))
     dispatch({ type: 'joinSuperset', day: dayIndex, items: indexes })
-    stopSelecting()
+    setChosen([])
   }
 
   return (
@@ -129,41 +126,21 @@ export function EditorDay({ day, dayIndex, days, dispatch, errorOf, unit, showRp
             </DndContext>
           )}
 
-      {selecting
-        ? (
-            <div className="flex flex-col gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-4">
-              <p className="text-sm">{t('plans.editor.selectHint')}</p>
-              <div className="flex flex-wrap gap-3">
-                <Button size="xl" disabled={chosen.length < 2} onClick={join}>
-                  <Link2 aria-hidden="true" />
-                  {t('plans.editor.joinSuperset', { number: chosen.length })}
-                </Button>
-                <Button size="xl" variant="ghost" onClick={stopSelecting}>
-                  {t('plans.editor.selectDone')}
-                </Button>
-              </div>
-            </div>
-          )
-        : (
-            <div className="flex flex-wrap gap-3">
-              <ExercisePicker
-                disabled={day.items.length >= LIMITS.items}
-                onAdd={exercises => dispatch({ type: 'addExercises', day: dayIndex, exercises })}
-                trigger={(
-                  <Button size="xl" variant="outline" disabled={day.items.length >= LIMITS.items}>
-                    <Plus aria-hidden="true" />
-                    {t('plans.editor.addExercises')}
-                  </Button>
-                )}
-              />
-              {day.items.length >= 2 && (
-                <Button size="xl" variant="outline" onClick={() => setSelecting(true)}>
-                  <Link2 aria-hidden="true" />
-                  {t('plans.editor.select')}
-                </Button>
-              )}
-            </div>
-          )}
+      {/* Only while something is ticked: the superset is made from a selection */}
+      {chosen.length > 0 && (
+        <div role="region" aria-label={t('plans.editor.selection')} className="flex flex-wrap items-center gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-3">
+          <p className="mr-auto px-1 text-sm">
+            {chosen.length < 2 ? t('plans.editor.selectHint') : t('plans.editor.selected', { count: chosen.length })}
+          </p>
+          <Button size="xl" variant="outline" onClick={() => setChosen([])}>
+            {t('plans.editor.selectDone')}
+          </Button>
+          <Button size="xl" variant="outline" disabled={chosen.length < 2} onClick={join}>
+            <Link2 aria-hidden="true" />
+            {t('plans.editor.joinSuperset', { number: chosen.length })}
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

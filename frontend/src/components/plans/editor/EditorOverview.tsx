@@ -3,7 +3,6 @@
  * of days and their names. Both steps share one draft, so moving between them
  * loses nothing.
  */
-import { ArrowRight } from 'lucide-react'
 import { useId, useState, type Dispatch, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormField } from '@/components/FormField'
@@ -32,8 +31,6 @@ interface EditorOverviewProps {
   dispatch: Dispatch<DraftAction>
   /** The translated error of a field, by its path; undefined when none. */
   errorOf: (path: string) => string | undefined
-  /** Goes to the second step, the days' exercises. */
-  onNext: () => void
 }
 
 /** The choices of "Number of days": 1, 2… up to the backend's limit. */
@@ -42,7 +39,7 @@ const DAY_COUNTS = Array.from({ length: LIMITS.days }, (_, index) => index + 1)
 /** The durations offered as chips, in weeks: one, two and three months. Any other is typed. */
 const DURATION_CHOICES = [4, 8, 12]
 
-export function EditorOverview({ draft, dispatch, errorOf, onNext }: EditorOverviewProps) {
+export function EditorOverview({ draft, dispatch, errorOf }: EditorOverviewProps) {
   const { t } = useTranslation()
   const countId = useId()
   const durationLabelId = useId()
@@ -191,12 +188,6 @@ export function EditorOverview({ draft, dispatch, errorOf, onNext }: EditorOverv
           </div>
         </FormSection>
       </div>
-
-      {/* The step's one lime button (Save is outlined here, PlanEditor) */}
-      <Button size="xl" className="self-end" onClick={onNext}>
-        {t('plans.editor.next')}
-        <ArrowRight aria-hidden="true" />
-      </Button>
 
       {/* Nothing is saved until Save, but losing a day's work to a mis-tap
           on the select deserves a question */}

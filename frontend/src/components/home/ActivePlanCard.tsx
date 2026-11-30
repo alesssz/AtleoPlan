@@ -1,19 +1,23 @@
 /*
- * The active plan's card on Home: its days as tiles, each with its numbers, so
- * they are chosen side by side, and one Start under them. A tile only chooses
- * and Start starts: a workout started by a stray tap stays in progress until
- * it is finished. A plan with a duration says its week, and from its last
- * week on that it is ending (PlanEndingNotice).
+ * The active plan's card on Home: its days as tiles, each with its numbers,
+ * and one Start under them. A tile only chooses and Start starts: a workout
+ * started by a stray tap stays in progress until it is finished. From seven
+ * days a menu holds them all and only the chosen one shows, between the day
+ * before and the day after, so a long plan keeps the card short. A plan with
+ * a duration says its week, and from its last week on that it is ending
+ * (PlanEndingNotice).
  */
-import { Play } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronLeft, ChevronRight, Play } from 'lucide-react'
+import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import type { HomeData } from '@/api/home'
+import type { HomeData, HomeDay } from '@/api/home'
 import type { PlanSummary } from '@/api/plans'
+import { MANY_DAYS } from '@/components/plans/DayTabs'
 import { PlanScheduleLine } from '@/components/plans/PlanScheduleLine'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { cn } from '@/lib/utils'
 import { PlanEndingNotice } from './PlanEndingNotice'
 
@@ -60,48 +64,39 @@ export function ActivePlanCard({ plan, home, busy, starting, failed, onStart, cl
             </div>
           )
         : (
-            <div className="mt-6 flex flex-col gap-4">
-              {/* Two tiles a row once the card has room, one under the other
-                  on a phone; an odd last one takes the whole row, rather than
-                  leave half of it empty */}
-              <ul aria-label={t('home.planDays')} className="grid gap-3 @md:grid-cols-2">
-                {home.days.map((entry, index) => {
-                  const chosen = entry.id === day.id
-                  const alone = home.days.length % 2 === 1 && index === home.days.length - 1
-                  const mark = markOf(entry.id)
-                  // The other tile of its row, from 28rem
-                  const partnerMark = alone ? null : markOf(home.days[index % 2 === 0 ? index + 1 : index - 1]?.id)
-                  return (
-                    <li key={entry.id} className={cn(alone && '@md:col-span-2')}>
-                      {/* The chosen look repeats its classes with dark:, or
-                          the outline button's dark-theme colours would win */}
-                      <Button
-                        variant="outline"
-                        aria-pressed={chosen}
-                        onClick={() => setChosenId(entry.id)}
-                        className={cn(
-                          'h-full w-full flex-col items-start justify-start gap-1 rounded-2xl px-4 py-3 text-left whitespace-normal',
-                          chosen && 'border-primary bg-primary/15 text-foreground dark:border-primary dark:bg-primary/15',
-                        )}
-                      >
-                        {/* Kept empty when the other tile of the row has one, so
-                            the names line up; left out otherwise */}
-                        <span className={cn('min-h-5 items-center text-xs text-muted-foreground', mark !== null ? 'flex' : partnerMark !== null ? 'hidden @md:flex' : 'hidden')}>
-                          {mark}
-                        </span>
-                        <span className="font-heading text-lg leading-tight font-extrabold text-balance">{entry.name}</span>
-                        <span className="text-sm font-normal text-muted-foreground">
-                          {entry.estimated_minutes > 0
-                            ? `${t('home.exercises', { count: entry.exercises })} · ${t('home.minutes', { count: entry.estimated_minutes })}`
-                            : t('home.exercises', { count: entry.exercises })}
-                        </span>
-                      </Button>
-                    </li>
-                  )
-                })}
-              </ul>
+            <div className="mt-6 flex flex-1 flex-col gap-4">
+              {home.days.length >= MANY_DAYS
+                ? <DayWindow days={home.days} day={day} suggestedId={home.suggested_day_id} lastId={lastId} markOf={markOf} onChoose={setChosenId} />
+                : (
+                    // Two tiles a row once the card has room, one under the
+                    // other on a phone; an odd last one takes the whole row,
+                    // rather than leave half of it empty
+                    <ul aria-label={t('home.planDays')} className="grid gap-3 @md:grid-cols-2">
+                      {home.days.map((entry, index) => {
+                        const alone = home.days.length % 2 === 1 && index === home.days.length - 1
+                        const mark = markOf(entry.id)
+                        // The other tile of its row, from 28rem
+                        const partnerMark = alone ? null : markOf(home.days[index % 2 === 0 ? index + 1 : index - 1]?.id)
+                        return (
+                          <li key={entry.id} className={cn(alone && '@md:col-span-2')}>
+                            <DayTile
+                              day={entry}
+                              chosen={entry.id === day.id}
+                              onChoose={setChosenId}
+                              // Kept empty when the other tile of the row has
+                              // one, so the names line up; left out otherwise
+                              mark={mark}
+                              markClassName={mark !== null ? 'flex' : partnerMark !== null ? 'hidden @md:flex' : 'hidden'}
+                            />
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
 
-              <Button size="xl" className="w-full" disabled={busy || day.exercises === 0} pending={starting} onClick={() => onStart(day.id)}>
+              {/* At the bottom when the card is stretched to the calendar's
+                  height, as the calendar keeps its summary at its bottom */}
+              <Button size="xl" className="mt-auto w-full" disabled={busy || day.exercises === 0} pending={starting} onClick={() => onStart(day.id)}>
                 <Play aria-hidden="true" />
                 {t('home.startDay', { day: day.name })}
               </Button>
@@ -110,5 +105,115 @@ export function ActivePlanCard({ plan, home, busy, starting, failed, onStart, cl
             </div>
           )}
     </section>
+  )
+}
+
+interface DayTileProps {
+  day: HomeDay
+  chosen: boolean
+  onChoose: (dayId: string) => void
+  /** "Suggested", "Last time", or what else goes above the name. */
+  mark: ReactNode
+  /** How the mark's line shows: `flex`, or hidden when nothing needs it. */
+  markClassName?: string
+  /** The chosen day of a long plan, between its neighbours. */
+  large?: boolean
+  className?: string
+}
+
+/** A day to choose, with its numbers. */
+function DayTile({ day, chosen, onChoose, mark, markClassName = 'flex', large = false, className }: DayTileProps) {
+  const { t } = useTranslation()
+  return (
+    // The chosen look repeats its classes with dark:, or the outline button's
+    // dark-theme colours would win
+    <Button
+      variant="outline"
+      aria-pressed={chosen}
+      onClick={() => onChoose(day.id)}
+      className={cn(
+        'h-full w-full flex-col items-start justify-start gap-1 rounded-2xl px-4 py-3 text-left whitespace-normal',
+        chosen && 'border-primary bg-primary/15 text-foreground dark:border-primary dark:bg-primary/15',
+        large && 'justify-center py-4',
+        className,
+      )}
+    >
+      <span className={cn('min-h-5 items-center gap-1 text-xs text-muted-foreground', markClassName)}>{mark}</span>
+      <span className={cn('font-heading leading-tight font-extrabold text-balance', large ? 'text-2xl' : 'text-lg')}>{day.name}</span>
+      <span className="text-sm font-normal text-muted-foreground">
+        {day.estimated_minutes > 0
+          ? `${t('home.exercises', { count: day.exercises })} · ${t('home.minutes', { count: day.estimated_minutes })}`
+          : t('home.exercises', { count: day.exercises })}
+      </span>
+    </Button>
+  )
+}
+
+interface DayWindowProps {
+  days: HomeDay[]
+  day: HomeDay
+  suggestedId: string | null
+  lastId: string | null
+  markOf: (dayId: string | undefined) => ReactNode
+  onChoose: (dayId: string) => void
+}
+
+/**
+ * A long plan: every day in a menu, and the chosen one larger between the day
+ * before and the day after, which choose themselves when tapped. Around the
+ * cycle, as the plan goes: before the first day is the last.
+ */
+function DayWindow({ days, day, suggestedId, lastId, markOf, onChoose }: DayWindowProps) {
+  const { t } = useTranslation()
+  const menuId = useId()
+  const index = days.findIndex(candidate => candidate.id === day.id)
+  // Never the day itself: the window opens from MANY_DAYS
+  const before = days[(index - 1 + days.length) % days.length] ?? day
+  const after = days[(index + 1) % days.length] ?? day
+  /** "Day 10 · Suggested": the menu holds text only. */
+  const optionText = (entry: HomeDay) => {
+    const mark = entry.id === suggestedId ? t('home.suggested') : entry.id === lastId ? t('home.lastDone') : null
+    return mark === null ? entry.name : `${entry.name} · ${mark}`
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <label htmlFor={menuId} className="sr-only">{t('home.chooseDay')}</label>
+      <NativeSelect
+        id={menuId}
+        value={day.id}
+        onChange={event => onChoose(event.target.value)}
+        className="w-full [&_select]:h-12 [&_select]:rounded-xl [&_select]:text-base [&_select]:font-semibold"
+      >
+        {days.map(entry => <NativeSelectOption key={entry.id} value={entry.id}>{optionText(entry)}</NativeSelectOption>)}
+      </NativeSelect>
+      {/* Three in a row once the card has room; on a phone the chosen day
+          takes the row and its neighbours share the one under it */}
+      <div className="grid grid-cols-2 gap-3 @md:grid-cols-[1fr_1.4fr_1fr]">
+        <DayTile
+          day={before}
+          chosen={false}
+          onChoose={onChoose}
+          mark={markOf(before.id) ?? (
+            <>
+              <ChevronLeft aria-hidden="true" className="size-3.5" />
+              {t('home.dayBefore')}
+            </>
+          )}
+        />
+        <DayTile day={day} chosen onChoose={onChoose} mark={markOf(day.id)} markClassName={markOf(day.id) === null ? 'hidden' : 'flex'} large className="-order-1 col-span-2 @md:order-none @md:col-span-1" />
+        <DayTile
+          day={after}
+          chosen={false}
+          onChoose={onChoose}
+          mark={markOf(after.id) ?? (
+            <>
+              {t('home.dayAfter')}
+              <ChevronRight aria-hidden="true" className="size-3.5" />
+            </>
+          )}
+        />
+      </div>
+    </div>
   )
 }

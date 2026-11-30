@@ -163,7 +163,10 @@
     },
     "startDay": "{{day}} starten",
     "lastDone": "Letztes Mal",
-    "planDays": "Die Tage des Plans"
+    "planDays": "Die Tage des Plans",
+    "chooseDay": "Tag zum Starten",
+    "dayBefore": "Davor",
+    "dayAfter": "Danach"
   },
   "plans": {
     "new": "Neuer Plan",
@@ -221,7 +224,8 @@
       "restartText": "Seine {{weeks}} Wochen endeten am {{date}}. Beginne sie ab heute neu, oder behalte die Daten.",
       "restartToday": "Ab heute neu beginnen",
       "restartKeep": "Daten behalten",
-      "restartCancel": "Nicht jetzt"
+      "restartCancel": "Nicht jetzt",
+      "more": "Weitere Aktionen"
     },
     "editor": {
       "newTitle": "Neuer Plan",
@@ -239,16 +243,13 @@
       "dayCount": "Anzahl der Tage",
       "dayNameOf": "Name von Tag {{number}}",
       "defaultDayName": "Tag {{letter}}",
-      "next": "Weiter: die Übungen",
-      "backToPlan": "Zurück zu den Angaben des Plans",
       "removeDaysTitle": "{{names}} entfernen?",
       "removeDaysText": "Ihre Übungen werden mit entfernt. Gespeichert wird erst, wenn du den Plan speicherst.",
       "removeDaysConfirm": "Entfernen",
       "addExercises": "Übungen hinzufügen",
       "noItems": "Noch keine Übungen: Füge sie aus der Bibliothek hinzu.",
-      "select": "Supersatz bilden",
-      "selectDone": "Abbrechen",
-      "selectHint": "Wähle zwei oder mehr Übungen, die abwechselnd gemacht werden.",
+      "selectDone": "Auswahl aufheben",
+      "selectHint": "Wähle noch eine für einen Supersatz: Übungen im Wechsel.",
       "selectItem": "{{name}} wählen",
       "joinSuperset": "Zum Supersatz verbinden ({{number}})",
       "dragHandle": "{{name}} verschieben",
@@ -321,7 +322,14 @@
       "durationWeeks": "Wochen, 1 bis {{max}}",
       "planSection": "Der Plan",
       "planSectionHint": "Der Name, den du auf der Startseite und in der Liste der Pläne siehst.",
-      "daysHint": "Wie viele Tage der Plan hat und wie sie heißen. Die Übungen kommen im nächsten Schritt."
+      "daysHint": "Wie viele Tage der Plan hat und wie sie heißen. Die Übungen stehen im Tab Übungen.",
+      "steps": "Die Schritte des Editors",
+      "stepPlan": "Plandaten",
+      "stepExercises": "Übungen",
+      "add": "Hinzufügen",
+      "selection": "Ausgewählte Übungen",
+      "selected_one": "{{count}} Übung ausgewählt",
+      "selected_other": "{{count}} Übungen ausgewählt"
     },
     "lastUsed": "Zuletzt {{when}} genutzt",
     "neverUsed": "Noch nie genutzt",
@@ -378,6 +386,12 @@
       "upcoming": "{{length}} · beginnt am {{date}}",
       "week": "Woche {{week}} von {{weeks}} · begonnen am {{date}}",
       "ended": "{{length}} · beendet am {{date}}"
+    },
+    "dayTabs": {
+      "previous": "Vorheriger Tag",
+      "next": "Nächster Tag",
+      "position": "{{day}} von {{count}}",
+      "invalid": "zu korrigieren"
     }
   },
   "exercises": {

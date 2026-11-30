@@ -9,6 +9,7 @@ import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { useCurrentUser } from '@/api/auth'
+import { FillTabsList, FillTabsTrigger } from '@/components/FillTabs'
 import { LanguageSelect } from '@/components/LanguageSelect'
 import { PageHeader } from '@/components/PageHeader'
 import { ServerStatus } from '@/components/ServerStatus'
@@ -18,7 +19,7 @@ import { SignOutButton } from '@/components/SignOutButton'
 import { ThemeSelect } from '@/components/ThemeSelect'
 import { WorkoutPreferences } from '@/components/WorkoutPreferences'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { formatWeight } from '@/lib/format'
 
 /** The weight shown as an example of the language's number format. */
@@ -76,13 +77,9 @@ export function ProfilePage() {
         {/* Controlled by the address. Each panel is named by its tab; in
             it, the rows sit in short titled groups, the same in every tab */}
         <Tabs value={tab} onValueChange={openTab} className="gap-4">
-          <TabsList aria-label={t('preferences.title')} className="h-auto! w-full rounded-xl p-1">
-            {TABS.map(value => (
-              <TabsTrigger key={value} value={value} className="min-h-12 flex-1 rounded-lg px-3 text-sm">
-                {labels[value]}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+          <FillTabsList aria-label={t('preferences.title')}>
+            {TABS.map(value => <FillTabsTrigger key={value} value={value} label={labels[value]} />)}
+          </FillTabsList>
 
           <TabsContent value="workout" className="text-base">
             <WorkoutPreferences />

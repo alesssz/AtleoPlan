@@ -41,7 +41,7 @@ describe('PlanEditorPage', () => {
 
     // The first step: a name, then on to the exercises
     await user.type(await screen.findByLabelText('Name'), 'My plan')
-    await user.click(screen.getByRole('button', { name: 'Next: the exercises' }))
+    await user.click(screen.getByRole('tab', { name: 'Exercises' }))
     expect(screen.getByRole('tab', { name: 'Day A' })).toHaveAttribute('aria-selected', 'true')
     expect(router.state.location.search).toBe('?day=1')
 
@@ -98,7 +98,7 @@ describe('PlanEditorPage', () => {
     renderRoutes(routes, '/plans/plan-ppl/edit')
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Next: the exercises' }))
+    await user.click(await screen.findByRole('tab', { name: 'Exercises' }))
     await user.click(screen.getByRole('button', { name: /^Barbell Bench Press/ }))
     await user.click(screen.getByRole('button', { name: /^Barbell Squat/ }))
 
@@ -116,7 +116,7 @@ describe('PlanEditorPage', () => {
     renderRoutes(routes, '/plans/plan-ppl/edit')
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Next: the exercises' }))
+    await user.click(await screen.findByRole('tab', { name: 'Exercises' }))
     await user.click(screen.getByRole('button', { name: /^Pullups/ }))
     // The switch, off; on with a tap, and said in the exercise's line
     const race = screen.getByRole('switch', { name: 'As fast as possible' })
@@ -144,7 +144,7 @@ describe('PlanEditorPage', () => {
     const user = userEvent.setup()
 
     await user.type(await screen.findByLabelText('Name'), 'Calisthenics')
-    await user.click(screen.getByRole('button', { name: 'Next: the exercises' }))
+    await user.click(screen.getByRole('tab', { name: 'Exercises' }))
     await user.click(screen.getByRole('button', { name: 'Add exercises' }))
     const dialog = await screen.findByRole('dialog', { name: 'Add exercises' })
     await user.type(within(dialog).getByRole('searchbox', { name: 'Search exercises' }), 'frog stand')
@@ -175,13 +175,15 @@ describe('PlanEditorPage', () => {
 
     // Saving from the exercises, with no name: the first step comes back,
     // since the name is there
-    await user.click(await screen.findByRole('button', { name: 'Next: the exercises' }))
+    await user.click(await screen.findByRole('tab', { name: 'Exercises' }))
     await user.click(screen.getByRole('button', { name: 'Create plan' }))
 
     expect(await screen.findByText('Write a name.')).toBeInTheDocument()
     expect(router.state.location.search).toBe('')
     expect(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true')
-    expect(screen.getByText('Some fields need fixing: they are marked in red.')).toBeInTheDocument()
+    // Said at the top, and by a red dot on the step that holds the error
+    expect(screen.getAllByText('Some fields need fixing: they are marked in red.')).toHaveLength(2)
+    expect(screen.getByRole('tab', { name: /^Plan details/ })).toHaveTextContent('Some fields need fixing')
     expect(fake.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
   })
 
@@ -275,6 +277,32 @@ describe('PlanEditorPage', () => {
     expect(screen.getByLabelText('Weeks, 1 to 52')).toHaveValue(6)
   })
 
+  it('puts a long plan\'s days in a menu in the exercises step, marking a day that needs fixing', async () => {
+    const base = testPlan()
+    const days = Array.from({ length: 8 }, (_, index) => ({ id: `day-${index + 1}`, name: `Day ${index + 1}`, items: base.days[0]?.items ?? [] }))
+    fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/plans/plan-ppl': { status: 200, body: { data: { ...base, days } } } })
+    const { router } = renderRoutes(routes, '/plans/plan-ppl/edit')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('tab', { name: 'Exercises' }))
+    const menu = screen.getByRole('combobox', { name: 'Days' })
+    expect(menu).toHaveValue('0')
+    expect(screen.getByRole('group', { name: 'Day 1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add exercises' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Previous day' }))
+    expect(menu).toHaveValue('7')
+    expect(router.state.location.search).toBe('?day=8')
+    expect(screen.getByRole('group', { name: 'Day 8' })).toBeInTheDocument()
+
+    // A rest the server would refuse: the day says so in the menu
+    await user.click(within(screen.getByRole('group', { name: 'Day 8' })).getByRole('button', { name: /^Barbell Bench Press/ }))
+    await user.type(screen.getByLabelText('Rest (seconds)'), '{Control>}a{/Control}99999')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await within(menu).findByRole('option', { name: 'Day 8 · needs fixing' })).toBeInTheDocument()
+    expect(within(menu).getByRole('option', { name: 'Day 1' })).toBeInTheDocument()
+  })
+
   it('saves a plan again with its version and its ids', async () => {
     const fake = fakeApi({
       'GET /api/user': signedInAs(),
@@ -290,7 +318,7 @@ describe('PlanEditorPage', () => {
     await user.clear(name)
     await user.type(name, 'PPL')
     // On to the exercises, then the bench press
-    await user.click(screen.getByRole('button', { name: 'Next: the exercises' }))
+    await user.click(screen.getByRole('tab', { name: 'Exercises' }))
     await user.click(screen.getByRole('button', { name: /^Barbell Bench Press/ }))
     await user.type(screen.getByLabelText('Rest (seconds)'), '{Control>}a{/Control}150')
     await user.click(screen.getByRole('button', { name: 'Save' }))
@@ -351,8 +379,7 @@ describe('PlanEditorPage', () => {
 
     // Day A: the bench press, then the rows and the pull-ups in superset 1.
     // The bench press and the rows become a superset: the pull-ups are left alone
-    await user.click(await screen.findByRole('button', { name: 'Next: the exercises' }))
-    await user.click(screen.getByRole('button', { name: 'Make a superset' }))
+    await user.click(await screen.findByRole('tab', { name: 'Exercises' }))
     await user.click(screen.getByRole('checkbox', { name: 'Choose Barbell Bench Press' }))
     await user.click(screen.getByRole('checkbox', { name: 'Choose Bent Over Barbell Row' }))
     await user.click(screen.getByRole('button', { name: 'Join in superset (2)' }))
@@ -367,6 +394,25 @@ describe('PlanEditorPage', () => {
     ])
   })
 
+  it('shows the superset bar only while exercises are ticked', async () => {
+    fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/plans/plan-ppl': savedPlan })
+    renderRoutes(routes, '/plans/plan-ppl/edit')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('tab', { name: 'Exercises' }))
+    expect(screen.queryByRole('region', { name: 'Selected exercises' })).not.toBeInTheDocument()
+
+    // One tick: the bar asks for another, and cannot join yet
+    await user.click(screen.getByRole('checkbox', { name: 'Choose Barbell Bench Press' }))
+    const bar = screen.getByRole('region', { name: 'Selected exercises' })
+    expect(bar).toHaveTextContent('Tick one more to make a superset')
+    expect(within(bar).getByRole('button', { name: 'Join in superset (1)' })).toBeDisabled()
+
+    await user.click(within(bar).getByRole('button', { name: 'Clear selection' }))
+    expect(screen.queryByRole('region', { name: 'Selected exercises' })).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Choose Barbell Bench Press' })).not.toBeChecked()
+  })
+
   it('sets the number of days, naming the new ones with the next letters', async () => {
     fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/plans/plan-ppl': savedPlan })
     renderRoutes(routes, '/plans/plan-ppl/edit')
@@ -378,12 +424,12 @@ describe('PlanEditorPage', () => {
 
     expect(screen.getByLabelText('Name of day 3')).toHaveValue('Day C')
     expect(screen.getByLabelText('Name of day 4')).toHaveValue('Day D')
-    await user.click(screen.getByRole('button', { name: 'Next: the exercises' }))
+    await user.click(screen.getByRole('tab', { name: 'Exercises' }))
     await user.click(screen.getByRole('tab', { name: 'Day D' }))
     expect(screen.getByText('No exercises yet: add them from the library.')).toBeInTheDocument()
 
     // Back to three: Day D is empty, so it goes without a question
-    await user.click(screen.getByRole('button', { name: 'Back to the plan\'s details' }))
+    await user.click(screen.getByRole('tab', { name: 'Plan details' }))
     await user.selectOptions(screen.getByLabelText('Number of days'), '3')
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Name of day 4')).not.toBeInTheDocument()
@@ -423,7 +469,7 @@ describe('PlanEditorPage', () => {
     const { router } = renderRoutes(routes, '/plans/plan-ppl/edit')
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Next: the exercises' }))
+    await user.click(await screen.findByRole('tab', { name: 'Exercises' }))
     expect(screen.getByRole('tab', { name: 'Day A – Push' })).toHaveAttribute('aria-selected', 'true')
 
     // Another tab replaces the first in the history
@@ -437,9 +483,9 @@ describe('PlanEditorPage', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Push Pull Legs')
     expect(router.state.location.search).toBe('')
 
-    // The step's own way back does the same
-    await user.click(screen.getByRole('button', { name: 'Next: the exercises' }))
-    await user.click(screen.getByRole('button', { name: 'Back to the plan\'s details' }))
+    // The steps' own tab does the same
+    await user.click(screen.getByRole('tab', { name: 'Exercises' }))
+    await user.click(screen.getByRole('tab', { name: 'Plan details' }))
     expect(screen.getByLabelText('Name')).toHaveValue('Push Pull Legs')
     expect(router.state.location.pathname).toBe('/plans/plan-ppl/edit')
   })
@@ -449,9 +495,9 @@ describe('PlanEditorPage', () => {
     const first = renderRoutes(routes, '/plans/plan-ppl/edit?day=2')
     expect(await screen.findByRole('tab', { name: 'Day B – Legs' })).toHaveAttribute('aria-selected', 'true')
 
-    // Opened by its address, not from the first step: the way back
+    // Opened by its address, not from the first step: the details' tab
     // replaces the entry instead of going back in the history
-    await userEvent.click(screen.getByRole('button', { name: 'Back to the plan\'s details' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Plan details' }))
     expect(first.router.state.location.search).toBe('')
     expect(first.router.state.location.pathname).toBe('/plans/plan-ppl/edit')
     first.unmount()
@@ -473,7 +519,7 @@ describe('PlanEditorPage', () => {
 
       expect(await screen.findByRole('tab', { name: 'Day B – Legs' })).toHaveAttribute('aria-selected', 'true')
       expect(screen.getByText('«Barbell Bench Press» added at the end of Day B – Legs. Save to keep it.')).toBeInTheDocument()
-      const panel = screen.getByRole('tabpanel')
+      const panel = screen.getByRole('tabpanel', { name: 'Day B – Legs' })
       expect(within(panel).getAllByRole('button', { name: /^Barbell (Squat|Bench Press)/ }).map(row => row.textContent)).toEqual([
         expect.stringMatching(/^Barbell Squat/),
         expect.stringMatching(/^Barbell Bench Press/),
@@ -501,7 +547,7 @@ describe('PlanEditorPage', () => {
 
       await userEvent.click(await screen.findByRole('button', { name: 'Discard changes' }))
 
-      expect(within(screen.getByRole('tabpanel')).queryByRole('button', { name: /^Barbell Bench Press/ })).not.toBeInTheDocument()
+      expect(within(screen.getByRole('tabpanel', { name: 'Day B – Legs' })).queryByRole('button', { name: /^Barbell Bench Press/ })).not.toBeInTheDocument()
       expect(screen.queryByText(/added at the end of/)).not.toBeInTheDocument()
       expect(localStorage.getItem('atleoplan.planDraft.plan-ppl.1')).toBeNull()
     })
@@ -523,7 +569,7 @@ describe('PlanEditorPage', () => {
       const { router } = renderRoutes(routes, '/plans/plan-ppl/edit?add=99&day=2')
 
       expect(await screen.findByRole('alert')).toHaveTextContent('The exercise could not be added. Try again from its page.')
-      expect(within(screen.getByRole('tabpanel')).getAllByRole('button', { name: /^Barbell/ })).toHaveLength(1)
+      expect(within(screen.getByRole('tabpanel', { name: 'Day B – Legs' })).getAllByRole('button', { name: /^Barbell/ })).toHaveLength(1)
       expect(router.state.location.search).toBe('?day=2')
       expect(localStorage.getItem('atleoplan.planDraft.plan-ppl.1')).toBeNull()
     })
@@ -539,7 +585,7 @@ describe('PlanEditorPage', () => {
       renderRoutes(routes, '/plans/plan-ppl/edit?add=12&day=2')
 
       expect(await screen.findByRole('alert')).toHaveTextContent('«Barbell Bench Press» was not added: Day B – Legs already has as many exercises as a day can hold.')
-      expect(within(screen.getByRole('tabpanel')).queryByRole('button', { name: /^Barbell Bench Press/ })).not.toBeInTheDocument()
+      expect(within(screen.getByRole('tabpanel', { name: 'Day B – Legs' })).queryByRole('button', { name: /^Barbell Bench Press/ })).not.toBeInTheDocument()
     })
   })
 })
