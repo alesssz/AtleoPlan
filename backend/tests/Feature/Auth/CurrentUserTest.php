@@ -7,6 +7,8 @@
 
 use App\Enums\Locale;
 use App\Enums\Theme;
+use App\Enums\TimerTick;
+use App\Enums\TimerTone;
 use App\Enums\WeightUnit;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -30,6 +32,9 @@ it('returns the signed-in user, without anything secret', function () {
         ->assertJsonPath('data.admin_url', null)
         ->assertJsonPath('data.show_rpe', false)
         ->assertJsonPath('data.countdown_seconds', 5)
+        ->assertJsonPath('data.timer_tone', 'beeps')
+        ->assertJsonPath('data.timer_tick', 'beep')
+        ->assertJsonPath('data.timer_volume', 50)
         ->assertJsonMissingPath('data.password')
         ->assertJsonMissingPath('data.remember_token');
 });
@@ -86,7 +91,7 @@ it('saves the workout preferences, one at a time', function () {
     $user = User::factory()->create();
 
     // Each request sends one, as the Profile's rows do
-    foreach ([['weight_unit' => 'lb'], ['default_rest_seconds' => 120], ['weight_step' => '1.25'], ['timer_sound' => false], ['timer_vibration' => false], ['countdown_seconds' => 10], ['show_rpe' => true]] as $change) {
+    foreach ([['weight_unit' => 'lb'], ['default_rest_seconds' => 120], ['weight_step' => '1.25'], ['timer_sound' => false], ['timer_tone' => 'tubular_bell'], ['timer_tick' => 'wood'], ['timer_volume' => 80], ['timer_vibration' => false], ['countdown_seconds' => 10], ['show_rpe' => true]] as $change) {
         $this->actingAs($user)->patchJson('/api/user/preferences', $change)->assertNoContent();
     }
 
@@ -95,6 +100,9 @@ it('saves the workout preferences, one at a time', function () {
         ->default_rest_seconds->toBe(120)
         ->weight_step->toBe('1.25')
         ->timer_sound->toBeFalse()
+        ->timer_tone->toBe(TimerTone::TubularBell)
+        ->timer_tick->toBe(TimerTick::Wood)
+        ->timer_volume->toBe(80)
         ->timer_vibration->toBeFalse()
         ->countdown_seconds->toBe(10)
         ->show_rpe->toBeTrue();
@@ -105,10 +113,11 @@ it('refuses workout preferences out of range', function () {
 
     // A unit not in the list, a rest over 10 minutes, a step too small and
     // one with three decimals, a sound and an RPE switch that are not true
-    // or false, a countdown over 30 seconds
-    $this->actingAs($user)->patchJson('/api/user/preferences', ['weight_unit' => 'st', 'default_rest_seconds' => 601, 'weight_step' => 0.1, 'timer_sound' => 'loud', 'show_rpe' => 'maybe', 'countdown_seconds' => 31])
+    // or false, a countdown over 30 seconds, a tone the app does not have,
+    // a volume over 100
+    $this->actingAs($user)->patchJson('/api/user/preferences', ['weight_unit' => 'st', 'default_rest_seconds' => 601, 'weight_step' => 0.1, 'timer_sound' => 'loud', 'show_rpe' => 'maybe', 'countdown_seconds' => 31, 'timer_tone' => 'siren', 'timer_tick' => 'gong', 'timer_volume' => 101])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['weight_unit', 'default_rest_seconds', 'weight_step', 'timer_sound', 'show_rpe', 'countdown_seconds']);
+        ->assertJsonValidationErrors(['weight_unit', 'default_rest_seconds', 'weight_step', 'timer_sound', 'show_rpe', 'countdown_seconds', 'timer_tone', 'timer_tick', 'timer_volume']);
     $this->actingAs($user)->patchJson('/api/user/preferences', ['weight_step' => 1.125])
         ->assertJsonValidationErrors(['weight_step']);
 

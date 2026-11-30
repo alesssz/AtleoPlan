@@ -480,9 +480,13 @@ So `useUpdatePreferences` is optimistic and never writes an answer into the cach
 | Countdown | Select: None, 3, 5, 10, 15, 30 s | `countdown_seconds` (0 for none) | the stopwatch's next ▶ ([C1.17.8](#c1178-the-stopwatch-of-a-timed-set)) |
 | Weight step | Select: 0.5 … 5 kg, 1 … 10 lb | `weight_step`, text with two decimals (`"1.25"`) | the big stepper ([C1.17.7](#c1177-the-big-stepper-and-the-exercises-menu)) |
 | Sound, Vibration | Switch | `timer_sound`, `timer_vibration` | end of rest, the stopwatch's countdown and a hold's end (`lib/alarm.ts`) |
+| End of rest | Select: 12 sounds, Two beeps to Bell, with ▶ | `timer_tone` | a rest's end and a hold's target |
+| 3, 2, 1 | Select: Beep, Wood block, Marimba, Soft click, Race start, with ▶ (the whole countdown) | `timer_tick` | the countdown before a timed set and before a hold's end |
+| Volume | Slider, 0–100 % by tens | `timer_volume`, saved once the slider rests (400 ms) | every sound |
 | RPE in plans | Switch | `show_rpe` | the editor's RPE field ([C1.16.9](#c1169-set-types-and-the-rpe-field)) |
 
 - **Select values are text.** The rest goes in as `String(90)` and back as `Number(value)`; the step is compared as `step.toFixed(2)`, the account's own text (`"2.50"`). A value not in the list is added to it (`withCurrent()`), so the Select always shows the account's value.
+- **Tones, countdown and volume are off with the sound.** Choosing one plays it (`previewTone()`, `previewTick()`), as ▶ does: a tap, which a phone needs before a page may make a sound. The slider holds its position in the page while it moves and sends one request when it rests, not one per step.
 - **The unit carries its step.** Changing the unit sends `{ weight_unit: 'lb', weight_step: '5.00' }` in one request: a 2.5 step chosen in kilograms would be too fine in pounds.
 - **Disabled during a workout.** A workout's fields hold weights as typed in the current unit ([C1.17.3](#c1173-the-workout-and-its-reducer)); converted at Finish in another unit, 80 kg would become 80 lb. With a workout on the phone (`loadActiveSession()`), the unit Select is disabled and its hint says why. Unsaved plan drafts have the same weakness without a guard ([C1.11](#c111-known-limits)).
 
@@ -1026,7 +1030,7 @@ useEffect(() => {
   if (session.rest === null) return
   const delay = Math.max(0, Date.parse(session.rest.ends_at) - Date.now())
   const timer = setTimeout(() => {
-    restOver({ sound, vibration })
+    restOver(alarmOptions(user))
     setAnnounce(t('workout.restOver'))     // read out by screen readers
     dispatch({ type: 'endRest' })
   }, delay)
@@ -1035,7 +1039,7 @@ useEffect(() => {
 ```
 
   A new rest or ±15 s is a new `session.rest` object, so the old timer is cleared. Checking `left === 0` on each tick instead would set state synchronously in an effect.
-- **The beep** is synthesised with Web Audio (`lib/alarm.ts`: 880 Hz, twice, faded to avoid a click), so there is no file to download. **Vibration** is `navigator.vibrate([200, 100, 200])`, ignored by iPhones. Both follow `timer_sound` and `timer_vibration`.
+- **The sound** is synthesised with Web Audio (`lib/alarm.ts`), so there is no file to download or keep offline. A small synth plays **notes**, each a few partials (a marimba's are the fundamental and fast-dying high ones, a bell's not multiples of it) with a soft attack and an exponential decay, sometimes through a low-pass filter or sliding in pitch, and a **knock**, band-passed noise over a short pitched body, for the wood block. `TONES` (12, for `timer_tone`) and `TICKS` (5 tick-and-start pairs, for `timer_tick`) are written with them; the first of each, the two 880 Hz beeps and the 660 Hz tick, are the app's first sounds. Everything plays at `timer_volume` of a 0.5 gain (50 % is the old 0.25; louder, a sine clips). **Vibration** is `navigator.vibrate()` with each tone's pattern, ignored by iPhones. `alarmOptions(user)` reads the five preferences, with the defaults for a user kept on the phone from before the choice. Tests play them through `fakeAudio()` (`src/test/audio-helpers.ts`), which records each note's pitch and gain.
 - **The screen stays on** (`useWakeLock`). The browser drops the lock when the page is hidden, so the hook re-requests it on `visibilitychange`.
 
 ### C1.17.5 The queue of workouts to send
@@ -1158,7 +1162,7 @@ stopwatchSeconds(stopwatch, now)   // (now or paused_at) − started_at − paus
 - **What the big number says:** a hold with a target, the time left ("0:12"), like the rest; a hold without one and a race, the time since the start.
 - **The bar** is the rest bar's: shrinking to a hold's end; filling towards a race's time to beat, red once passed (C1.17.9); with no target, the seconds of the current minute.
 - **Its own clock,** `useNow(250, started_at)`, so seconds change on time rather than up to a second late. The key refreshes it at once when Start now moves the start: a start ahead of the last tick would show "1" for a quarter of a second.
-- **A hold's end** is a `setTimeout` at `stopwatchTargetAt(stopwatch)` (start + pauses + target; `null` while paused) that plays `restOver()` and calls `onStop` with that moment, not the clock's: a timer may fire a millisecond early, and the seconds, rounded down, would read 29 for a 30 s hold; the rest starts from it too. The panel reads `onStop` through a ref (a new function each render would re-arm the timer four times a second). Resume makes a new `stopwatch` object, so the effect re-arms later by the pause's length. A moment already past (the app reopened after it) stops at once, in silence: the signal would come late, and the reducer writes the target. Races get no timer.
+- **A hold's end** is a `setTimeout` at `stopwatchTargetAt(stopwatch)` (start + pauses + target; `null` while paused), after three more at its last seconds (`END_TICKS`) playing the countdown's tick, those still ahead and after the start only (a 3 s hold has none). It plays `restOver()` and calls `onStop` with that moment, not the clock's: a timer may fire a millisecond early, and the seconds, rounded down, would read 29 for a 30 s hold; the rest starts from it too. The panel reads `onStop` through a ref (a new function each render would re-arm the timer four times a second). Resume makes a new `stopwatch` object, so the effect re-arms later by the pause's length. A moment already past (the app reopened after it) stops at once, in silence: the signal would come late, and the reducer writes the target. Races get no timer.
 - **A region, not a dialog:** `<section aria-label="Stopwatch">`, like the rest bar's "Rest" region, so the table above stays reachable to screen readers. An effect focuses the main button on mount, since the ▶ that had focus is now disabled; Start now and Stop are one element, so the focus stays when the count begins. Pause toggles its label ("Pause/Resume the stopwatch"); paused, the time greys and pulses. **Cancel**'s accessible name is "Cancel, without saving the time", starting with the visible word so voice control finds it.
 - **The first line** is "Set 2 · Plank", set first, name truncated.
 

@@ -19,7 +19,7 @@ import { fetchLastSets } from '@/api/sessions'
 import { ExercisePicker } from '@/components/plans/editor/ExercisePicker'
 import { itemSummary } from '@/components/plans/plan-format'
 import { Button } from '@/components/ui/button'
-import { restOver } from '@/lib/alarm'
+import { alarmOptions, restOver } from '@/lib/alarm'
 import { useNow } from '@/lib/useNow'
 import { useWakeLock } from '@/lib/useWakeLock'
 import { cn } from '@/lib/utils'
@@ -83,7 +83,7 @@ export function WorkoutScreen({ initial }: WorkoutScreenProps) {
     if (session.rest === null || paused) return
     const delay = Math.max(0, Date.parse(session.rest.ends_at) - Date.now())
     const timer = setTimeout(() => {
-      restOver({ sound: user?.timer_sound ?? true, vibration: user?.timer_vibration ?? true })
+      restOver(alarmOptions(user))
       setAnnounce(t('workout.restOver'))
       dispatch({ type: 'endRest' })
     }, delay)
@@ -393,7 +393,7 @@ export function WorkoutScreen({ initial }: WorkoutScreenProps) {
           setName={timedName}
           race={isForTime(timedItem) ? { reps: Number(timedSet.reps) || null } : null}
           lastText={timedSet.last?.duration_seconds ? clock(timedSet.last.duration_seconds) : null}
-          alarm={{ sound: user?.timer_sound ?? true, vibration: user?.timer_vibration ?? true }}
+          alarm={alarmOptions(user)}
           onStop={at => dispatch({ type: 'stopStopwatch', now: (at ?? new Date()).toISOString() })}
           onStartNow={() => dispatch({ type: 'skipCountdown', now: new Date().toISOString() })}
           onPause={paused => dispatch({ type: paused ? 'pauseStopwatch' : 'resumeStopwatch', now: new Date().toISOString() })}

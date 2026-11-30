@@ -45,6 +45,9 @@ class UserFactory extends Factory
             'timer_sound' => true,
             'timer_vibration' => true,
             'countdown_seconds' => 5,
+            'timer_tone' => 'beeps',
+            'timer_tick' => 'beep',
+            'timer_volume' => 50,
             'show_rpe' => false,
         ];
     }

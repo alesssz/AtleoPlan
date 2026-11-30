@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\Locale;
 use App\Enums\Theme;
+use App\Enums\TimerTick;
+use App\Enums\TimerTone;
 use App\Enums\WeightUnit;
 use App\Notifications\ResetPasswordEmail;
 use Database\Factories\UserFactory;
@@ -26,7 +28,7 @@ use Illuminate\Notifications\Notifiable;
  * is_admin, disabled_at and active_plan_id are not fillable: no request can
  * make someone an admin, re-enable an account or point to another user's plan.
  */
-#[Fillable(['name', 'email', 'password', 'locale', 'theme', 'weight_unit', 'default_rest_seconds', 'weight_step', 'timer_sound', 'timer_vibration', 'countdown_seconds', 'show_rpe'])]
+#[Fillable(['name', 'email', 'password', 'locale', 'theme', 'weight_unit', 'default_rest_seconds', 'weight_step', 'timer_sound', 'timer_tone', 'timer_tick', 'timer_volume', 'timer_vibration', 'countdown_seconds', 'show_rpe'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasLocalePreference, MustVerifyEmail
 {
@@ -51,6 +53,9 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference,
             'default_rest_seconds' => 'integer',
             'weight_step' => 'decimal:2',
             'timer_sound' => 'boolean',
+            'timer_tone' => TimerTone::class,
+            'timer_tick' => TimerTick::class,
+            'timer_volume' => 'integer',
             'timer_vibration' => 'boolean',
             'countdown_seconds' => 'integer',
             'show_rpe' => 'boolean',

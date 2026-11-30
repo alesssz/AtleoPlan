@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { SessionInput } from '@/api/sessions'
 import { loadActiveSession, loadFinished, loadPending, storeActiveSession } from '@/components/workout/session-storage'
 import { exerciseFrom, startFreeSession, startSession } from '@/components/workout/workout-session'
+import { fakeAudio } from '@/test/audio-helpers'
 import { fakeApi, renderRoutes, sentBody, signedInAs } from '@/test/auth-helpers'
 import { exercisePage, testExercise } from '@/test/exercise-helpers'
 import { testPlan } from '@/test/plan-helpers'
@@ -569,6 +570,23 @@ describe('WorkoutPage', () => {
     expect(screen.queryByRole('region', { name: 'Stopwatch' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Untick: Set 1' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Set 1, Seconds: 30' })).toBeInTheDocument()
+  })
+
+  it('ticks on a hold\'s last seconds before its end, those still ahead', async () => {
+    const { played } = fakeAudio()
+    // 27.5 seconds into a 30-second plank: the tick at 27 is gone
+    const session = startFreeSession(new Date())
+    session.exercises = [exerciseFrom(testExercise({ id: 91, name: 'Plank', logging_type: 'time' }), [], { unit: 'kg', language: 'en', defaultRestSeconds: 90 })]
+    const set = session.exercises[0]!.sets[0]!
+    set.seconds = '30'
+    session.stopwatch = { set_id: set.id, started_at: new Date(Date.now() - 27_500).toISOString(), target: 30 }
+    storeActiveSession(session)
+    fakeApi({ 'GET /api/user': signedInAs() })
+    renderRoutes(routes, `/session/${session.id}`)
+
+    expect(await screen.findByRole('region', { name: 'Rest' }, { timeout: 4000 })).toBeInTheDocument()
+    // Two ticks, at 28 and 29 seconds, then the two beeps of the end
+    expect(played.map(tone => tone.frequency)).toEqual([660, 660, 880, 880])
   })
 
   it('writes the target even when the timer at the target fires a moment early', async () => {

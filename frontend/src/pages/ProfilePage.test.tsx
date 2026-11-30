@@ -1,13 +1,15 @@
 /*
  * With the real guards, so signing out really ends on the sign-in form.
  */
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { storeActiveSession } from '@/components/workout/session-storage'
 import { startFreeSession } from '@/components/workout/workout-session'
 import { loadPendingPreferences } from '@/lib/pending-preferences'
 import { fakeApi, renderRoutes, signedInAs, testUser, visitor, type FakeAnswer } from '@/test/auth-helpers'
+import { fakeAudio } from '@/test/audio-helpers'
+import { choose } from '@/test/select-helpers'
 import { RequireAuth } from '@/routes/RequireAuth'
 import { RequireGuest } from '@/routes/RequireGuest'
 import { ProfilePage } from './ProfilePage'
@@ -173,6 +175,42 @@ describe('ProfilePage', () => {
     await waitFor(() => expect(rpe).toHaveAttribute('aria-checked', 'true'))
 
     expect(preferencesSent(fake)).toEqual([{ default_rest_seconds: 120 }, { countdown_seconds: 10 }, { weight_step: '1.25' }, { timer_sound: false }, { show_rpe: true }])
+  })
+
+  it('chooses the end of a rest\'s sound, the countdown\'s and the volume, playing them, and greys them out with the sound off', async () => {
+    const { contexts } = fakeAudio()
+    const fake = fakeApi({
+      'GET /api/user': () => signedInAs(Object.assign({ ...testUser }, ...preferencesSent(fake))),
+      'GET /api/health': health,
+      'PATCH /api/user/preferences': { status: 204 },
+    })
+    renderRoutes(routes, '/profile')
+    const user = userEvent.setup()
+    const card = await screen.findByRole('tabpanel', { name: 'Workout' })
+
+    // Each chosen and heard at once, then again with ▶
+    await choose(user, within(card).getByRole('combobox', { name: 'End of rest' }), 'Tubular bell')
+    expect(contexts()).toBe(1)
+    await user.click(within(card).getByRole('button', { name: 'Play the sound' }))
+    expect(contexts()).toBe(2)
+    await choose(user, within(card).getByRole('combobox', { name: '3, 2, 1' }), 'Wood block')
+    expect(contexts()).toBe(3)
+    await user.click(within(card).getByRole('button', { name: 'Play 3, 2, 1' }))
+    expect(contexts()).toBe(4)
+
+    // The slider is saved once it rests, not at every step
+    const volume = within(card).getByRole('slider', { name: 'Volume' })
+    expect(volume).toHaveValue('50')
+    fireEvent.change(volume, { target: { value: '70' } })
+    fireEvent.change(volume, { target: { value: '80' } })
+    await waitFor(() => expect(preferencesSent(fake)).toEqual([{ timer_tone: 'tubular_bell' }, { timer_tick: 'wood' }, { timer_volume: 80 }]))
+    expect(volume).toHaveValue('80')
+
+    await user.click(within(card).getByRole('switch', { name: 'Sound' }))
+    await waitFor(() => expect(volume).toBeDisabled())
+    expect(within(card).getByRole('combobox', { name: 'End of rest' })).toBeDisabled()
+    expect(within(card).getByRole('button', { name: 'Play the sound' })).toBeDisabled()
+    expect(within(card).getByRole('combobox', { name: '3, 2, 1' })).toBeDisabled()
   })
 
   it('keeps a preference changed with no network, after a reload too, and sends it when the network returns', async () => {

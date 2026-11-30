@@ -8,6 +8,7 @@
  */
 import { useMutation, useQuery, useQueryClient, type QueryClient, type UseQueryResult } from '@tanstack/react-query'
 import type { Language } from '@/i18n/languages'
+import type { TimerTick, TimerTone } from '@/lib/alarm'
 import { ApiError, ensureCsrfCookie, request } from '@/lib/http'
 import { addPendingPreferences, loadPendingPreferences, sendPendingPreferences } from '@/lib/pending-preferences'
 import type { Theme } from '@/theme/theme'
@@ -37,6 +38,12 @@ export interface User {
   /** Exact decimal text, "2.50". */
   weight_step: string
   timer_sound: boolean
+  /** The end of a rest's sound. */
+  timer_tone: TimerTone
+  /** The countdown's "3, 2, 1" and start. */
+  timer_tick: TimerTick
+  /** 0 to 100, of the phone's own volume. */
+  timer_volume: number
   timer_vibration: boolean
   /** Seconds to get ready after ▶ on a timed set; 0 starts the stopwatch at once. */
   countdown_seconds: number
@@ -77,6 +84,10 @@ export interface PreferencesData {
   /** Two decimals as text: "1.25". */
   weight_step?: string
   timer_sound?: boolean
+  timer_tone?: TimerTone
+  timer_tick?: TimerTick
+  /** 0 to 100; 0 is silence. */
+  timer_volume?: number
   timer_vibration?: boolean
   /** 0 to 30; 0: no countdown. */
   countdown_seconds?: number
