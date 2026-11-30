@@ -6,7 +6,6 @@
  * workouts.
  */
 
-use App\Actions\Workouts\HomeSummary;
 use App\Models\LoggedSet;
 use App\Models\Plan;
 use App\Models\PlanDay;
@@ -53,7 +52,7 @@ it('gives the active plan\'s days with an estimate, and suggests the next one', 
         ])
         ->and($data['suggested_day_id'])->toBe($b->id)
         ->and($data['last_day']['name'])->toBe('Day A');
-    expect(HomeSummary::SET_SECONDS)->toBe(40);
+    expect(PlanDay::SET_SECONDS)->toBe(40);
 });
 
 it('offers the most recent workout left open', function () {

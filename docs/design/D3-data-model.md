@@ -448,6 +448,7 @@ The models are `app/Models/Plan*.php`. What is not obvious from the schema:
 - The way back up: `PlanDay::plan()`, `PlanItem::day()`, `PlanSet::item()`, `Plan::user()`; on `User`, `plans()` and `activePlan()`.
 - Casts: `set_type` to `SetType`, `target_weight_kg` and `target_rpe` to exact decimals (strings, [D3.11](#d311-traps-to-avoid)), `archived_at` to a date. `PlanSet` has `$timestamps = false`.
 - `isOwnedBy($user)`, `isArchived()`, `suggestedDay()` ([D3.6.4](#d364-how-the-screens-use-these-tables)), and the plan list's scopes `archived()` and `activeFirst()`.
+- `PlanDay::estimatedMinutes($defaultRest)`: how long a day takes, worked out from its sets and rests, never stored ([C2.5.7](../concepts/C2-backend.md#c257-the-workouts-endpoints)).
 
 A whole plan loads with `Plan::with('days.items.sets')`, one query per level.
 

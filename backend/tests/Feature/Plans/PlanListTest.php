@@ -130,6 +130,19 @@ it('shows a whole plan: days, exercises and sets in order', function () {
         ]);
 });
 
+it('gives each day the estimate Home gives, on the rest of the user asking', function () {
+    $user = User::factory()->create(['default_rest_seconds' => 60]);
+    $plan = Plan::factory()->for($user)->create();
+    [$a, $b] = PlanDay::factory()->for($plan)->count(2)->sequence(['position' => 0], ['position' => 1])->create();
+    // 2 sets with 120 s of rest, 3 with the user's 60 s: 2 × 160 + 3 × 100 = 620 s
+    PlanItem::factory()->for($a, 'day')->has(PlanSet::factory()->count(2), 'sets')->create(['rest_seconds' => 120]);
+    PlanItem::factory()->for($a, 'day')->has(PlanSet::factory()->count(3), 'sets')->create(['position' => 1, 'rest_seconds' => null]);
+
+    $days = $this->actingAs($user)->getJson("/api/plans/{$plan->id}")->assertOk()->json('data.days');
+
+    expect(array_column($days, 'estimated_minutes'))->toBe([10, 0]);
+});
+
 it('still shows an exercise deleted since it was put in the plan', function () {
     $user = User::factory()->create();
     $plan = Plan::factory()->for($user)->has(PlanDay::factory()->has(PlanItem::factory(), 'items'), 'days')->create();

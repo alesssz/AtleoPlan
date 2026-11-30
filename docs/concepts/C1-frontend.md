@@ -625,7 +625,8 @@ The plan list and a plan's page ([D1.4.6](../design/D1-ui.md#d146-plan-list), [D
 PlanDetailPage                 the card: title, badges, week, Set as active, Edit, ⋯ (PlanMenu), notes
 └── DayTabs                    the open day from ?day=: tabs filling the row up to Start Day A, or from seven days
                                (MANY_DAYS) a menu between ‹ and ›, going round
-    └── PlanDayView            "3 exercises · 7 sets", then the runs of groupSupersets()
+    └── PlanDayView            "3 exercises · 7 sets · about 25 min" (the server's estimated_minutes, left out
+                               when a plan kept on the phone lacks it), then the runs of groupSupersets()
         ├── PlanItemRow        a lone exercise
         └── <section>          a superset: lime bar, label, a PlanItemRow per exercise
 ```
@@ -1319,7 +1320,7 @@ HomePage                 route `/`, inside AppLayout
 
 **Two columns that end on one line,** once Home is 56rem wide (`@container/home`, `@4xl/home:`): a container query, not a breakpoint, since what counts is the room beside the sidebar, which a tablet held sideways lacks ([D1.5 "Breakpoints"](../design/D1-ui.md#d15-design-system)). The grid stretches the shorter column; on the left the plan's card takes the rest (`@4xl/home:flex-1`) and keeps Start at its bottom (`mt-auto`). For Start not to move when the calendar changes, the calendar keeps one height: its three views are mounted together (`forceMount`) in one grid cell, those not shown `invisible` and `inert`, so the card is as tall as the tallest; a month always takes six rows, each of the year's months six weeks, and the line under them is as tall as a line and the history link. In one column the views not shown are hidden, and each takes its own height: the calendar is under the plan's card, so nothing above it moves.
 
-**A long plan** (`DayWindow`, from `MANY_DAYS`, seven): a `NativeSelect` of every day, its text marking the suggested and the last one done, and three `DayTile`s, the chosen one `large` between the day before and the day after, taken around the cycle (`(index ± 1) mod length`). A neighbour's tap chooses it, like any tile, so the window moves with it. The card then has one height whatever the number of days.
+**A long plan** (`DayWindow`, from `MANY_DAYS`, seven): a `NativeSelect` of every day, its text marking the suggested and the last one done, and three `DayTile`s, the chosen one `large`, with its numbers, between the day before and the day after, taken around the cycle (`(index ± 1) mod length`); those two have `numbers={false}`, as their numbers would not fit beside it. Their height never changes: the mark's line is always kept, the chosen name is `truncate`, a neighbour's `line-clamp-2` in a box two lines tall (`h-[2lh]`), with `leading-snug`: clamped at `leading-tight`, the letters below the line were cut. A neighbour's tap chooses it, like any tile, so the window moves with it. The card then has one height whatever the number of days.
 
 **Invalidation.** `['home']` is marked stale after a workout is sent (`WorkoutScreen.finish()`, `usePendingSessions`) and after any plan change (`refreshPlans()` in `api/plans.ts`), since both change the card or the suggested day.
 

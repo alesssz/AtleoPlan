@@ -122,6 +122,9 @@ describe('HomePage', () => {
     expect(tiles.map(tile => tile.textContent?.match(/Day \d/)?.[0]).sort()).toEqual(['Day 4', 'Day 5', 'Day 6'])
     expect(within(card).getByRole('button', { pressed: true })).toHaveTextContent('Suggested')
     expect(within(card).getByRole('button', { name: /Day 4/ })).toHaveTextContent('Last time')
+    // The numbers only on the chosen day
+    expect(within(card).getByRole('button', { pressed: true })).toHaveTextContent('4 exercises · about 30 min')
+    expect(within(card).getByRole('button', { name: /Day 4/ })).not.toHaveTextContent('exercises')
 
     // A neighbour chooses itself, and the window moves
     await userEvent.click(within(card).getByRole('button', { name: /After.*Day 6/ }))

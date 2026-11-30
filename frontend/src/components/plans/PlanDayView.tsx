@@ -30,6 +30,7 @@ export function PlanDayView({ day, weightUnit, defaultRestSeconds }: PlanDayView
         {t('plans.detail.exercises', { count: day.items.length })}
         {' · '}
         {t('plans.detail.sets', { count: sets })}
+        {(day.estimated_minutes ?? 0) > 0 && ` · ${t('home.minutes', { count: day.estimated_minutes })}`}
       </p>
 
       {/* A superset is one <li> holding its exercises, with a lime bar */}
