@@ -156,7 +156,7 @@ make composer c="require --dev vendor/package"    # development and tests only
 
 | Tool | For |
 |---|---|
-| `backend/storage/logs/laravel.log`, `make logs` | A 500, anything written with `Log::` |
+| `backend/storage/logs/laravel.log` (`tail -f` on it) | A 500, anything written with `Log::`; `make logs` shows only the web server's lines |
 | `dump()`, `dd()`, `->dump()` on a test response | A value, an answer in a test; removed before committing |
 | `make tinker` | Trying a query or an action |
 | `make artisan c="route:list --path=api"` | A 404 that should not be one |
@@ -215,7 +215,7 @@ Database errors: [H1.9](H1-database.md#h19-when-something-goes-wrong). Setup pro
 | Test | `make artisan c="make:test XTest --pest"` |
 | Routes | `make routes`, `make artisan c="route:list --path=api"` |
 | Tests | `make test`, `make test f=Name`, `make artisan c="test tests/Feature/Plans"` |
-| Console, logs | `make tinker`, `make logs`, `make logs s=queue` |
+| Console, logs | `make tinker`, `tail -f backend/storage/logs/laravel.log`, `make logs s=queue` |
 | A setting, the caches | `make artisan c="config:show app.frontend_url"`, `make clear` |
 | Packages | `make composer c="require x/y"`, `make composer c=install`, `make audit` |
 | Format, then every check | `make fix`, `make check` |

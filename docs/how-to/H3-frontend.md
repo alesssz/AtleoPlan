@@ -127,7 +127,7 @@ When an advisory is in a transitive dependency whose parents do not accept the f
 
 - **Cookies:** `atleoplan-session` and `XSRF-TOKEN`. **Local storage:** the plan drafts and the workout in progress, under `atleoplan.*`.
 - **TanStack Query Devtools** (development builds only): every query's key, state and data.
-- **A 500** in the Network tab: the cause is in `backend/storage/logs/laravel.log` (`make logs`).
+- **A 500** in the Network tab: the cause is in `backend/storage/logs/laravel.log`.
 
 **Every screen,** before calling it done: in both themes, in at least two languages (Italian and German texts are longer), at the three widths.
 
