@@ -1,11 +1,12 @@
 /*
  * One past workout (`/progress/history/:id`), read from the server since it
  * may come from another phone; each exercise against the last time it was
- * done before this workout.
+ * done before this workout. Edit on the title's row, Delete behind ⋯ (D1.5).
  */
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { ArrowLeft, Ellipsis, Pencil, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useCurrentUser } from '@/api/auth'
 import { useDeleteSession, useSession, type SessionWithLastSets } from '@/api/sessions'
 import { FormBanner } from '@/components/FormBanner'
@@ -14,6 +15,7 @@ import { SessionExercises } from '@/components/history/SessionExercises'
 import { compareWorkout, countVerdicts } from '@/components/history/compare'
 import { ComparisonSummary } from '@/components/history/ComparisonSummary'
 import { sessionTotals } from '@/components/history/totals'
+import { withPending } from '@/components/history/workout-edit'
 import { WorkoutStats } from '@/components/history/WorkoutStats'
 import { PageHeader } from '@/components/PageHeader'
 import {
@@ -25,13 +27,14 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatWorkoutWhen } from '@/lib/format'
 import { ApiError } from '@/lib/http'
 import { shownData } from '@/lib/shown-data'
+import type { WorkoutEditedState } from '@/pages/HistoryEditPage'
 
 export function HistoryDetailPage() {
   const { t, i18n } = useTranslation()
@@ -75,8 +78,11 @@ function WorkoutDetail({ data }: WorkoutDetailProps) {
   const navigate = useNavigate()
   const { data: user } = useCurrentUser()
   const unit = user?.weight_unit ?? 'kg'
-  const { session, lastSets } = data
+  const { lastSets } = data
+  const session = withPending(data.session)
   const remove = useDeleteSession(session.id)
+  const [deleting, setDeleting] = useState(false)
+  const edited = (useLocation().state as Partial<WorkoutEditedState> | null)?.edited
   const totals = sessionTotals(session)
   const comparisons = compareWorkout(session.exercises, lastSets)
   const started = new Date(session.started_at)
@@ -89,9 +95,40 @@ function WorkoutDetail({ data }: WorkoutDetailProps) {
         {t('history.back')}
       </Link>
       {/* The date and the times: what the title, the day's name, does not say */}
-      <PageHeader eyebrow={when} title={session.day_name ?? t('workout.free')} description={session.plan_name ?? undefined} />
+      <PageHeader
+        eyebrow={when}
+        title={session.day_name ?? t('workout.free')}
+        description={session.plan_name ?? undefined}
+        actions={(
+          <>
+            <Button asChild variant="outline" size="xl">
+              <Link to={`/progress/history/${session.id}/edit`}>
+                <Pencil aria-hidden="true" />
+                {t('history.edit.button')}
+              </Link>
+            </Button>
+            {/* Not modal: the dialog it opens is */}
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon-xl" aria-label={t('plans.detail.more')}>
+                  <Ellipsis aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem destructive onSelect={() => setDeleting(true)}>
+                  <Trash2 aria-hidden="true" />
+                  {t('summary.delete')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        )}
+      />
 
       <div className="flex flex-col gap-8">
+        {edited === 'saved' && <FormBanner variant="success">{t('history.edited.saved')}</FormBanner>}
+        {edited === 'queued' && <FormBanner variant="success">{t('history.edited.queued')}</FormBanner>}
+        {edited === 'refused' && <FormBanner variant="error">{t('history.edited.refused')}</FormBanner>}
         {/* How it went: the page's one glowing card, as in the summary */}
         <section aria-labelledby="workout-numbers" className="border-glow flex flex-col gap-4 rounded-3xl p-4 sm:p-6">
           <h2 id="workout-numbers" className="sr-only">{t('summary.numbersTitle')}</h2>
@@ -114,13 +151,7 @@ function WorkoutDetail({ data }: WorkoutDetailProps) {
           <SessionExercises exercises={session.exercises} comparisons={comparisons} unit={unit} />
         </section>
 
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="outline" size="xl" className="self-start text-destructive">
-              <Trash2 aria-hidden="true" />
-              {t('summary.delete')}
-            </Button>
-          </AlertDialogTrigger>
+        <AlertDialog open={deleting} onOpenChange={setDeleting}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>{t('summary.deleteTitle')}</AlertDialogTitle>

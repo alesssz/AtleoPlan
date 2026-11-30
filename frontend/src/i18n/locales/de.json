@@ -834,6 +834,17 @@
       "clear": "Daten zurücksetzen",
       "results_one": "{{count}} Training an diesen Tagen",
       "results_other": "{{count}} Trainings an diesen Tagen"
+    },
+    "edit": {
+      "button": "Bearbeiten",
+      "title": "Training bearbeiten",
+      "cancel": "Abbrechen",
+      "removeSet": "{{name}} entfernen"
+    },
+    "edited": {
+      "saved": "Training aktualisiert.",
+      "queued": "Änderungen auf diesem Handy gespeichert: Sie werden gesendet, sobald die Verbindung zurück ist.",
+      "refused": "Der Server hat die Änderungen nicht angenommen. Prüfe die Werte und versuche es erneut."
     }
   },
   "compare": {

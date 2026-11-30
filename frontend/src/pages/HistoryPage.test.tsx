@@ -118,7 +118,9 @@ describe('HistoryDetailPage', () => {
     })
     const { router } = renderRoutes(routes, '/progress/history/session-1')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete workout' }))
+    // Behind ⋯, as a rare action
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete workout' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete workout' }))
 
     expect(await screen.findByRole('heading', { name: 'No workouts yet' })).toBeInTheDocument()

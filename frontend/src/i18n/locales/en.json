@@ -834,6 +834,17 @@
       "clear": "Clear the dates",
       "results_one": "{{count}} workout in these days",
       "results_other": "{{count}} workouts in these days"
+    },
+    "edit": {
+      "button": "Edit",
+      "title": "Edit workout",
+      "cancel": "Cancel",
+      "removeSet": "Remove {{name}}"
+    },
+    "edited": {
+      "saved": "Workout updated.",
+      "queued": "Changes kept on this phone: they will be sent when the connection is back.",
+      "refused": "The server did not accept the changes. Check the values and try again."
     }
   },
   "compare": {
