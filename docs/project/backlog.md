@@ -17,6 +17,7 @@ This page is not a numbered section of the docs: it changes all the time, and it
 - [UI](#ui)
   - [UI-2 Plan editor on a wide screen: the library beside the plan](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan)
   - [UI-11 The sidebar with labels leaves a tablet in landscape too little room](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room)
+  - [UI-12 Two kinds of select, one of them the browser's](#ui-12-two-kinds-of-select-one-of-them-the-browsers)
 - [FEAT](#feat)
   - [FEAT-3 Workout mode and Home](#feat-3-workout-mode-and-home)
   - [FEAT-5 New records during a workout](#feat-5-new-records-during-a-workout)
@@ -65,7 +66,7 @@ This page is not a numbered section of the docs: it changes all the time, and it
 
 Phase 1 ([D1.8](../design/D1-ui.md#d18-release-phases-and-open-questions)) is built: the exercise library, sign-in (Google included), the admin panel, the plans, workout mode, Home, the summary and history, and offline the app, its screens already seen, the workouts and the preferences; the tables are in [D3. Data model](../design/D3-data-model.md). What remains of working offline is postponed: [FEAT-3](#feat-3-workout-mode-and-home).
 
-Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan), [UI-11](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room), [FEAT-5](#feat-5-new-records-during-a-workout), [FEAT-6](#feat-6-edit-a-past-workout), [FEAT-7](#feat-7-an-exercises-own-history), [FEAT-10](#feat-10-google-on-profile). Workout mode from use in the gym: [FEAT-12](#feat-12-choose-the-sound-at-the-end-of-a-rest-or-a-timed-set), [FEAT-13](#feat-13-the-volume-of-the-sound). Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise), [FEAT-22](#feat-22-progress-by-day-of-the-plan), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
+Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan), [UI-11](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room), [UI-12](#ui-12-two-kinds-of-select-one-of-them-the-browsers), [FEAT-5](#feat-5-new-records-during-a-workout), [FEAT-6](#feat-6-edit-a-past-workout), [FEAT-7](#feat-7-an-exercises-own-history), [FEAT-10](#feat-10-google-on-profile). Workout mode from use in the gym: [FEAT-12](#feat-12-choose-the-sound-at-the-end-of-a-rest-or-a-timed-set), [FEAT-13](#feat-13-the-volume-of-the-sound). Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise), [FEAT-22](#feat-22-progress-by-day-of-the-plan), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
@@ -151,6 +152,21 @@ Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-
 - B) Keep 1024 px, and let each page in columns go by its own width with a container query, as Home does.
 
 **Recommended.** Decide with UI-2, which is the next page in two columns: A if tablets sideways should get the columns, B otherwise.
+
+### UI-12 Two kinds of select, one of them the browser's
+
+**Priority:** low · **Kind:** visual consistency · **Found:** 2026-11-30
+
+**What is missing.** The app's menus come in two kinds. Language, theme, the workout preferences and a set's type use Radix's `Select`: a button and a list drawn in the app's style, as the ⋯ menu is. The rest use `NativeSelect`, the browser's own `<select>` with a border: the menu of days (Home's card, a plan's page, the editor), the number of days and "Move to day" in the editor, the library's filters, an exercise's logging type and equipment. Closed they almost match; open they are the system's list, grey and square on desktop, unlike anything else in the app.
+
+**Where.** `components/ui/native-select.tsx` and its uses: `ActivePlanCard.tsx`, `DayTabs.tsx`, `EditorOverview.tsx`, `EditorItem.tsx`, `ExerciseFilters.tsx`, `ExerciseForm.tsx`; `components/ui/select.tsx` for the other kind.
+
+**Options.**
+- A) One component, `AppSelect`: Radix's `Select` where there is a mouse, the native one on a touch screen (`pointer: coarse`), where the phone's own picker is the better list and works with `register()` as now.
+- B) Radix's `Select` everywhere, phones included: one look, but long lists (17 muscles, 14 days) scroll in a small popover instead of the system's picker.
+- C) Keep the native select and restyle only what CSS reaches, the closed field: the open list stays the system's.
+
+**Recommended.** A: the app's look on desktop, where the native list jars, and on phones the picker the filters were designed around ([D1.4.3](../design/D1-ui.md#d143-exercise-library)). Done when no screen opens the browser's list on desktop, and a phone still opens its own picker; the closed field looks the same in both kinds.
 
 ## FEAT
 
