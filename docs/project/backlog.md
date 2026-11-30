@@ -16,6 +16,7 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [OPS-8 Vite's proxy hides the browser's host from Laravel](#ops-8-vites-proxy-hides-the-browsers-host-from-laravel)
 - [UI](#ui)
   - [UI-2 Plan editor on a wide screen: the library beside the plan](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan)
+  - [UI-11 The sidebar with labels leaves a tablet in landscape too little room](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room)
 - [FEAT](#feat)
   - [FEAT-3 Workout mode and Home](#feat-3-workout-mode-and-home)
   - [FEAT-5 New records during a workout](#feat-5-new-records-during-a-workout)
@@ -26,6 +27,8 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
   - [FEAT-12 Choose the sound at the end of a rest or a timed set](#feat-12-choose-the-sound-at-the-end-of-a-rest-or-a-timed-set)
   - [FEAT-13 The volume of the sound](#feat-13-the-volume-of-the-sound)
+  - [FEAT-21 A day's estimated time on the plan's page](#feat-21-a-days-estimated-time-on-the-plans-page)
+  - [FEAT-22 Progress by day of the plan](#feat-22-progress-by-day-of-the-plan)
 - [BE](#be)
   - [BE-7 Sign-up says that an address is taken](#be-7-sign-up-says-that-an-address-is-taken)
 - [DATA](#data)
@@ -63,7 +66,7 @@ This page is not a numbered section of the docs: it changes all the time, and it
 
 Phase 1 ([D1.8](../design/D1-ui.md#d18-release-phases-and-open-questions)) is built: the exercise library, sign-in (Google included), the admin panel, the plans, workout mode, Home, the summary and history, and offline the app, its screens already seen, the workouts and the preferences; the tables are in [D3. Data model](../design/D3-data-model.md). What remains of working offline is postponed: [FEAT-3](#feat-3-workout-mode-and-home).
 
-Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan), [FEAT-5](#feat-5-new-records-during-a-workout), [FEAT-6](#feat-6-edit-a-past-workout), [FEAT-7](#feat-7-an-exercises-own-history), [FEAT-10](#feat-10-google-on-profile). Workout mode from use in the gym: [FEAT-12](#feat-12-choose-the-sound-at-the-end-of-a-rest-or-a-timed-set), [FEAT-13](#feat-13-the-volume-of-the-sound). Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
+Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan), [UI-11](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room), [FEAT-21](#feat-21-a-days-estimated-time-on-the-plans-page), [FEAT-5](#feat-5-new-records-during-a-workout), [FEAT-6](#feat-6-edit-a-past-workout), [FEAT-7](#feat-7-an-exercises-own-history), [FEAT-10](#feat-10-google-on-profile). Workout mode from use in the gym: [FEAT-12](#feat-12-choose-the-sound-at-the-end-of-a-rest-or-a-timed-set), [FEAT-13](#feat-13-the-volume-of-the-sound). Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise), [FEAT-22](#feat-22-progress-by-day-of-the-plan), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
@@ -137,6 +140,18 @@ Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-
 - B) The same two columns, adding with a "+" on each library row, without dragging across.
 
 **Recommended.** B first: it gives the layout for a fraction of the work, reusing `ExercisePicker`'s list; dragging across can follow if it is missed.
+
+### UI-11 The sidebar with labels leaves a tablet in landscape too little room
+
+**Priority:** low · **Kind:** tablets · **Found:** 2026-11-30
+
+**What is missing.** The sidebar gets its labels, and grows from 72 to 240 px, at 1024 px ([D1.5 "Breakpoints"](../design/D1-ui.md#d15-design-system)). Between 1024 and 1280 px are mostly tablets held sideways (an iPad about 1080, an iPad Air 1180) and narrow windows: they count as desktops and lose 240 px to labels, so a page in two columns does not fit. Home already goes by its own width and stays in one column there ([C1.18.1](../concepts/C1-frontend.md#c1181-the-pieces)); the plan editor's two columns ([UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan)) and Progress's grid would meet the same limit.
+
+**Options.**
+- A) Labels from 1280 px: icons from 640 to 1280, so a tablet sideways keeps about 930 px and two columns fit. Every page changes in that band, and the breakpoints' table with it.
+- B) Keep 1024 px, and let each page in columns go by its own width with a container query, as Home does.
+
+**Recommended.** Decide with UI-2, which is the next page in two columns: A if tablets sideways should get the columns, B otherwise.
 
 ## FEAT
 
@@ -260,6 +275,32 @@ Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-
 - B) The volume kept in `localStorage`, per phone: right if the same account trains with a phone and a tablet, but the only preference that would not follow the account.
 
 **Recommended.** A, with FEAT-12. The gain is relative to the system volume: the slider can make the beep quieter or louder than today, never louder than the phone allows, and an iPhone in silent mode may mute it; the preference's hint says so.
+
+### FEAT-21 A day's estimated time on the plan's page
+
+**Priority:** low · **Kind:** missing feature · **Found:** 2026-11-30
+
+**What is missing.** From seven days, Home shows only the chosen day and its neighbours ([D1.4.2](../design/D1-ui.md#d142-home)), so the number of exercises and the estimated minutes of every day are no longer seen together there. A plan's page, where its days are, counts the open day's exercises and sets ("7 exercises · 23 sets", [D1.4.7](../design/D1-ui.md#d147-plan-details)) but not how long it takes.
+
+**Where.** `PlanDetailPage.tsx`, the open day's panel; the estimate is the backend's (`HomeSummary`'s `estimated_minutes`, [C2.5.7](../concepts/C2-backend.md#c257-the-workouts-endpoints)).
+
+**Options.**
+- A) The estimate added to that line: "7 exercises · 23 sets · about 67 min", sent with the plan by the API.
+- B) The same, worked out in the browser from the plan's sets and rests, as the server does.
+
+**Recommended.** A: one formula, on the server, for Home and the plan's page alike.
+
+### FEAT-22 Progress by day of the plan
+
+**Priority:** low · **Kind:** phase 2 · **Found:** 2026-11-30
+
+**What is missing.** Comparing a plan's days is a matter of progress: how often each was done, how long it really takes against its estimate, when it was last done, and its volume over time. [D1.4.12](../design/D1-ui.md#d1412-progress) lists it among phase 2's sections of Progress, with no design yet.
+
+**Options.**
+- A) A section of Progress, "By day of the plan", for the active plan: a row per day with those numbers, and a chart of one day's volume.
+- B) The same numbers on a plan's page, beside each day.
+
+**Recommended.** A, with Progress's charts in phase 2: it needs the same history and charts, and a plan's page stays about the plan.
 
 ## BE
 

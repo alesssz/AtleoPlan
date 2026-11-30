@@ -1,15 +1,18 @@
 /*
- * The plan editor's second step: the days as tabs, with their exercises. The
- * open tab lives in the address (`?day=2`, as on the plan's page), owned by
- * PlanEditor.
+ * The plan editor's second step: the days (DayTabs: tabs, or a menu for a
+ * long plan) with their exercises, and Add on the days' row, for the open
+ * day (D1.5: the tabs fill the row up to their actions). The open day lives
+ * in the address (`?day=2`, as on the plan's page), owned by PlanEditor.
  */
-import { ArrowLeft } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import type { Dispatch } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { DayTabs } from '@/components/plans/DayTabs'
+import { Button } from '@/components/ui/button'
 import type { WeightUnit } from '@/lib/format'
-import { dayLetter, type DraftAction, type PlanDraft } from '../plan-draft'
+import { dayLetter, LIMITS, type DraftAction, type PlanDraft } from '../plan-draft'
 import { EditorDay } from './EditorDay'
+import { ExercisePicker } from './ExercisePicker'
 
 interface EditorDaysProps {
   /** The whole draft: its days are the tabs. */
@@ -32,62 +35,59 @@ interface EditorDaysProps {
   language: string
   /** Opens another day's tab, by the day's index. */
   onOpenDay: (index: number) => void
-  /** Goes back to the first step. */
-  onBack: () => void
 }
 
 export function EditorDays(props: EditorDaysProps) {
-  const { draft, openDay, dispatch, errorOf, hasErrors, unit, showRpe, defaultRestSeconds, language, onOpenDay, onBack } = props
+  const { draft, openDay, dispatch, errorOf, hasErrors, unit, showRpe, defaultRestSeconds, language, onOpenDay } = props
   const { t } = useTranslation()
+  const full = (draft.days[openDay]?.items.length ?? 0) >= LIMITS.items
+
+  // Only the exercises' errors: one in the day's name shows in the first step
+  const days = draft.days.map((day, index) => ({
+    id: day.id,
+    name: day.name.trim() || t('plans.editor.defaultDayName', { letter: dayLetter(index) }),
+    invalid: hasErrors(`days.${index}.items.`),
+  }))
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* A button: where it goes depends on how this step was opened
-          (PlanEditor's backToPlan) */}
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex min-h-12 items-center gap-2 self-start text-sm font-semibold text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {t('plans.editor.backToPlan')}
-      </button>
-
-      <Tabs value={String(openDay)} onValueChange={value => onOpenDay(Number(value))}>
-        {/* Six tabs do not fit a phone: the row scrolls sideways */}
-        <div className="-mx-1 max-w-full overflow-x-auto px-1 pb-1">
-          <TabsList aria-label={t('plans.editor.daysLabel')} className="h-auto! rounded-xl p-1">
-            {draft.days.map((day, index) => (
-              <TabsTrigger key={day.id} value={String(index)} className="min-h-12 flex-none rounded-lg px-4 text-sm">
-                {day.name.trim() || t('plans.editor.defaultDayName', { letter: dayLetter(index) })}
-                {/* Only the exercises' errors: one in the day's name shows
-                    in the first step */}
-                {hasErrors(`days.${index}.items.`) && (
-                  <span className="size-2 rounded-full bg-destructive">
-                    <span className="sr-only">{t('plans.editor.invalid')}</span>
-                  </span>
-                )}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
-
-        {draft.days.map((day, index) => (
-          <TabsContent key={day.id} value={String(index)} className="pt-4 text-base">
-            <EditorDay
-              day={day}
-              dayIndex={index}
-              days={draft.days}
-              dispatch={dispatch}
-              errorOf={errorOf}
-              unit={unit}
-              showRpe={showRpe}
-              defaultRestSeconds={defaultRestSeconds}
-              language={language}
-            />
-          </TabsContent>
-        ))}
-      </Tabs>
-    </div>
+    <DayTabs
+      days={days}
+      open={openDay}
+      onOpen={onOpenDay}
+      label={t('plans.editor.daysLabel')}
+      rowClassName="flex items-center gap-3"
+      pickerClassName="flex-1"
+      // Its name beside the icon from 640 px; on a phone the icon, named for
+      // screen readers
+      actions={(
+        <ExercisePicker
+          disabled={full}
+          onAdd={exercises => dispatch({ type: 'addExercises', day: openDay, exercises })}
+          trigger={(
+            <Button size="xl" variant="outline" disabled={full} aria-label={t('plans.editor.addExercises')} className="shrink-0 max-sm:w-12 max-sm:px-0">
+              <Plus aria-hidden="true" />
+              <span className="max-sm:sr-only">{t('plans.editor.add')}</span>
+            </Button>
+          )}
+        />
+      )}
+      panelClassName="pt-4 text-base"
+      renderDay={(_, index) => {
+        const day = draft.days[index]
+        return day && (
+          <EditorDay
+            day={day}
+            dayIndex={index}
+            days={draft.days}
+            dispatch={dispatch}
+            errorOf={errorOf}
+            unit={unit}
+            showRpe={showRpe}
+            defaultRestSeconds={defaultRestSeconds}
+            language={language}
+          />
+        )
+      }}
+    />
   )
 }

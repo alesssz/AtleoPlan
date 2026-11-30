@@ -1,22 +1,26 @@
 /*
  * The plan editor, in two steps on one draft: the plan's details and days,
- * then the days' exercises. The step is in the address (`?day=2`), so the
- * phone's Back goes from the exercises to the details and a reload stays put.
- * The draft is stored locally at every change and saved as a whole plan.
+ * then the days' exercises, as two tabs to move between freely. The step is
+ * in the address (`?day=2`), so the phone's Back goes from the exercises to
+ * the details and a reload stays put. Save and Cancel are one bar at the
+ * bottom, the same in both (D1.5). The draft is stored locally at every
+ * change and saved as a whole plan.
  *
  * `?add=` (from an exercise's page) adds its exercise once, when the editor
  * opens, to the day of `?day=`, and leaves the address, so a reload does not
  * add it twice: the kept draft already has it.
  */
 import { Save, Undo2 } from 'lucide-react'
-import { useEffect, useReducer, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useCurrentUser } from '@/api/auth'
 import type { Exercise } from '@/api/exercises'
 import type { PlanInput, PlanSaved } from '@/api/plans'
+import { FormActions } from '@/components/FormActions'
 import { FormBanner } from '@/components/FormBanner'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ApiError, TOO_MANY_REQUESTS } from '@/lib/http'
 import { clearDraft, loadDraft, storeDraft } from '../draft-storage'
 import { dayLetter, draftField, draftReducer, toPlanInput, validateDraft, type DraftErrors, type PlanDraft } from '../plan-draft'
@@ -171,6 +175,12 @@ export function PlanEditor({ initial, storageKey, adding, save, onSaved, submitL
     else setSearchParams({ day: String(index + 1) }, { replace: true, state: location.state as EditorHistoryState | null })
   }
 
+  // The day the exercises' tab opens on: the last one seen
+  const lastDay = useRef(0)
+  useEffect(() => {
+    if (openDay !== null) lastDay.current = openDay
+  }, [openDay])
+
   /**
    * Back to the first step. When the second was opened from it, this is the
    * history's Back, so the browser's own Back button does not then return to
@@ -249,28 +259,6 @@ export function PlanEditor({ initial, storageKey, adding, save, onSaved, submitL
     clearDraft(storageKey)
   }
 
-  // A sticky bar, so Save stays in reach and is never doubled. One lime button
-  // at a time: in the first step it is EditorOverview's "Next", so Save is
-  // outlined there
-  const saveVariant = openDay === null ? 'outline' : 'default'
-  const actions = (
-    <div className="sticky top-0 z-20 -my-2 flex flex-wrap items-center gap-3 bg-background/85 py-2 backdrop-blur">
-      <Button size="xl" variant={saveVariant} pending={saving} onClick={() => void submit()}>
-        <Save aria-hidden="true" />
-        {submitLabel}
-      </Button>
-      {dirty && (
-        <Button size="xl" variant="outline" disabled={saving} onClick={discard}>
-          <Undo2 aria-hidden="true" />
-          {t('plans.editor.discard')}
-        </Button>
-      )}
-      <Button asChild size="xl" variant="ghost">
-        <Link to={cancelTo}>{t('plans.editor.cancel')}</Link>
-      </Button>
-    </div>
-  )
-
   return (
     <div className="flex flex-col gap-6">
       {/* A draft from an earlier visit was brought back */}
@@ -280,13 +268,22 @@ export function PlanEditor({ initial, storageKey, adding, save, onSaved, submitL
           {notice.kind === 'failed' ? t('plans.editor.adding.failed') : t(`plans.editor.adding.${notice.kind}`, { exercise: notice.exercise, day: notice.day })}
         </FormBanner>
       )}
-
-      {actions}
       {failure && <FormBanner variant="error">{failure}</FormBanner>}
 
-      {openDay === null
-        ? <EditorOverview draft={draft} dispatch={dispatch} errorOf={errorOf} onNext={() => goToDay(0)} />
-        : (
+      {/* The two steps, in any order. A numbered line, not pills, so they are
+          not mistaken for the days' tabs under them. Manual activation: a
+          step changes the history, and a tab that also opened on focus would
+          add two entries for one tap */}
+      <Tabs activationMode="manual" value={openDay === null ? 'plan' : 'days'} onValueChange={value => (value === 'days' ? goToDay(lastDay.current) : backToPlan())}>
+        <TabsList variant="line" aria-label={t('plans.editor.steps')} className="h-auto! w-full gap-0 border-b p-0">
+          <StepTab value="plan" number={1} label={t('plans.editor.stepPlan')} invalid={Object.keys(errors).some(path => !ITEM_ERROR.test(path))} />
+          <StepTab value="days" number={2} label={t('plans.editor.stepExercises')} invalid={Object.keys(errors).some(path => ITEM_ERROR.test(path))} />
+        </TabsList>
+        <TabsContent value="plan" className="pt-6">
+          <EditorOverview draft={draft} dispatch={dispatch} errorOf={errorOf} />
+        </TabsContent>
+        <TabsContent value="days" className="pt-6">
+          {openDay !== null && (
             <EditorDays
               draft={draft}
               openDay={openDay}
@@ -298,9 +295,55 @@ export function PlanEditor({ initial, storageKey, adding, save, onSaved, submitL
               defaultRestSeconds={defaultRestSeconds}
               language={i18n.language}
               onOpenDay={goToDay}
-              onBack={backToPlan}
             />
           )}
+        </TabsContent>
+      </Tabs>
+
+      <FormActions>
+        {dirty && (
+          <Button size="xl" variant="outline" disabled={saving} onClick={discard}>
+            <Undo2 aria-hidden="true" />
+            {t('plans.editor.discard')}
+          </Button>
+        )}
+        <Button asChild size="xl" variant="outline">
+          <Link to={cancelTo}>{t('plans.editor.cancel')}</Link>
+        </Button>
+        <Button size="xl" pending={saving} onClick={() => void submit()}>
+          <Save aria-hidden="true" />
+          {submitLabel}
+        </Button>
+      </FormActions>
     </div>
+  )
+}
+
+interface StepTabProps {
+  value: string
+  number: number
+  label: string
+  /** A red dot: an error waits in this step. */
+  invalid?: boolean
+}
+
+/** A step of the editor: its number in a circle, lime when open, and its name. */
+function StepTab({ value, number, label, invalid = false }: StepTabProps) {
+  const { t } = useTranslation()
+  return (
+    <TabsTrigger
+      value={value}
+      className="group/step min-h-12 flex-1 basis-0 gap-2 rounded-none text-base after:bg-primary! data-[state=active]:after:opacity-100"
+    >
+      <span aria-hidden="true" className="grid size-6 place-items-center rounded-full border text-xs group-data-[state=active]/step:border-primary group-data-[state=active]/step:bg-primary group-data-[state=active]/step:text-primary-foreground">
+        {number}
+      </span>
+      {label}
+      {invalid && (
+        <span className="size-2 rounded-full bg-destructive">
+          <span className="sr-only">{t('plans.editor.invalid')}</span>
+        </span>
+      )}
+    </TabsTrigger>
   )
 }

@@ -22,7 +22,7 @@ export function PlanCard({ plan }: PlanCardProps) {
     <Link
       to={`/plans/${plan.id}`}
       className={cn(
-        'flex items-center gap-4 rounded-3xl p-5 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+        'flex h-full items-center gap-4 rounded-3xl p-5 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
         plan.is_active ? 'border-glow hover:[--card:var(--muted)]' : 'border bg-card/60 hover:bg-muted',
       )}
     >
@@ -31,7 +31,8 @@ export function PlanCard({ plan }: PlanCardProps) {
           <h2 className="truncate font-heading text-lg font-extrabold tracking-tight">{plan.name}</h2>
           {plan.is_active && <Badge>{t('plans.active')}</Badge>}
         </div>
-        {plan.goal && <p className="truncate text-sm text-muted-foreground">{plan.goal}</p>}
+        {/* Kept when empty, so a plan with no goal is as tall as the others */}
+        <p className="min-h-5 truncate text-sm text-muted-foreground">{plan.goal}</p>
         <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
             <CalendarDays aria-hidden="true" className="size-4" />

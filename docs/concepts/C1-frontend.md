@@ -146,7 +146,8 @@ frontend/
     │   │   └── editor/         the plan editor (C1.16)
     │   ├── workout/          workout mode: workout-session.ts, session-storage.ts, the screen's pieces (C1.17);
     │   │                     useStartWorkout.ts, usePrepareWorkouts.ts and ResumeBanner, shared with Home (C1.18)
-    │   └── *.tsx             shared across pages: PageHeader, EmptyState, ComingSoon, SettingRow, FormField, FormSection, FormBanner…
+    │   └── *.tsx             shared across pages: PageHeader, EmptyState, ComingSoon, SettingRow, FormField, FormSection,
+    │                         FormActions, FillTabs, FormBanner…
     ├── pages/              one component per route; auth-schemas.ts
     ├── routes/             RequireAuth, RequireGuest, useAccountPreferences, useDeviceOwner (C1.13)
     ├── i18n/               setup, languages.ts, i18next.d.ts (typed keys), locales/{it,en,es,de}.json
@@ -568,7 +569,7 @@ Form values are shaped for the screen, not for the API:
 
 `toExerciseInput()` and `formValuesFrom()` (`exercise-form.ts`) convert both ways, tested without React.
 
-**Laid out in sections** (`FormSection`, [D1.5](../design/D1-ui.md#d15-design-system)): the exercise, how it is logged, muscles and equipment, video. The form is the `@container`, so in the plan editor's picker, a narrow window, it falls to one column by itself.
+**Laid out in sections** (`FormSection`, [D1.5](../design/D1-ui.md#d15-design-system)): the exercise, how it is logged, muscles and equipment, video. The form is the `@container`, so in the plan editor's picker, a narrow window, it falls to one column by itself. Its Cancel and Save are `FormActions`, with `inDialog` in the picker's window, where no tab bar is under it.
 
 - **Native selects** (`components/ui/native-select.tsx`): on a phone they open the system picker, and they work with `register()` like an input.
 - **The form awaits `mutateAsync`,** so `isSubmitting` covers the request and a 422 reaches `showRequestError`. Field names are the backend's (`equipment_id`, `youtube_url`), so each message lands under its field.
@@ -618,17 +619,18 @@ The plan list and a plan's page ([D1.4.6](../design/D1-ui.md#d146-plan-list), [D
 | Route | Page | Made of |
 |---|---|---|
 | `/plans`, `/plans?archived=1` | `PlansPage` | `PlanCard`, `EmptyState`, `ComingSoon`, `ImportPlanButton`; `usePlans()`, `useImportPlan()` |
-| `/plans/:id`, `/plans/:id?day=2` | `PlanDetailPage` | `Tabs` (one per day), `PlanDayView` → `PlanItemRow`, delete `AlertDialog`, `ExportPlanButton`; `usePlan()`, `usePlanAction()`, `useDeletePlan()`, `useCurrentUser()` |
+| `/plans/:id`, `/plans/:id?day=2` | `PlanDetailPage` | `DayTabs` (a tab per day, or from seven days a menu between ‹ and ›) and Start on one row, `PlanDayView` → `PlanItemRow`, `PlanMenu` (⋯: archive, export, delete with its `AlertDialog`); `usePlan()`, `usePlanAction()`, `useExportPlan()`, `useDeletePlan()`, `useCurrentUser()` |
 
 ```
-PlanDetailPage                 header, badges, actions, notes
-└── Tabs                       one per day, the open one from ?day=
+PlanDetailPage                 the card: title, badges, week, Set as active, Edit, ⋯ (PlanMenu), notes
+└── DayTabs                    the open day from ?day=: tabs filling the row up to Start Day A, or from seven days
+                               (MANY_DAYS) a menu between ‹ and ›, going round
     └── PlanDayView            "3 exercises · 7 sets", then the runs of groupSupersets()
         ├── PlanItemRow        a lone exercise
         └── <section>          a superset: lime bar, label, a PlanItemRow per exercise
 ```
 
-Each day has **Start this day** ([C1.17](#c117-workout-mode)). Each card shows "Used 3 days ago" from `last_used_at`: `formatDaysAgo()` counts calendar days in the device's time zone and lets `Intl.RelativeTimeFormat` phrase them ("ieri", "vor 3 Tagen").
+The open day has **Start Day A – Push**, beside the tabs ([C1.17](#c117-workout-mode)). Each card shows "Used 3 days ago" from `last_used_at`: `formatDaysAgo()` counts calendar days in the device's time zone and lets `Intl.RelativeTimeFormat` phrase them ("ieri", "vor 3 Tagen").
 
 **Not built yet:** templates, sharing, duplicating (phase 2).
 
@@ -681,7 +683,7 @@ Activate, Archive and Restore are each a `POST` to the plan's address plus a ver
 
 ### C1.15.6 A plan as a file: export and import
 
-**Export** (`ExportPlanButton`, on a plan's page) and **Import plan** (`ImportPlanButton`, on the list), in `components/plans/`; the file's shape is [D3.5.8](../design/D3-data-model.md#d358-the-plan-file), the endpoints [C2.5.8](C2-backend.md#c258-a-plan-as-a-file).
+**Export** (`useExportPlan()`, from the ⋯ menu of a plan's page) and **Import plan** (`ImportPlanButton`, on the list), in `components/plans/`; the file's shape is [D3.5.8](../design/D3-data-model.md#d358-the-plan-file), the endpoints [C2.5.8](C2-backend.md#c258-a-plan-as-a-file).
 
 **Export:** `fetchPlanFile(id)` on tap, no query cache; `downloadJson()` (`lib/download.ts`) saves it through a Blob, an object URL and a generated `<a download="push-pull-legs.atleoplan.json">`; `fileNameOf()` makes the plan's name file-safe.
 
@@ -713,11 +715,12 @@ Activate, Archive and Restore are each a `POST` to the plan's address plus a ver
 
 ```
 PlanEditorPage            /plans/new: an empty draft; /plans/:id/edit: loads the plan, drafts it
-└── PlanEditor            the draft (useReducer), persisted; the sticky Save / Discard bar; the step from ?day= (C1.16.7)
-    ├── EditorOverview    step 1: name, goal, notes; number of days and their names; confirm before removing
-    │                     days with exercises; "Next: the exercises"
-    └── EditorDays        step 2: "Back to the plan's details"; the days as tabs
-        └── EditorDay     the open tab: drag and drop; "Add exercises" (ExercisePicker); "Make a superset"
+└── PlanEditor            the draft (useReducer), persisted; the steps as tabs, from ?day= (C1.16.7); the bar at the
+    │                     bottom (FormActions): Discard, Cancel, Save
+    ├── EditorOverview    step 1: name, goal, notes; duration; number of days and their names; confirm before removing
+    │                     days with exercises
+    └── EditorDays        step 2: the days (DayTabs) up to Add (ExercisePicker, for the open day)
+        └── EditorDay     the open tab: drag and drop; a tick per row, and the selection's bar to join a superset
             ├── EditorItem    an exercise: drag handle, summary; expanded: "As fast as possible" (C1.17.9), sets, rest,
             │   │             notes, move to another day, leave the superset, remove
             │   └── EditorSet a set: number and type (SetTypeSelect, C1.16.9); targets; RPE when wanted; remove
@@ -779,7 +782,7 @@ D1.4.8 asks for auto-saved drafts. After every change an effect writes the draft
 3. **A 422** carries Laravel's field names: `draftField()` maps `days.0.items.1.sets.2.target_reps_max` to `days.0.items.1.sets.2.reps` (same indexes, since order is position), and the message lands under that field. **A 429**, past the server's 10 saves a minute ([C2.5.10](C2-backend.md#c2510-rate-limits)), says to wait a minute; any other failure says to try again. Either way the draft stays.
 4. **Success** forgets the draft and opens the plan's page with `replace: true` (from the second step, after one step back first, C1.16.7). On a `PUT`, `meta.changed_elsewhere` travels in the navigation `state` (`{ changedElsewhere: true }`), and the plan's page shows "This plan was changed somewhere else in the meantime. Your version was saved over it." ([D3.5.7](../design/D3-data-model.md#d357-when-a-plan-is-changed-in-two-places)). The state belongs to that history entry, so a reload does not repeat the warning.
 
-**One Save button,** in a bar that sticks to the top (`sticky top-0`) while a long plan scrolls.
+**One Save button,** in the bar at the bottom (`FormActions`, D1.5 rule 6), lime in both steps, beside Cancel and, once something changed, Discard changes. It sticks while a long plan scrolls.
 
 ### C1.16.6 Testing it
 
@@ -791,7 +794,7 @@ D1.4.8 asks for auto-saved drafts. After every change an effect writes the draft
 
 ### C1.16.7 Two steps, one draft
 
-Two steps over the same draft ([D1.4.8](../design/D1-ui.md#d148-plan-editor)), so a phone shows one level at a time: details with the number and names of days (`EditorOverview`), then the days as tabs with their exercises (`EditorDays`).
+Two steps over the same draft ([D1.4.8](../design/D1-ui.md#d148-plan-editor)), so a phone shows one level at a time: details with the number and names of days (`EditorOverview`), then the days as tabs with their exercises (`EditorDays`). **The steps are tabs** (`StepTab`, Radix's `line` variant, lime underline and number), moved between in any order: **Exercises** opens the last day seen (`goToDay(lastDay.current)`), **Plan details** goes back (`backToPlan()`). Their `activationMode` is `manual`: Radix otherwise selects a tab on focus as well as on mousedown, and one tap would call `goToDay` twice, two history entries.
 
 **The step is in the address:** no `?day=` is step one, `?day=2` is step two on the second day's tab.
 
@@ -811,11 +814,11 @@ const openDay = searchParams.has('day') && Number.isInteger(requested) && reques
 | Action | History (newest last) | How |
 |---|---|---|
 | Open the editor | … · details | |
-| **Next: the exercises** | … · details · Day A | `setSearchParams({ day: '1' }, { state: { fromPlan: true } })`: a new entry |
+| Tab **Exercises** | … · details · Day A | `setSearchParams({ day: '1' }, { state: { fromPlan: true } })`: a new entry |
 | Tab Day B | … · details · Day B | same, with `replace: true` |
-| Back, or **Back to the plan's details** | … · details | `navigate(-1)`, since `state.fromPlan` says the entry before is the details |
+| Back, or tab **Plan details** | … · details | `navigate(-1)`, since `state.fromPlan` says the entry before is the details |
 
-Step two reached another way (reload, a link to `?day=2`) has no `state`; **Back to the plan's details** then replaces the entry (`setSearchParams({}, { replace: true })`) instead of leaving the editor.
+Step two reached another way (reload, a link to `?day=2`) has no `state`; the **Plan details** tab then replaces the entry (`setSearchParams({}, { replace: true })`) instead of leaving the editor.
 
 **Saving from step two.** The plan's page replaces the editor's entry so Back does not reopen the editor, but step two owns two entries. The editor first steps back, then replaces step one's entry:
 
@@ -826,9 +829,11 @@ onSaved(saved)   // navigate(`/plans/${id}`, { replace: true, … })
 
 `await` matters: with `createBrowserRouter`, `navigate(-1)` resolves once the browser has gone back. Without it the replace lands on step two's entry first, and the back then reopens the editor.
 
-**One lime button at a time** ([D1.5](../design/D1-ui.md#d15-design-system)): in step one the way on is **Next: the exercises**, so Save is outlined there and lime in step two.
+**One lime button** ([D1.5](../design/D1-ui.md#d15-design-system)): Save, in both steps; there is no "Next" any more to compete with it.
 
-**Errors go to their step** (`showErrors`): a path matching `/^days\.(\d+)\.items\./` belongs to step two, anything else (the name, a day's name) to step one, which wins when both have errors. In step two a red dot marks every tab whose exercises have one.
+**Errors go to their step** (`showErrors`): a path matching `/^days\.(\d+)\.items\./` belongs to step two, anything else (the name, a day's name) to step one, which wins when both have errors. A red dot marks the step holding an error, and in step two every day whose exercises have one.
+
+**Supersets from a selection** (`EditorDay`): a day with two exercises or more shows a tick on each row; `chosen` holds the ticked ids, and a bar, named "Selected exercises", appears while it is not empty, with **Clear selection** and **Join in superset (n)**, enabled from two.
 
 ### C1.16.8 Creating an exercise from the picker
 
@@ -1288,7 +1293,8 @@ HomePage                 route `/`, inside AppLayout
 ├── useHome()            GET /api/home: active plan, its days, suggested day, last day, recent workouts
 ├── FormBanner           after a summary: "saved" / "will be sent" / "refused" / "deleted"
 ├── ResumeBanner         a workout in progress on this phone: Resume, Finish
-├── ActivePlanCard       the plan, its week, the days as tiles (the suggested one chosen initially), Start Day 2
+├── ActivePlanCard       the plan, its week, the days as tiles (the suggested one chosen initially), Start Day 2;
+│   │                    from seven days (MANY_DAYS) DayWindow: a menu of every day, the chosen one between its neighbours
 │   └── PlanEndingNotice from the plan's last week: +1/+2/+4 weeks, Close the plan, Ignore
 │   or EmptyState        no active plan: Create a plan, Browse exercises
 ├── Free workout         startFree()
@@ -1298,7 +1304,7 @@ HomePage                 route `/`, inside AppLayout
 | File | Holds |
 |---|---|
 | `api/home.ts` | `HomeData`, `HomeDay`, `homeKeys`, `useHome()` |
-| `components/home/ActivePlanCard.tsx` | The card: a tile per day with its numbers, Start |
+| `components/home/ActivePlanCard.tsx` | The card: a tile per day with its numbers (`DayTile`), or from seven days `DayWindow`; Start |
 | `components/home/PlanEndingNotice.tsx` | A plan with a duration in its last week, or past it: `useExtendPlan()`, archive then `/plans`, `useDismissPlanEnding()` |
 | `lib/plan-schedule.ts` | `planSchedule()`: a plan's week and state (`upcoming`, `running`, `ending`, `ended`) on the device's calendar; `endingNoticeDue()`; `durationText()` ("8 weeks (2 months)"); no React |
 | `components/plans/PlanScheduleLine.tsx` | "Week 3 of 8 · started on October 5", on the card and the plan's page |
@@ -1311,11 +1317,15 @@ HomePage                 route `/`, inside AppLayout
 
 **States:** skeleton, error with **Try again**, the card, or the empty state ([D1.6](../design/D1-ui.md#d16-states-and-edge-cases)). Free workout and the calendar render in every state; Free workout needs no request.
 
+**Two columns that end on one line,** once Home is 56rem wide (`@container/home`, `@4xl/home:`): a container query, not a breakpoint, since what counts is the room beside the sidebar, which a tablet held sideways lacks ([D1.5 "Breakpoints"](../design/D1-ui.md#d15-design-system)). The grid stretches the shorter column; on the left the plan's card takes the rest (`@4xl/home:flex-1`) and keeps Start at its bottom (`mt-auto`). For Start not to move when the calendar changes, the calendar keeps one height: its three views are mounted together (`forceMount`) in one grid cell, those not shown `invisible` and `inert`, so the card is as tall as the tallest; a month always takes six rows, each of the year's months six weeks, and the line under them is as tall as a line and the history link. In one column the views not shown are hidden, and each takes its own height: the calendar is under the plan's card, so nothing above it moves.
+
+**A long plan** (`DayWindow`, from `MANY_DAYS`, seven): a `NativeSelect` of every day, its text marking the suggested and the last one done, and three `DayTile`s, the chosen one `large` between the day before and the day after, taken around the cycle (`(index ± 1) mod length`). A neighbour's tap chooses it, like any tile, so the window moves with it. The card then has one height whatever the number of days.
+
 **Invalidation.** `['home']` is marked stale after a workout is sent (`WorkoutScreen.finish()`, `usePendingSessions`) and after any plan change (`refreshPlans()` in `api/plans.ts`), since both change the card or the suggested day.
 
 ### C1.18.2 Starting from Home: one hook for two pages
 
-Start on Home and Start this day on the plan's page run the same steps, so they share `useStartWorkout()`:
+Start on Home and Start Day A on the plan's page run the same steps, so they share `useStartWorkout()`:
 
 ```tsx
 const start = useStartWorkout()
@@ -1370,8 +1380,8 @@ const summary = periodSummary([...recent, ...fetched], span)
 
 - **The spans** (`lib/calendar.test.ts`, `week.test.ts`): weeks from Monday, a Sunday in the week before, months and years to the next one's midnight, 31 January plus a month is February, a month's grid with empty cells, day keys that do not exist refused.
 - **The summary** (`period-summary.test.ts`): "today" a Thursday, workouts on Thursday, twice on Tuesday, on the previous Sunday and one in both answers; the Sunday is left out, the duplicate counted once.
-- **The calendar** (`TrainingCalendar.test.tsx`): this month first, as a table, with no request and its days as links; this week with no request either; an empty month; the previous week and the previous month asked for their spans, a workout in both answers counted once, then Today; the year's months opening a month, those ahead disabled; the line of workouts and time; an error with Try again.
-- **The page** (`HomePage.test.tsx`): `homeAnswer()` with the test plan active and Day B suggested; the card is found as `region` named by its heading. Covers Start (plan and last sets fetched, workout mode on the right day), the reading ahead and Start offline from it, tile then Start, plan fetch failure, Resume, free workout, this month's days and time.
+- **The calendar** (`TrainingCalendar.test.tsx`): this month first, as a table, with no request and its days as links; this week with no request either; an empty month; the previous week and the previous month asked for their spans, a workout in both answers counted once, then Today; the year's months opening a month, those ahead disabled; the line of workouts and time; an error with Try again; the views not shown kept in the page, out of reach.
+- **The page** (`HomePage.test.tsx`): `homeAnswer()` with the test plan active and Day B suggested; the card is found as `region` named by its heading. Covers Start (plan and last sets fetched, workout mode on the right day), the reading ahead and Start offline from it, tile then Start, a long plan's menu and neighbours (around the cycle), plan fetch failure, Resume, free workout, this month's days and time.
 
 ---
 

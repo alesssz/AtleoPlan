@@ -9,13 +9,14 @@
  * on the phone like every answer.
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useCalendar, type CalendarSession } from '@/api/sessions'
+import { FillTabsList, FillTabsTrigger } from '@/components/FillTabs'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { dayKey, inSpan, monthGrid, shiftSpan, spanOf, type CalendarView, type Span } from '@/lib/calendar'
 import { shownData } from '@/lib/shown-data'
 import { formatDuration } from '@/lib/format'
@@ -67,12 +68,19 @@ export function TrainingCalendar({ recent, today = new Date() }: TrainingCalenda
   }
 
   return (
-    <section aria-labelledby="calendar-title" className="border-glow flex flex-col rounded-3xl p-6 lg:col-span-2">
+    <section aria-labelledby="calendar-title" className="border-glow flex flex-col rounded-3xl p-6 @4xl/home:col-span-2">
       <div className="mb-4 flex items-center gap-2">
         {/* Some languages write months in lower case: "novembre 2026" */}
         <h2 id="calendar-title" className="min-w-0 flex-1 truncate font-heading text-lg font-extrabold tracking-tight first-letter:uppercase">
           {thisWeek ? t('home.weekTitle') : spanTitle(view, span, i18n.language)}
         </h2>
+        {/* With the arrows, as it moves through time too; beside the views
+            it would squeeze them below their width */}
+        {!current && (
+          <Button variant="link" className="min-h-12 shrink-0 px-1 font-semibold" onClick={() => setAnchor(today)}>
+            {t('home.calendar.backToToday')}
+          </Button>
+        )}
         <Button variant="ghost" size="icon-xl" aria-label={t(`home.calendar.previous.${view}`)} onClick={() => setAnchor(shiftSpan(view, anchor, -1))}>
           <ChevronLeft aria-hidden="true" />
         </Button>
@@ -83,33 +91,30 @@ export function TrainingCalendar({ recent, today = new Date() }: TrainingCalenda
       </div>
 
       <Tabs value={view} onValueChange={changeView} className="gap-5">
-        <div className="flex items-center gap-3">
-          <TabsList aria-label={t('home.calendar.views')} className="h-auto! rounded-xl p-1">
-            {VIEWS.map(value => (
-              <TabsTrigger key={value} value={value} className="min-h-10 rounded-lg px-4 text-sm">{t(`home.calendar.${value}`)}</TabsTrigger>
-            ))}
-          </TabsList>
-          {!current && (
-            <Button variant="link" className="ml-auto min-h-12 px-1 font-semibold" onClick={() => setAnchor(today)}>
-              {t('home.calendar.backToToday')}
-            </Button>
-          )}
-        </div>
+        <FillTabsList aria-label={t('home.calendar.views')}>
+          {VIEWS.map(value => <FillTabsTrigger key={value} value={value} label={t(`home.calendar.${value}`)} />)}
+        </FillTabsList>
 
-        <TabsContent value="week">
-          <WeekStrip today={today} week={anchor} days={summary.days} />
-        </TabsContent>
-        <TabsContent value="month">
-          <MonthGrid month={span.from} today={today} days={summary.days} />
-        </TabsContent>
-        <TabsContent value="year">
-          <YearGrid year={span.from} today={today} days={summary.days} onOpenMonth={openMonth} />
-        </TabsContent>
+        {/* In two columns the three views lie in one cell, the others unseen, so
+            the card is always as tall as the tallest: beside the plan's card,
+            which ends on the same line, Start would move at each switch */}
+        <div className="@4xl/home:grid">
+          <CalendarPanel value="week" view={view}>
+            <WeekStrip today={today} week={anchor} days={summary.days} />
+          </CalendarPanel>
+          <CalendarPanel value="month" view={view}>
+            <MonthGrid month={span.from} today={today} days={summary.days} />
+          </CalendarPanel>
+          <CalendarPanel value="year" view={view}>
+            <YearGrid year={span.from} today={today} days={summary.days} onOpenMonth={openMonth} />
+          </CalendarPanel>
+        </div>
       </Tabs>
 
       {/* At the bottom when the card is taller than its content, next to the
-          plan's */}
-      <div className="mt-6 lg:mt-auto lg:pt-6">
+          plan's; in two columns as tall as a line and the link to history, so an
+          empty span does not shorten the card */}
+      <div className="mt-6 @4xl/home:mt-auto @4xl/home:min-h-24 @4xl/home:pt-6">
         {loading && (
           <div role="status">
             <Skeleton className="h-6 w-48 rounded-lg" />
@@ -151,6 +156,22 @@ function spanTitle(view: CalendarView, span: Span, language: string): string {
   return new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', year: 'numeric' }).formatRange(span.from, sunday)
 }
 
+/** A view, kept in the page while another is shown: hidden in one column, unseen and out of reach in two. */
+function CalendarPanel({ value, view, children }: { value: CalendarView, view: CalendarView, children: ReactNode }) {
+  const shown = value === view
+  return (
+    <TabsContent
+      value={value}
+      forceMount
+      inert={!shown}
+      aria-hidden={!shown || undefined}
+      className="data-[state=inactive]:hidden @4xl/home:[grid-area:1/1] @4xl/home:data-[state=inactive]:block @4xl/home:data-[state=inactive]:invisible"
+    >
+      {children}
+    </TabsContent>
+  )
+}
+
 interface GridProps {
   today: Date
   /** Workouts per day, by dayKey(). */
@@ -167,6 +188,7 @@ function weekdayNames(language: string): { short: string, long: string }[] {
 /** A month as a table: a column per weekday, a row per week. */
 function MonthGrid({ month, today, days }: GridProps & { month: Date }) {
   const { i18n } = useTranslation()
+  const weeks = monthGrid(month)
 
   return (
     <table className="w-full table-fixed border-separate border-spacing-1">
@@ -180,7 +202,7 @@ function MonthGrid({ month, today, days }: GridProps & { month: Date }) {
         </tr>
       </thead>
       <tbody>
-        {monthGrid(month).map(week => (
+        {weeks.map(week => (
           <tr key={dayKey(week.find(day => day !== null)!)}>
             {week.map((day, column) => (
               <td key={day ? dayKey(day) : `empty-${column}`} className="p-0">
@@ -188,6 +210,13 @@ function MonthGrid({ month, today, days }: GridProps & { month: Date }) {
                 {day && <CalendarDay day={day} today={today} count={days.get(dayKey(day)) ?? 0} className="mx-auto max-w-9 text-xs" />}
               </td>
             ))}
+          </tr>
+        ))}
+        {/* Six rows in two columns whatever the month, so the card keeps its
+            height from month to month */}
+        {Array.from({ length: 6 - weeks.length }, (_, row) => (
+          <tr key={`pad-${row}`} aria-hidden="true" className="hidden @4xl/home:table-row">
+            <td className="p-0"><span className="mx-auto block aspect-square w-full max-w-9" /></td>
           </tr>
         ))}
       </tbody>
@@ -210,8 +239,10 @@ function YearGrid({ year, today, days, onOpenMonth }: GridProps & { year: Date, 
       {months.map((month) => {
         const ahead = month.getTime() > today.getTime()
         const isCurrent = month.getFullYear() === today.getFullYear() && month.getMonth() === today.getMonth()
-        const grid = monthGrid(month)
-        const count = grid.flat().reduce((sum, day) => sum + (day ? days.get(dayKey(day)) ?? 0 : 0), 0)
+        // Six weeks each, so every year has one height
+        const cells = monthGrid(month).flat()
+        while (cells.length < 42) cells.push(null)
+        const count = cells.reduce((sum, day) => sum + (day ? days.get(dayKey(day)) ?? 0 : 0), 0)
         return (
           <li key={month.getMonth()}>
             <button
@@ -226,7 +257,7 @@ function YearGrid({ year, today, days, onOpenMonth }: GridProps & { year: Date, 
             >
               <span className="truncate text-[11px] font-bold first-letter:uppercase">{name.format(month)}</span>
               <span aria-hidden="true" className="grid grid-cols-7 gap-0.5">
-                {grid.flat().map((day, cell) => (
+                {cells.map((day, cell) => (
                   <span
                     key={day ? dayKey(day) : `empty-${cell}`}
                     className={cn('aspect-square rounded-[2px]', day === null ? 'bg-transparent' : (days.get(dayKey(day)) ?? 0) > 0 ? 'bg-primary' : isSameDay(day, today) ? 'bg-primary/40' : 'bg-muted')}

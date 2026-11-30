@@ -163,7 +163,10 @@
     },
     "startDay": "Empezar {{day}}",
     "lastDone": "La última vez",
-    "planDays": "Los días del plan"
+    "planDays": "Los días del plan",
+    "chooseDay": "Día para empezar",
+    "dayBefore": "Antes",
+    "dayAfter": "Después"
   },
   "plans": {
     "new": "Nueva rutina",
@@ -221,7 +224,8 @@
       "restartText": "Sus {{weeks}} semanas terminaron el {{date}}. Empiézalas de nuevo hoy, o mantén sus fechas.",
       "restartToday": "Empezar de nuevo hoy",
       "restartKeep": "Mantener las fechas",
-      "restartCancel": "Ahora no"
+      "restartCancel": "Ahora no",
+      "more": "Más acciones"
     },
     "editor": {
       "newTitle": "Nueva rutina",
@@ -239,16 +243,13 @@
       "dayCount": "Número de días",
       "dayNameOf": "Nombre del día {{number}}",
       "defaultDayName": "Día {{letter}}",
-      "next": "Siguiente: los ejercicios",
-      "backToPlan": "Volver a los datos de la rutina",
       "removeDaysTitle": "¿Quitar {{names}}?",
       "removeDaysText": "Sus ejercicios se van con ellos. No se guarda nada hasta que guardes la rutina.",
       "removeDaysConfirm": "Quitar",
       "addExercises": "Añadir ejercicios",
       "noItems": "Todavía no hay ejercicios: añádelos desde la biblioteca.",
-      "select": "Crear una superserie",
-      "selectDone": "Cancelar",
-      "selectHint": "Elige dos o más ejercicios para hacer por turnos.",
+      "selectDone": "Quitar la selección",
+      "selectHint": "Marca otro para hacer una superserie: ejercicios por turnos.",
       "selectItem": "Elegir {{name}}",
       "joinSuperset": "Unir en superserie ({{number}})",
       "dragHandle": "Mover {{name}}",
@@ -321,7 +322,14 @@
       "durationWeeks": "Semanas, de 1 a {{max}}",
       "planSection": "La rutina",
       "planSectionHint": "El nombre que ves en Inicio y en la lista de rutinas.",
-      "daysHint": "Cuántos días tiene la rutina y cómo se llaman. Los ejercicios, en el paso siguiente."
+      "daysHint": "Cuántos días tiene la rutina y cómo se llaman. Los ejercicios están en la pestaña Ejercicios.",
+      "steps": "Los pasos del editor",
+      "stepPlan": "Datos de la rutina",
+      "stepExercises": "Ejercicios",
+      "add": "Añadir",
+      "selection": "Ejercicios seleccionados",
+      "selected_one": "{{count}} ejercicio seleccionado",
+      "selected_other": "{{count}} ejercicios seleccionados"
     },
     "lastUsed": "Usado {{when}}",
     "neverUsed": "Aún sin usar",
@@ -378,6 +386,12 @@
       "upcoming": "{{length}} · empieza el {{date}}",
       "week": "Semana {{week}} de {{weeks}} · empezó el {{date}}",
       "ended": "{{length}} · terminó el {{date}}"
+    },
+    "dayTabs": {
+      "previous": "Día anterior",
+      "next": "Día siguiente",
+      "position": "{{day}} de {{count}}",
+      "invalid": "por corregir"
     }
   },
   "exercises": {

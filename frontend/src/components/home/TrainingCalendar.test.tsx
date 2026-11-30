@@ -56,6 +56,22 @@ describe('TrainingCalendar', () => {
     expect(calendarCalls(fake)).toEqual([])
   })
 
+  it('keeps the views not shown in the page, out of reach, so the card keeps one height', async () => {
+    const user = userEvent.setup()
+    renderCalendar([workout('a', 11, 2)])
+
+    const card = await screen.findByRole('region', { name: 'November 2026' })
+    expect(within(card).getAllByRole('tabpanel')).toHaveLength(1)
+    expect(within(card).queryByRole('button', { name: /^January 2026/ })).not.toBeInTheDocument()
+
+    await user.click(within(card).getByRole('tab', { name: 'Year' }))
+    const year = await screen.findByRole('region', { name: '2026' })
+    expect(within(year).queryByRole('table')).not.toBeInTheDocument()
+    expect(within(year).getByRole('button', { name: /^January 2026/ })).toBeInTheDocument()
+    // Unseen, but there: what gives the card its height
+    expect(year.querySelectorAll('[role="tabpanel"][inert]')).toHaveLength(2)
+  })
+
   it('encourages a first workout in an empty month', async () => {
     renderCalendar([])
 

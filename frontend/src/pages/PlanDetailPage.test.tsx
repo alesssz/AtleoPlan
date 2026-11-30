@@ -6,7 +6,7 @@ import { loadActiveSession, storeActiveSession } from '@/components/workout/sess
 import { startSession } from '@/components/workout/workout-session'
 import { dayKey } from '@/lib/calendar'
 import { fakeApi, renderRoutes, sentBody, signedInAs, testUser, type FakeAnswer } from '@/test/auth-helpers'
-import { testPlan } from '@/test/plan-helpers'
+import { testPlan, testPlanItem } from '@/test/plan-helpers'
 import { PlanDetailPage } from './PlanDetailPage'
 
 /** Refreshes a query as a later visit would, and lets the page draw what came: TanStack Query tells it on the next task. */
@@ -32,6 +32,12 @@ function planAnswer(changes: Parameters<typeof testPlan>[0] = {}) {
 
 /** A plan file, as the export answers: its content does not matter here. */
 const planFile = { format: 'atleoplan.plan', version: 1, plan: { name: 'Push Pull Legs', days: [] }, exercises: [] }
+
+/** Opens the plan's ⋯ menu and picks one of its actions. */
+async function fromMenu(action: string) {
+  await userEvent.click(await screen.findByRole('button', { name: 'More actions' }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: action }))
+}
 
 afterEach(() => {
   // Put back what the export test replaced
@@ -67,7 +73,7 @@ describe('PlanDetailPage', () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {})
     renderRoutes(routes, '/plans/plan-ppl')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Export' }))
+    await fromMenu('Export')
 
     // The request comes first
     await vi.waitFor(() => expect(click).toHaveBeenCalledTimes(1))
@@ -124,6 +130,31 @@ describe('PlanDetailPage', () => {
 
     expect(within(screen.getByRole('tabpanel')).getByRole('link', { name: 'Barbell Squat' })).toBeInTheDocument()
     expect(router.state.location.search).toBe('?day=2')
+  })
+
+  it('puts a long plan\'s days in a menu, with arrows that go round, keeping the day in the address', async () => {
+    const days = Array.from({ length: 8 }, (_, index) => ({ id: `day-${index + 1}`, name: `Day ${index + 1}`, items: [testPlanItem({ id: `item-${index + 1}` })] }))
+    fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/plans/plan-ppl': planAnswer({ days }) })
+    const { router } = renderRoutes(routes, '/plans/plan-ppl?day=8')
+
+    const menu = await screen.findByRole('combobox', { name: 'Days' })
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+    expect(menu).toHaveValue('7')
+    // Beside it an unseen "8 of 8" holds the width
+    expect(screen.getByText('8 of 8', { ignore: '[aria-hidden="true"]' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Day 8' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start Day 8' })).toBeInTheDocument()
+
+    // After the last day, the first
+    await userEvent.click(screen.getByRole('button', { name: 'Next day' }))
+    expect(router.state.location.search).toBe('?day=1')
+    expect(screen.getByRole('group', { name: 'Day 1' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Previous day' }))
+    expect(router.state.location.search).toBe('?day=8')
+
+    await userEvent.selectOptions(menu, '4')
+    expect(router.state.location.search).toBe('?day=5')
+    expect(screen.getByRole('button', { name: 'Start Day 5' })).toBeInTheDocument()
   })
 
   it('opens the day named in the address', async () => {
@@ -262,9 +293,11 @@ describe('PlanDetailPage', () => {
     })
     renderRoutes(routes, '/plans/plan-ppl')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Archive' }))
+    await fromMenu('Archive')
 
-    expect(await screen.findByRole('button', { name: 'Restore' })).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions' }))
+    expect(await screen.findByRole('menuitem', { name: 'Restore' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
     expect(screen.getByText('Archived')).toBeInTheDocument()
     // An archived plan cannot be made active
     expect(screen.queryByRole('button', { name: 'Set as active' })).not.toBeInTheDocument()
@@ -275,7 +308,7 @@ describe('PlanDetailPage', () => {
     fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/plans/plan-ppl': planAnswer(), 'POST /api/plans/plan-ppl/archive': { status: 500 } })
     renderRoutes(routes, '/plans/plan-ppl')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Archive' }))
+    await fromMenu('Archive')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The plan could not be changed. Try again.')
   })
@@ -284,7 +317,7 @@ describe('PlanDetailPage', () => {
     const fake = fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/plans/plan-ppl': planAnswer() })
     const { router } = renderRoutes(routes, '/plans/plan-ppl')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+    await fromMenu('Delete')
     const dialog = await screen.findByRole('alertdialog', { name: 'Delete «Push Pull Legs»?' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
@@ -307,7 +340,7 @@ describe('PlanDetailPage', () => {
     })
     const { router } = renderRoutes(routes, '/plans/plan-ppl')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Start this day' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Start Day A – Push' }))
 
     expect(await screen.findByText('workout mode')).toBeInTheDocument()
     const session = loadActiveSession()
@@ -326,7 +359,7 @@ describe('PlanDetailPage', () => {
 
     expect(await screen.findByText('Workout in progress: Day B – Legs')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Resume' })).toHaveAttribute('href', `/session/${session.id}`)
-    expect(screen.getByRole('button', { name: 'Start this day' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Start Day A – Push' })).toBeDisabled()
   })
 
   it('says so for a plan that is not there, or not the user\'s', async () => {
