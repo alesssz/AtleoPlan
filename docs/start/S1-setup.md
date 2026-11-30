@@ -153,7 +153,7 @@ How the backend is built: [C2. Backend](../concepts/C2-backend.md). What is set 
 
 `make start` brings up the stack, then Vite; `make up` and `make dev` do each half.
 
-**Port and proxy** ([`frontend/vite.config.ts`](../../frontend/vite.config.ts)): the dev server listens on `127.0.0.1:5673` with `strictPort` ([S1.4](#s14-ports)) and forwards `/api`, `/sanctum`, `/storage` and `/auth/` to Laravel. The browser sees a single origin, as it will in production behind Caddy ([D2.6](../design/D2-decisions.md#d26-hosting)), so Sanctum's cookies work without CORS. The Filament admin is opened directly at http://localhost:8500/admin.
+**Port and proxy** ([`frontend/vite.config.ts`](../../frontend/vite.config.ts)): the dev server listens on `127.0.0.1:5673` with `strictPort` ([S1.4](#s14-ports)) and forwards `/api`, `/sanctum`, `/storage` and `/auth/` to Laravel. The browser sees a single origin, as it will in production behind Caddy ([D2.6](../design/D2-decisions.md#d26-hosting)), so Sanctum's cookies work without CORS. The host is passed on unchanged (`changeOrigin: false`, spelled out, since Vite turns it on for a target given as a plain string): Laravel sees `localhost:5673`, or `localhost:4673` from the preview, as it sees the public host behind Caddy. The Filament admin is opened directly at http://localhost:8500/admin.
 
 How the frontend is built: [C1. Frontend](../concepts/C1-frontend.md).
 
@@ -227,7 +227,7 @@ Run from the repository root. Backend commands use `docker compose exec backend 
 | Save / restore the development database | `make db-dump` (to `backups/`, not committed) / `make db-restore f=backups/<file>.sql` |
 | Create the tests' database on an old volume | `make test-db` |
 | A change seems ignored (config, routes cached) | `make clear` |
-| Logs | `make logs` (backend), `make logs s=queue` |
+| Logs | Laravel's: `tail -f backend/storage/logs/laravel.log`; the containers' (web server, worker): `make logs`, `make logs s=queue` |
 | React dev server | `make dev` |
 | The production build with its service worker, to try the app with no network ([H3.8.4](../how-to/H3-frontend.md#h384-the-app-with-no-network)) | `make fe-preview` |
 | An Android phone on USB opens the dev app at its own `localhost:5673` ([H3.8.2](../how-to/H3-frontend.md#h382-a-real-android-phone-over-usb)) | `make phone` |
@@ -380,7 +380,7 @@ With [OPS-3](../project/backlog.md#ops-3-deploy-to-the-free-server):
 | `Error 401: invalid_client` | A wrong or old id or secret in `backend/.env`, or the backend not restarted after writing them |
 | `Error 401: deleted_client` | The client was deleted in the console: a new one (S1.11.4), new lines in every `backend/.env` |
 
-**When the app says it** ("Signing in with Google didn't work", `/login?error=failed`), Laravel stopped before going to Google or after coming back. `make logs` says why: each attempt writes `Google sign-in: off to Google.`, then `signed in.` or `failed: <reason>.` ([C2.7.8](../concepts/C2-backend.md#c278-signing-in-with-google)).
+**When the app says it** ("Signing in with Google didn't work", `/login?error=failed`), Laravel stopped before going to Google or after coming back. Its log says why, `backend/storage/logs/laravel.log` (`tail -f` on it; `make logs` shows only the web server's lines): each attempt writes `Google sign-in: off to Google.`, then `signed in.` or `failed: <reason>.` ([C2.7.8](../concepts/C2-backend.md#c278-signing-in-with-google)).
 
 | The log says | Why |
 |---|---|
