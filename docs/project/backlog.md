@@ -16,6 +16,7 @@ This page is not a numbered section of the docs: it changes all the time, and it
 - [UI](#ui)
   - [UI-2 Plan editor on a wide screen: the library beside the plan](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan)
   - [UI-11 The sidebar with labels leaves a tablet in landscape too little room](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room)
+  - [UI-13 Progress's latest workouts do not say the month](#ui-13-progresss-latest-workouts-do-not-say-the-month)
 - [FEAT](#feat)
   - [FEAT-3 Workout mode and Home](#feat-3-workout-mode-and-home)
   - [FEAT-5 New records during a workout](#feat-5-new-records-during-a-workout)
@@ -130,6 +131,21 @@ Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-
 - B) Keep 1024 px, and let each page in columns go by its own width with a container query, as Home does.
 
 **Recommended.** Decide with UI-2, which is the next page in two columns: A if tablets sideways should get the columns, B otherwise.
+
+### UI-13 Progress's latest workouts do not say the month
+
+**Priority:** low · **Kind:** polish · **Found:** 2026-12-01
+
+**What is missing.** A workout's row has the day in a box at its start, its weekday above its number ("Mon / 30"), and no month: history puts the rows under a heading per month ([D1.4.11](../design/D1-ui.md#d1411-history)), Progress's three latest have none ([D1.4.12](../design/D1-ui.md#d1412-progress)). Across two months "Mon 2" and "Fri 28" read as the same month, and in January the latest may be last year's.
+
+**Where.** `SessionRow` (`components/history/SessionRow.tsx`), used by `HistoryPage` and `ProgressPage`; `formatDayParts` in `lib/format.ts`.
+
+**Options.**
+- A) The month in the box, under the number ("Mon / 30 / Nov"), on Progress only: history has it in its headings. The year too, only when it is not the current one, which a 56 px box cannot fit as a fourth line beside the other three: in place of the weekday ("2025 / 28 / Dec"), which tells nothing a year later.
+- B) A, plus the days since the workout before ("3 days after"), for the rhythm of training.
+- C) The date written in the row's line ("Mon 30 Nov · 18:05–19:12 · 12 sets"), the box left as it is: the day twice.
+
+**Recommended.** A: the box stays the one place of the day, and the line keeps the times and the sets, which tell two workouts of one day apart. The rhythm is Home's calendar's, and Progress's overview's in phase 2 (sessions per week, streak). Done when, on a phone, the box holds the month without growing or cutting the day, and a workout of the year before shows its year.
 
 ## FEAT
 
