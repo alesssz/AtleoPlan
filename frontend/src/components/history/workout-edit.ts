@@ -117,8 +117,8 @@ function rules(item: EditExercise): { required: SetField[], optional: SetField[]
     case 'weight_reps':
     case 'reps':
       return item.forTime ? { required: ['reps', 'seconds'], optional: ['weight'] } : { required: ['reps'], optional: ['weight'] }
-    case 'time': return { required: ['seconds'], optional: [] }
-    case 'distance': return { required: ['meters'], optional: [] }
+    case 'time': return { required: ['seconds'], optional: ['weight'] }
+    case 'distance': return { required: ['meters'], optional: ['weight'] }
   }
 }
 

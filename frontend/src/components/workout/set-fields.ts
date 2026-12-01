@@ -1,9 +1,11 @@
 /*
  * The fields of a set by logging type, shared by SetRow, its header and
- * SetStepper so they always match. A race (reps for time) shows reps and
- * seconds only: the row has no room for a weight too beside ▶ and ✓; the
- * weight stays the plan's or last time's. Kept out of SetRow.tsx so that file
- * exports only components (Fast Refresh).
+ * SetStepper so they always match. Every type has a weight, which may stay
+ * empty: the added weight of a pull-up, what a hold holds or a carry carries.
+ * A race (reps for time) shows reps and seconds only: the row has no room
+ * for a weight too beside ▶ and ✓; the weight stays the plan's or last
+ * time's. Kept out of SetRow.tsx so that file exports only components (Fast
+ * Refresh).
  */
 import type { TFunction } from 'i18next'
 import type { LoggingType } from '@/api/exercises'
@@ -40,12 +42,13 @@ export function fieldsFor(loggingType: LoggingType, unit: WeightUnit, t: TFuncti
   // typed in the stepper
   const seconds: FieldSpec = { field: 'seconds', label: t('workout.colTime'), spoken: t('workout.colSeconds'), inputMode: 'numeric' }
   if (forTime) return [reps, seconds]
+  const weight: FieldSpec = { field: 'weight', label: unit, spoken: unit, placeholder: '–', suffix: unit, inputMode: 'decimal' }
   switch (loggingType) {
-    case 'weight_reps': return [{ field: 'weight', label: unit, spoken: unit, placeholder: '–', suffix: unit, inputMode: 'decimal' }, reps]
+    case 'weight_reps': return [weight, reps]
     // The body's own weight plus, maybe, a belt with a plate: "+kg"
-    case 'reps': return [{ field: 'weight', label: `+${unit}`, spoken: t('workout.addedWeight', { unit }), placeholder: '–', suffix: `+${unit}`, inputMode: 'decimal' }, reps]
-    case 'time': return [seconds]
-    case 'distance': return [{ field: 'meters', label: t('workout.colMeters'), spoken: t('workout.colMeters'), suffix: t('workout.colMeters'), inputMode: 'numeric' }]
+    case 'reps': return [{ ...weight, label: `+${unit}`, spoken: t('workout.addedWeight', { unit }), suffix: `+${unit}` }, reps]
+    case 'time': return [weight, seconds]
+    case 'distance': return [weight, { field: 'meters', label: t('workout.colMeters'), spoken: t('workout.colMeters'), suffix: t('workout.colMeters'), inputMode: 'numeric' }]
   }
 }
 

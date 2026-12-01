@@ -26,8 +26,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-22 Progress by day of the plan](#feat-22-progress-by-day-of-the-plan)
 - [BE](#be)
   - [BE-7 Sign-up says that an address is taken](#be-7-sign-up-says-that-an-address-is-taken)
-- [DATA](#data)
-  - [DATA-4 Weighted holds and carries have no fitting logging type](#data-4-weighted-holds-and-carries-have-no-fitting-logging-type)
 
 ## How this page works
 
@@ -241,18 +239,3 @@ Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-
 - B) Leave it: the limit per address slows a list down, and many apps answer the same way.
 
 **Recommended.** A before opening the app to other users (phase 2); until then it is not deployed, so nothing is exposed. Done when signing up with a known address and with a new one give the same answer, the owner gets the email, and no session or account is made for the known one.
-
-## DATA
-
-### DATA-4 Weighted holds and carries have no fitting logging type
-
-**Priority:** low · **Kind:** data model · **Found:** 2026-11-12
-
-**What is missing.** Some of free-exercise-db's exercises are a weight held for a time or carried for a distance: Plate Pinch and Crucifix (held), Farmer's Walk, Yoke Walk, Rickshaw Carry and the sleds (carried). The import guesses them as weight and reps, which is wrong; but `time` and `distance` record no weight ([D3.6.3](../design/D3-data-model.md#d363-logged_sets)), so the list of corrected logging types leaves them out ([C2.14.6](../concepts/C2-backend.md#c2146-the-logging-types-corrected-after-the-import)). "Farmer's walk, 2 × 32 kg, 40 m" cannot be written.
-
-**Options.**
-- A) `time` and `distance` accept an optional `weight_kg`, as `reps` does for an added weight: a change to the rules of `SaveSessionRequest`, of the plan's sets and of workout mode's rows, no new column. Then the list of corrected logging types gains these exercises.
-- B) Two new types, `weight_time` and `weight_distance`: clearer, but one more value in the enum, the migration's check, and every `switch` on the type in the frontend.
-- C) Nothing: no current plan uses a weighted hold or carry.
-
-**Recommended.** C until a plan needs one; then A, which keeps four types and reuses the optional weight that `reps` already has.

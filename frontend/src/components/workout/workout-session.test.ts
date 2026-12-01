@@ -3,7 +3,7 @@ import type { LastSets } from '@/api/sessions'
 import { testPlan } from '@/test/plan-helpers'
 import { clock } from './clock'
 import { testExercise } from '@/test/exercise-helpers'
-import { loggedSetText } from './set-text'
+import { loggedSetText, workoutSetText } from './set-text'
 import { allSetsDone, canComplete, canRemoveExercise, canRemoveSet, countdownLeft, countSets, elapsedSeconds, nextInRound, stations, exerciseFrom, hasWorkLeft, isForTime, restLeft, setNumbers, startFreeSession, startSession, stopwatchSeconds, stopwatchTargetAt, supersetNext, swappedExercise, toSessionInput, upNext, workoutReducer, type ActiveSession, type WorkoutAction } from './workout-session'
 
 /** The moment the workout starts: 18:00 UTC. */
@@ -499,6 +499,15 @@ describe('as fast as possible', () => {
     expect(loggedSetText(hold, 'time', 'kg', 'it')).toBe('14:30')
     expect(loggedSetText({ ...hold, duration_seconds: 45 }, 'time', 'kg', 'it')).toBe('45 s')
   })
+
+  it('writes a weight held or carried with its unit before the time or distance: "32 kg · 40 m"', () => {
+    const pinch = { weight_kg: '20.000', reps: null, duration_seconds: 45, distance_meters: null }
+    const walk = { weight_kg: '32.500', reps: null, duration_seconds: null, distance_meters: 40 }
+
+    expect(loggedSetText(pinch, 'time', 'kg', 'it')).toBe('20 kg · 45 s')
+    expect(loggedSetText(walk, 'distance', 'kg', 'it')).toBe('32,5 kg · 40 m')
+    expect(workoutSetText({ weight: '70', reps: '', seconds: '', meters: '40' }, 'distance', 'lb', 'en')).toBe('70 lb · 40 m')
+  })
 })
 
 describe('workoutReducer', () => {
@@ -534,6 +543,15 @@ describe('workoutReducer', () => {
     expect(canComplete({ ...bench, weight: '' }, 'weight_reps')).toBe(true)
     expect(canComplete({ ...pullup, reps: '10' }, 'reps')).toBe(true)
     expect(canComplete({ ...pullup, reps: '10', weight: '10' }, 'reps')).toBe(true)
+  })
+
+  it('ticks a hold or a carry with a weight or none, but not one that does not read', () => {
+    const set = { ...dayA().exercises[0]!.sets[0]!, seconds: '45', meters: '40' }
+
+    expect(canComplete({ ...set, weight: '' }, 'time')).toBe(true)
+    expect(canComplete({ ...set, weight: '20' }, 'time')).toBe(true)
+    expect(canComplete({ ...set, weight: '32,5' }, 'distance')).toBe(true)
+    expect(canComplete({ ...set, weight: '3o' }, 'distance')).toBe(false)
   })
 
   it('shows a superset on one screen, the others one each', () => {
@@ -680,6 +698,25 @@ describe('toSessionInput', () => {
     )
 
     expect(toSessionInput(session, 'lb', new Date(at(60))).exercises[0]?.sets[0]?.weight_kg).toBe(61.235)
+  })
+
+  it('sends the weight of a carry beside its distance, and none for a run', () => {
+    const walk = exerciseFrom(testExercise({ id: 70, name: 'Farmer\'s Walk', logging_type: 'distance' }), [], { unit: 'kg', language: 'en', defaultRestSeconds: 90 })
+    const running = exerciseFrom(testExercise({ id: 71, name: 'Running', logging_type: 'distance' }), [], { unit: 'kg', language: 'en', defaultRestSeconds: 90 })
+    const session = run(
+      startFreeSession(START),
+      { type: 'addExercises', exercises: [walk, running] },
+      { type: 'setField', exercise: 0, set: 0, field: 'weight', value: '32' },
+      { type: 'setField', exercise: 0, set: 0, field: 'meters', value: '40' },
+      { type: 'toggleSet', exercise: 0, set: 0, now: at(60) },
+      { type: 'setField', exercise: 1, set: 0, field: 'meters', value: '400' },
+      { type: 'toggleSet', exercise: 1, set: 0, now: at(240) },
+    )
+
+    const input = toSessionInput(session, 'kg', new Date(at(240)))
+
+    expect(input.exercises[0]?.sets[0]).toMatchObject({ weight_kg: 32, reps: null, distance_meters: 40 })
+    expect(input.exercises[1]?.sets[0]).toMatchObject({ weight_kg: null, distance_meters: 400 })
   })
 })
 

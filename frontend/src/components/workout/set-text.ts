@@ -1,7 +1,8 @@
 /*
  * A logged set written as a gym writes it: "80×8", "+10×6" (added weight on a
  * bodyweight exercise), "12" (reps with the body alone), "45 s", "1 min",
- * "14:30" (a time over a minute, as the stopwatch writes it), "400 m", and "50
+ * "14:30" (a time over a minute, as the stopwatch writes it), "400 m", "32 kg
+ * · 40 m" (a weight held or carried: "32×40 m" would read as reps), and "50
  * in 1:12" for reps done as fast as possible. Shared by workout mode's "Last"
  * column (SetRow.tsx), by history's sets and by a superset's closed rounds,
  * so all write a set the same way.
@@ -23,14 +24,20 @@ export function weightText(kilograms: string | number, unit: WeightUnit, languag
   return formatNumber(weightIn(Number(kilograms), unit), language, { maximumFractionDigits: 2 })
 }
 
+/** A weight held or carried before its time or distance: "32 kg · 40 m". */
+function withWeight(text: string, weight: string): string {
+  return weight === '' ? text : `${weight} · ${text}`
+}
+
 /**
  * One logged set as short text, in the user's unit and language.
- * @returns "80×8", "+10×6", "12", "1 min", "14:30", "400 m" or "50 in 1:12"
+ * @returns "80×8", "+10×6", "12", "1 min", "14:30", "400 m", "32 kg · 40 m" or "50 in 1:12"
  */
 export function loggedSetText(set: SetTextValues, loggingType: LoggingType, unit: WeightUnit, language: string): string {
+  const held = set.weight_kg === null ? '' : `${weightText(set.weight_kg, unit, language)} ${unit}`
   // A time over a minute as a clock, "14:30", not "870 s"
-  if (loggingType === 'time') return durationText(set.duration_seconds ?? 0, language)
-  if (loggingType === 'distance') return formatDistance(set.distance_meters ?? 0, language)
+  if (loggingType === 'time') return withWeight(durationText(set.duration_seconds ?? 0, language), held)
+  if (loggingType === 'distance') return withWeight(formatDistance(set.distance_meters ?? 0, language), held)
   // By reps: the weight first when there is one, with "+" when it is added
   // to the body (an exercise logged as reps), then "×"
   const weight = set.weight_kg === null ? '' : `${loggingType === 'reps' ? '+' : ''}${weightText(set.weight_kg, unit, language)}×`
@@ -42,12 +49,14 @@ export function loggedSetText(set: SetTextValues, loggingType: LoggingType, unit
 
 /**
  * A set of the workout in progress as short text, as typed, for a superset's
- * closed round: "80×8", "+10×5", "12", "45 s", "400 m", "50 in 1:12". The
- * weight is already in the user's unit; a field still empty reads "–".
+ * closed round: "80×8", "+10×5", "12", "45 s", "400 m", "32 kg · 40 m", "50
+ * in 1:12". The weight is already in the user's unit; a field still empty
+ * reads "–".
  */
-export function workoutSetText(set: Pick<WorkoutSet, 'weight' | 'reps' | 'seconds' | 'meters'>, loggingType: LoggingType, language: string, forTime = false): string {
-  if (loggingType === 'time' && !forTime) return set.seconds === '' ? '–' : fieldText('seconds', set.seconds, language)
-  if (loggingType === 'distance') return set.meters === '' ? '–' : `${set.meters} m`
+export function workoutSetText(set: Pick<WorkoutSet, 'weight' | 'reps' | 'seconds' | 'meters'>, loggingType: LoggingType, unit: WeightUnit, language: string, forTime = false): string {
+  const held = set.weight === '' ? '' : `${set.weight} ${unit}`
+  if (loggingType === 'time' && !forTime) return withWeight(set.seconds === '' ? '–' : fieldText('seconds', set.seconds, language), held)
+  if (loggingType === 'distance') return withWeight(set.meters === '' ? '–' : `${set.meters} m`, held)
   const weight = set.weight === '' ? '' : `${loggingType === 'reps' ? '+' : ''}${set.weight}×`
   const reps = `${weight}${set.reps || '–'}`
   if (forTime && set.seconds !== '') return i18n.t('workout.repsInTime', { lng: language, reps, time: clock(Number(set.seconds)) })

@@ -430,7 +430,7 @@ The number means only "same or different", and it must join neighbouring items, 
 | `position` | integer | |
 | `set_type` | enum `normal`, `warm_up`, `drop`, `failure` | Default `normal` ([D2.8](D2-decisions.md#d28-workout-rules)) |
 | `target_reps_min`, `target_reps_max` | integer, nullable | "8–10" is 8 and 10; "8" is 8 and 8. Check `plan_sets_reps_range`: min ≤ max |
-| `target_weight_kg` | numeric(7,3), nullable | |
+| `target_weight_kg` | numeric(7,3), nullable | Lifted, held or carried; never on `reps` exercises, whose added weight is chosen during the workout |
 | `target_rpe` | numeric(3,1), nullable | Target effort. Check `plan_sets_rpe_range`: between 1 and 10 |
 | `target_duration_seconds` | integer, nullable | For `time` exercises |
 | `target_distance_meters` | integer, nullable | For `distance` exercises |
@@ -592,8 +592,8 @@ A plan saved as a file by **Export** and read back by **Import plan** ([D1.4.7](
 |---|---|---|---|
 | `weight_reps` | `reps` | `weight_kg`; empty for a set with the body alone. `duration_seconds`, done as fast as possible | Bench press, 80 kg × 8; lunges without dumbbells, 12 |
 | `reps` | `reps` | `weight_kg`, the **added** weight (a belt with a plate); empty for the body alone. `duration_seconds`, done as fast as possible | Pull-ups, 12; weighted pull-ups, +10 kg × 6; push-ups, 50 in 1:12 |
-| `time` | `duration_seconds` | – | Plank, 60 s |
-| `distance` | `distance_meters` | – | Rowing, 500 m |
+| `time` | `duration_seconds` | `weight_kg`, the weight held; empty for none | Plank, 60 s; plate pinch, 20 kg · 45 s |
+| `distance` | `distance_meters` | `weight_kg`, the weight carried or dragged; empty for none | Rowing, 500 m; farmer's walk, 32 kg · 40 m |
 
 Every other value field stays empty. A set with both `reps` and `duration_seconds` was done as fast as possible (its plan item's `for_time`); the session keeps no flag of its own. On a `reps` exercise `weight_kg` is what was added to the body, never the body's weight, which the app does not know. The rule spans two tables, beyond a check constraint, so the Form Request enforces it.
 

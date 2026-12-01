@@ -244,7 +244,7 @@ it('checks no values against someone else\'s exercise, which it does not find', 
     $theirs = Exercise::factory()->personal()->create(['logging_type' => LoggingType::Distance]);
     $body = phoneSession($theirs);
 
-    // Reps and a weight on a distance exercise: errors had it been the user's
+    // Reps on a distance exercise: an error had it been the user's
     $this->actingAs(User::factory()->create())->putJson('/api/sessions/'.phoneId(), $body)
         ->assertUnprocessable()
         ->assertOnlyJsonValidationErrors(['exercises.0.exercise_id']);
@@ -287,6 +287,23 @@ it('takes the weight as optional: none for the body alone, an added weight on a 
         ->assertJsonPath('data.0.volume_kg', '60.000');
 });
 
+it('takes a weight held for a time or carried for a distance, and saves no volume for it', function (LoggingType $type, array $set) {
+    $exercise = Exercise::factory()->create(['logging_type' => $type]);
+    $body = phoneSession($exercise);
+    $body['exercises'][0]['sets'] = [phoneSet(['weight_kg' => 32, 'reps' => null, ...$set])];
+
+    $this->actingAs($user = User::factory()->create())->putJson('/api/sessions/'.phoneId(), $body)
+        ->assertCreated()
+        ->assertJsonPath('data.exercises.0.sets.0.weight_kg', '32.000');
+
+    // Weight × reps: a hold or a carry has no reps
+    $this->actingAs($user)->getJson('/api/sessions')
+        ->assertJsonPath('data.0.volume_kg', '0.000');
+})->with([
+    'a plate pinch, 45 s' => [LoggingType::Time, ['duration_seconds' => 45]],
+    "a farmer's walk, 40 m" => [LoggingType::Distance, ['distance_meters' => 40]],
+]);
+
 it('accepts a timed set with its time alone', function () {
     $plank = Exercise::factory()->create(['logging_type' => LoggingType::Time]);
     $body = phoneSession($plank);
@@ -304,7 +321,7 @@ it('says in the user\'s language what does not fit', function () {
 
     $this->actingAs(User::factory()->create())
         ->putJson('/api/sessions/'.phoneId(), $body, ['Accept-Language' => 'it'])
-        ->assertJsonValidationErrors(['exercises.0.sets.0.weight_kg' => 'Il campo peso non si usa per come è registrato questo esercizio.']);
+        ->assertJsonValidationErrors(['exercises.0.sets.0.reps' => 'Il campo ripetizioni non si usa per come è registrato questo esercizio.']);
 });
 
 // --- Refusals -------------------------------------------------------------------------

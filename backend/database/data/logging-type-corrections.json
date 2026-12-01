@@ -52,5 +52,71 @@
     "from": "weight_reps",
     "to": "time",
     "why": "Waves of the rope for a time; the rope is not a weight that changes"
+  },
+  {
+    "id": "Plate_Pinch",
+    "from": "weight_reps",
+    "to": "time",
+    "why": "\"Hold this position for as long as you can\"; the plates' weight kept"
+  },
+  {
+    "id": "Crucifix",
+    "from": "weight_reps",
+    "to": "time",
+    "why": "\"Statically hold weights out to the side for time\""
+  },
+  {
+    "id": "Farmers_Walk",
+    "from": "weight_reps",
+    "to": "distance",
+    "why": "Carried \"for a given distance, typically 50-100 feet\""
+  },
+  {
+    "id": "Yoke_Walk",
+    "from": "weight_reps",
+    "to": "distance",
+    "why": "Carried \"for the given distance as fast as possible\""
+  },
+  {
+    "id": "Rickshaw_Carry",
+    "from": "weight_reps",
+    "to": "distance",
+    "why": "A loaded frame carried to an end point"
+  },
+  {
+    "id": "Sled_Push",
+    "from": "weight_reps",
+    "to": "distance",
+    "why": "A loaded sled pushed as fast as possible"
+  },
+  {
+    "id": "Sled_Drag_-_Harness",
+    "from": "weight_reps",
+    "to": "distance",
+    "why": "A loaded sled pulled, forwards or backwards"
+  },
+  {
+    "id": "Backward_Drag",
+    "from": "weight_reps",
+    "to": "distance",
+    "why": "A loaded sled pulled backwards \"for a given distance\""
+  },
+  {
+    "id": "Bear_Crawl_Sled_Drags",
+    "from": "weight_reps",
+    "to": "distance",
+    "why": "A sled dragged on all fours \"over a given distance\""
+  },
+  {
+    "id": "Sled_Overhead_Backward_Walk",
+    "from": "weight_reps",
+    "to": "distance",
+    "why": "A light sled pulled walking backwards, arms overhead"
+  },
+  {
+    "id": "Prowler_Sprint",
+    "from": "time",
+    "to": "distance",
+    "why": "A loaded sled pushed \"as fast as you can for a short distance\"; cardio, so guessed as time"
   }
 ]

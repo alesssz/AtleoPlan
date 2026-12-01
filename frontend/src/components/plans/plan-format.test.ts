@@ -57,12 +57,14 @@ describe('itemSummary', () => {
     expect(itemSummary(item, options)).toBe('2 sets · 90 sec')
   })
 
-  it('shows times and distances for the exercises logged that way', () => {
-    const plank = testPlanItem({ exercise: testExercise({ logging_type: 'time' }), sets: [testPlanSet({ target_duration_seconds: 60 })] })
-    const run = testPlanItem({ exercise: testExercise({ logging_type: 'distance' }), sets: [testPlanSet({ target_distance_meters: 1500 })] })
+  it('shows times and distances for the exercises logged that way, with a weight held or carried', () => {
+    const plank = testPlanItem({ exercise: testExercise({ logging_type: 'time' }), sets: [testPlanSet({ target_duration_seconds: 60, target_weight_kg: null })] })
+    const run = testPlanItem({ exercise: testExercise({ logging_type: 'distance' }), sets: [testPlanSet({ target_distance_meters: 1500, target_weight_kg: null })] })
+    const walk = testPlanItem({ exercise: testExercise({ logging_type: 'distance' }), sets: [testPlanSet({ target_distance_meters: 40, target_weight_kg: '32.000' })] })
 
     expect(itemSummary(plank, options)).toBe('1 × 1 min · 90 sec')
     expect(itemSummary(run, options)).toBe('1 × 1.5 km · 90 sec')
+    expect(itemSummary(walk, options)).toBe('1 × 40 m · 32 kg · 90 sec')
   })
 })
 

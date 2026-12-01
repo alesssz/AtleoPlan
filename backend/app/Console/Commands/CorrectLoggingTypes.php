@@ -61,7 +61,7 @@ class CorrectLoggingTypes extends Command
                 $counts[$result->outcome->value]++;
                 $plans += $result->plans;
                 $workouts += $result->workouts;
-                if (in_array($result->outcome, [CorrectionOutcome::SkippedInUse, CorrectionOutcome::SkippedWeighted], true)) {
+                if ($result->outcome === CorrectionOutcome::SkippedInUse) {
                     $kept[] = $row['id'];
                 }
             } catch (Throwable $e) {
@@ -73,7 +73,6 @@ class CorrectLoggingTypes extends Command
         $this->info("Already right: {$counts[CorrectionOutcome::AlreadyRight->value]}");
         $this->info("Not in the library: {$counts[CorrectionOutcome::NotFound->value]}");
         $this->info("Kept, changed by an admin: {$counts[CorrectionOutcome::SkippedChangedByHand->value]}");
-        $this->info("Kept, in a plan or a workout with a weight: {$counts[CorrectionOutcome::SkippedWeighted->value]}");
         $this->info("Kept, in a plan or a workout, no conversion to the new type: {$counts[CorrectionOutcome::SkippedInUse->value]}");
         foreach ($kept as $id) {
             $this->line("  {$id}");

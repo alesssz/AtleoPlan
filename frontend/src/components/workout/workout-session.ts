@@ -391,8 +391,9 @@ export function findSet(session: ActiveSession, setId: string): { exercise: numb
  * Whether a set can be ticked: the values the exercise is logged with are there
  * and read as numbers (the backend refuses anything else). The weight may be
  * left empty: on a weighted exercise, a set done with the body alone; on a
- * bodyweight one (pull-ups), no added weight. When typed, it must read. Done as
- * fast as possible, the seconds are needed too.
+ * bodyweight one (pull-ups), no added weight; on a hold or a carry, none held.
+ * When typed, it must read. Done as fast as possible, the seconds are needed
+ * too.
  */
 export function canComplete(set: WorkoutSet, loggingType: LoggingType, forTime = false): boolean {
   const isNumber = (value: number | null) => value !== null && !Number.isNaN(value)
@@ -400,8 +401,8 @@ export function canComplete(set: WorkoutSet, loggingType: LoggingType, forTime =
   switch (loggingType) {
     case 'weight_reps':
     case 'reps': return weightOk && isNumber(parseWhole(set.reps)) && (!forTime || isNumber(parseWhole(set.seconds)))
-    case 'time': return isNumber(parseWhole(set.seconds))
-    case 'distance': return isNumber(parseWhole(set.meters))
+    case 'time': return weightOk && isNumber(parseWhole(set.seconds))
+    case 'distance': return weightOk && isNumber(parseWhole(set.meters))
   }
 }
 
@@ -861,7 +862,7 @@ export function toSessionInput(session: ActiveSession, unit: WeightUnit, now: Da
         return {
           id: set.id,
           set_type: set.set_type,
-          weight_kg: byReps && weight !== null ? toKilograms(weight, unit) : null,
+          weight_kg: weight === null ? null : toKilograms(weight, unit),
           reps: byReps ? parseWhole(set.reps) : null,
           // A timed exercise's seconds, or the time of reps done as fast as possible
           duration_seconds: type === 'time' || isForTime(item) ? parseWhole(set.seconds) : null,

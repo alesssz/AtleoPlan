@@ -32,8 +32,8 @@ use Illuminate\Support\Facades\DB;
  * - **On neither `from` nor `to`**: an admin chose a third type, which is kept.
  * - **In a plan or a workout, from reps to time**: whoever used it while it
  *   was counted in reps wrote the seconds they meant as reps (a plank's
- *   "3 × 30"), so the number moves to seconds, unless a set has a weight,
- *   which a time cannot hold: then it is left alone.
+ *   "3 × 30"), so the number moves to seconds; a weight stays, as the weight
+ *   held (a plate pinch's "3 × 30 at 20 kg").
  * - **In a plan or a workout, any other pair**: left alone, as there is no
  *   conversion that keeps the sets' meaning; SaveSessionRequest would refuse
  *   the old sets under the new type.
@@ -82,14 +82,6 @@ class CorrectLoggingType
             return new CorrectionResult(CorrectionOutcome::SkippedInUse);
         }
 
-        // 0 kg is no weight: nothing is lost
-        $weighted = $planSets->clone()->where('target_weight_kg', '>', 0)->exists()
-            || $loggedSets->clone()->where('weight_kg', '>', 0)->exists();
-
-        if ($weighted) {
-            return new CorrectionResult(CorrectionOutcome::SkippedWeighted);
-        }
-
         return DB::transaction(function () use ($exercise, $to, $items, $planSets, $loggedSets) {
             $planIds = $items->clone()->join('plan_days', 'plan_days.id', '=', 'plan_items.plan_day_id')
                 ->distinct()->pluck('plan_days.plan_id');
@@ -101,21 +93,21 @@ class CorrectLoggingType
 
             // Postgres reads every column's old value in SET, so the reps
             // are still there for the duration. "8–10" becomes 10 s, the
-            // most that was asked; the effort target goes, as a time has none
+            // most that was asked; the weight stays, the one held; the
+            // effort target goes, as a time has none
             $planSets->update([
                 'target_duration_seconds' => DB::raw('coalesce(target_duration_seconds, target_reps_max)'),
                 'target_reps_min' => null,
                 'target_reps_max' => null,
-                'target_weight_kg' => null,
                 'target_rpe' => null,
             ]);
             // Only an exercise counted in reps can be done as fast as possible
             $items->clone()->update(['for_time' => false]);
-            // A set done as fast as possible already has its seconds: they stay
+            // A set done as fast as possible already has its seconds: they
+            // stay. The weight too
             $loggedSets->update([
                 'duration_seconds' => DB::raw('coalesce(duration_seconds, reps)'),
                 'reps' => null,
-                'weight_kg' => null,
             ]);
             // A draft of the plan started before is saved with the warning
             // that the plan was changed elsewhere

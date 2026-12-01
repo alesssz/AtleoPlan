@@ -108,8 +108,8 @@ export interface SummaryOptions {
  * - the working sets and their target: "4 × 8–10". When the sets ask for
  *   different things, each one: "3 × 10/8/6". With no target at all,
  *   "3 sets". A set with no target among others reads "max";
- * - the weight, for an exercise logged with one: "80 kg", or "60–80 kg"
- *   when it changes from set to set; in the user's unit;
+ * - the weight, lifted, held or carried: "80 kg", or "60–80 kg" when it
+ *   changes from set to set; in the user's unit;
  * - the RPE, when every set asks for the same: "RPE 8";
  * - "as fast as possible", the words of the editor's switch, for an
  *   exercise done for time (`for_time`);
@@ -137,7 +137,7 @@ export function itemSummary(item: PlanItem, options: SummaryOptions): string {
     }
   }
 
-  const weights = item.exercise.logging_type === 'weight_reps'
+  const weights = item.exercise.logging_type !== 'reps'
     ? working.flatMap(set => (set.target_weight_kg === null ? [] : [weightIn(Number(set.target_weight_kg), weightUnit)]))
     : []
   if (weights.length > 0) {

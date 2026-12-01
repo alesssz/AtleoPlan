@@ -284,7 +284,8 @@ function setInput(set: DraftSet, loggingType: LoggingType, unit: WeightUnit): Pl
     set_type: set.set_type,
     target_reps_min: range?.min ?? null,
     target_reps_max: range?.max ?? null,
-    target_weight_kg: loggingType === 'weight_reps' && valid(weight) !== null ? toKilograms(weight as number, unit) : null,
+    // Not on reps: the plan asks for none added; the workout may add one
+    target_weight_kg: loggingType !== 'reps' && valid(weight) !== null ? toKilograms(weight as number, unit) : null,
     target_rpe: byReps ? valid(rpe) : null,
     target_duration_seconds: loggingType === 'time' ? valid(seconds) : null,
     target_distance_meters: loggingType === 'distance' ? valid(meters) : null,

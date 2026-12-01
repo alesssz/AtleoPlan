@@ -13,8 +13,8 @@
  * |---------------|----------------------------------------|------------------|
  * | weight × reps | the highest estimated one-rep max      | 82.5×8 beats 85×5 |
  * | reps          | the most added weight, then most reps  | +5×6 beats 12    |
- * | time          | the longest                            | 1:30 beats 1:15  |
- * | distance      | the longest                            | 500 m beats 400 m |
+ * | time          | the most weight held, then the longest | 1:30 beats 1:15; 20 kg · 30 s beats 45 s |
+ * | distance      | the most weight carried, then the longest | 500 m beats 400 m; 32 kg · 30 m beats 24 kg · 40 m |
  * | reps, for time | the most reps, then the fastest       | 50 in 1:05 beats 50 in 1:12 |
  *
  * "For time" is an exercise counted in reps done as fast as possible (a
@@ -60,7 +60,8 @@ export function hasTimedSets(sets: readonly Pick<SetValues, 'duration_seconds'>[
 
 /**
  * A set's score by the rule of its logging type, as a list compared item
- * by item: [estimated one-rep max] or [added weight, reps], [seconds], [meters].
+ * by item: [estimated one-rep max] or [weight, reps], [weight, seconds],
+ * [weight, meters]: the weight first, as for a pull-up's added weight.
  * A set of reps with seconds, done as fast as possible: [weight, reps, the
  * seconds negated], so that fewer seconds score higher.
  */
@@ -72,8 +73,8 @@ function score(set: SetValues, loggingType: LoggingType): number[] {
   switch (loggingType) {
     case 'weight_reps': return [weight * (1 + reps / 30)]
     case 'reps': return [weight, reps]
-    case 'time': return [set.duration_seconds ?? 0]
-    case 'distance': return [set.distance_meters ?? 0]
+    case 'time': return [weight, set.duration_seconds ?? 0]
+    case 'distance': return [weight, set.distance_meters ?? 0]
   }
 }
 
