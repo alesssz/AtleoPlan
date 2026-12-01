@@ -38,6 +38,16 @@ describe('compareExercise', () => {
     expect(compareExercise([run(400)], [run(500)], 'distance')?.verdict).toBe('worse')
   })
 
+  it('a hold or a carry with a weight: the most weight wins, then the longest', () => {
+    const held = (weight: number | null, seconds: number): SetValues => ({ set_type: 'normal', weight_kg: weight, reps: null, duration_seconds: seconds, distance_meters: null })
+    expect(compareExercise([held(20, 30)], [held(null, 45)], 'time')?.verdict).toBe('better')
+    expect(compareExercise([held(20, 30)], [held(20, 40)], 'time')?.verdict).toBe('worse')
+    const carried = (weight: number, meters: number): SetValues => ({ set_type: 'normal', weight_kg: weight, reps: null, duration_seconds: null, distance_meters: meters })
+    // The best set: the heavier, even if shorter
+    expect(bestSet([carried(24, 40), carried(32, 30)], 'distance')).toEqual(carried(32, 30))
+    expect(compareExercise([carried(32, 30)], [carried(24, 40)], 'distance')?.verdict).toBe('better')
+  })
+
   it('reps for time: the same reps in less time wins', () => {
     // 50 in 1:05 against 50 in 1:12
     const race = (seconds: number): SetValues => ({ ...set(null, 50), duration_seconds: seconds })

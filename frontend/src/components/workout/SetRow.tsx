@@ -26,6 +26,16 @@ interface SetHeaderProps {
 }
 
 /**
+ * Whether the Last column leaves a phone's row: a timed exercise has ▶ and
+ * two fields, the weight and the time, which would be cut to "4…" beside it.
+ * Last time's values are in the fields already, and the stopwatch says
+ * "Last time".
+ */
+function lastOnWideOnly(loggingType: LoggingType): string | false {
+  return loggingType === 'time' && 'max-sm:hidden'
+}
+
+/**
  * The titles above the sets, with the rows' own widths. Hidden from screen
  * readers, which hear each field's own name instead.
  */
@@ -35,7 +45,7 @@ export function SetHeader({ loggingType, unit, forTime }: SetHeaderProps) {
   return (
     <div aria-hidden="true" className="mb-2 flex items-center gap-2 px-1 text-xs sm:gap-3 font-bold tracking-wider text-muted-foreground uppercase">
       <span className="w-12 shrink-0 text-center">{t('workout.colSet')}</span>
-      {!forTime && <span className="w-16 shrink-0 text-center">{t('workout.colLast')}</span>}
+      {!forTime && <span className={cn('w-16 shrink-0 text-center', lastOnWideOnly(loggingType))}>{t('workout.colLast')}</span>}
       {fieldsFor(loggingType, unit, t, forTime).map(({ field, label }) => (
         <span key={field} className="min-w-0 flex-1 text-center">{label}</span>
       ))}
@@ -103,7 +113,7 @@ export function SetRow({ set, number, loggingType, unit, forTime, onToggle, onOp
       />
 
       {!forTime && (
-        <span className={cn('w-16 shrink-0 text-center text-sm text-muted-foreground tabular-nums', units && 'leading-tight max-sm:hidden')}>
+        <span className={cn('w-16 shrink-0 text-center text-sm text-muted-foreground tabular-nums', units && 'leading-tight max-sm:hidden', lastOnWideOnly(loggingType))}>
           {units && <span aria-hidden="true" className="block text-[10px] font-bold tracking-wider uppercase">{t('workout.colLast')}</span>}
           {lastText}
         </span>

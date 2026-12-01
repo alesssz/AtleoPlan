@@ -63,6 +63,18 @@ describe('workout-edit', () => {
     expect([...editProblems(edit, 'kg')].sort()).toEqual(['ls-1.reps', 'ls-2.weight', 'ls-3.reps', 'ls-9.seconds'])
   })
 
+  it('keeps the weight of a hold, and checks it as the others', () => {
+    const session = testSessionDetail()
+    session.exercises.push({ id: 'se-3', exercise_id: 92, plan_item_id: null, superset_group: null, notes: null, exercise: testExercise({ id: 92, name: 'Plate Pinch', logging_type: 'time' }), sets: [{ id: 'ls-9', set_type: 'normal', weight_kg: '20.000', reps: null, duration_seconds: 45, distance_meters: null, completed_at: session.started_at }] })
+    const edit = editFrom(session, 'kg', 'en')
+    expect(edit.exercises[2]!.sets[0]!.weight).toBe('20')
+
+    edit.exercises[2]!.sets[0] = { ...edit.exercises[2]!.sets[0]!, weight: '25' }
+    expect(editToInput(session, edit, 'kg').exercises[2]!.sets[0]).toMatchObject({ weight_kg: 25, duration_seconds: 45 })
+    edit.exercises[2]!.sets[0] = { ...edit.exercises[2]!.sets[0]!, weight: '-1' }
+    expect([...editProblems(edit, 'kg')]).toEqual(['ls-9.weight'])
+  })
+
   it('keeps a race\'s time, and requires it', () => {
     const session = testSessionDetail()
     session.exercises[1]!.sets = [{ id: 'ls-7', set_type: 'normal', weight_kg: null, reps: 50, duration_seconds: 72, distance_meters: null, completed_at: session.started_at }]

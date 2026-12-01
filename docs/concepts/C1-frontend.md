@@ -651,6 +651,7 @@ The open day has **Start Day A – Push**, beside the tabs ([C1.17](#c117-workou
 | 10, 8 and 6 reps at 60, 65, 70 kg (a pyramid) | `3 × 10/8/6 · 60–70 kg · 90 sec` |
 | 3 sets to failure, no target, 120 s rest | `3 sets · 2 min` |
 | A plank of 60 s (logged by time) | `1 × 1 min · 90 sec` |
+| A farmer's walk of 40 m with 32 kg (logged by distance) | `1 × 40 m · 32 kg · 90 sec` |
 | 8–10 at 82.5 kg, RPE 8.5, for a reader in pounds | `1 × 8–10 · 181.88 lb · RPE 8.5 · 90 sec`; in Italian `1 × 8–10 · 181,88 lb · RPE 8,5 · 90 s` |
 
 - **Plain functions** taking `t`; `plan-format.test.ts` covers every row above.
@@ -955,7 +956,7 @@ WorkoutPage              /session/:id: loads the workout from the phone; none �
 | `components/workout/finish-workout.ts`, `FinishButton.tsx` | Finishing, and its confirmation: shared by workout mode and `ResumeBanner` |
 | `components/workout/set-fields.ts` | `fieldsFor()`: a set's fields by logging type, shared by rows, header and stepper |
 | `components/workout/stepper.ts` | The stepper's arithmetic (C1.17.7) |
-| `components/workout/clock.ts`, `set-text.ts` | `clock(245)` is `"4:05"`; `loggedSetText()` writes a set as "80×8" |
+| `components/workout/clock.ts`, `set-text.ts` | `clock(245)` is `"4:05"`; `loggedSetText()` writes a set as "80×8", or "32 kg · 40 m" with a weight held or carried |
 | `components/workout/layout.ts` | `WORKOUT_COLUMN`, the side margins every part shares |
 | `components/workout/useStartWorkout.ts`, `ResumeBanner.tsx` | Starting and resuming, shared with Home ([C1.18](#c118-home)) |
 | `components/workout/usePrepareWorkouts.ts` | Online, reads ahead what Start needs offline: the plan and each day's last sets |
@@ -990,7 +991,7 @@ dispatch({ type: 'adjustRest', seconds: 15 })
 - **"Now" is a parameter** of actions and readers (`elapsedSeconds(session, now)`), so tests choose the moment.
 - **The clock excludes pauses:** `elapsed = accumulated_seconds + (now − running_since)`, with `running_since` null while paused. ✕ dispatches `pause`; reopening, `resume`, which leaves alone a workout paused on screen with ⏸ (C1.17.13).
 - **Values are text, as typed.** ✓ is enabled only when the fields of the exercise's logging type parse as numbers (`canComplete()`), so the backend never receives a set it would refuse.
-- **The weight may stay empty:** on a weighted exercise, a set with the body alone; on a bodyweight one (pull-ups, `reps`), the column is **+kg**, the added weight. `toSessionInput()` sends `null` when empty ([D3.6.3](../design/D3-data-model.md#d363-logged_sets)).
+- **The weight may stay empty:** on a weighted exercise, a set with the body alone; on a bodyweight one (pull-ups, `reps`), the column is **+kg**, the added weight; on one logged by time or distance, **kg** before the seconds or metres, the weight held or carried. `toSessionInput()` sends `null` when empty ([D3.6.3](../design/D3-data-model.md#d363-logged_sets)), whatever the type.
 - **One screen per run.** `stations(session)` splits the workout into runs, an exercise alone or a whole superset (`supersetOf()`, neighbours with the same `superset_group`), as `groupSupersets()` does for the plan's page. `current` stays an exercise's index, so stored workouts read the same; the screen shows its run. The dots, "Exercise 2 of 4", Previous and Next count runs, and go to a run's first exercise. A superset is `SupersetRounds`, a `<section>` named "Superset: A + B" with the plan's lime bar, **read by round** as it is done (hang → pull-ups → rest, three times). A round holds the sets at the same position of each exercise; one with fewer sets drops out of the last rounds. **What is not needed now is a line that opens**, so six rounds of four exercises fit a phone:
   - **Rounds.** `roundBlocks()` (`superset-rounds.ts`, tested on its own) decides what shows: the round of the set marked next is open, always on its own, a `<section>` named "Round 2", holding each exercise's set in a `role="group"` named by the exercise (which keeps a round's two "Tick: Set 1" apart for screen readers and tests), then "Then rest 90 s", the rest of the round's last exercise. The other rounds are buttons, "Round 1, done: 30 s · 5" (`aria-expanded="false"`), their text from `workoutSetText()` (`set-text.ts`, the in-progress sibling of `loggedSetText()`); `MERGE_ROUNDS_FROM` (2) or more closed rounds in a row of the same state merge, "Rounds 1–3". A tap adds the line's span to `opened`, local state, with its state then (`done`); a round whose state has changed since leaves it, so rounds unticked one by one fall back to lines "to do" and merge, and a round to do opened ahead closes once done: one round opens as its card, a merged span as one compact block (`kind: 'span'`) with every round's rows, each group named "Round 2: Pullups", and no rests between them. Lines and title bars are full-width buttons with a chevron (`aria-expanded`); a title bar closes what it heads (`closeRounds()`). The round in progress closes too: `currentClosed` holds its index, and `roundBlocks()` then shows it as a line of its own (`current: true`, never merged, outlined in lime). No reset is needed: when the round ends, the next set's round is not the one closed, so it opens.
   - **Headers.** From `GROUP_HEADERS_FROM` (3) exercises, a phone shows a button, "3 exercises" with the names and overlapping photos, that toggles the headers' list (`aria-expanded`, `aria-controls`); the list is one element whose `max-sm:hidden` comes and goes, so nothing is drawn twice. From the tablet up the headers sit side by side, up to four a row.
@@ -1007,7 +1008,7 @@ dispatch({ type: 'adjustRest', seconds: 15 })
 
   `supersetNext(session, index)` is the next exercise of the round with work left, or `null` at the round's end, which is how the reducer decides whether the round is over. `nextInRound(session, run)` is the set marked: round by round, the first unticked set of each exercise in turn (A 1, B 1, A 2…), passed to `SetRow` as `upcoming` (a faint ring, `aria-current="step"`), its round outlined, and scrolled to by an effect when it changes on the same screen. Exercises with nothing left, or skipped, have no turn, since supersets often pair different set counts. A rest of 0 starts no timer.
 - **Set numbers** come from `setNumbers()`: warm-ups are counted apart, so working sets are 1, 2, 3 after any warm-ups (`W W 1 2 3`). Screen readers hear the same names ("Set 1, kg: 80", "Tick: Set 1").
-- **Header and rows align** because both build their fields with `fieldsFor()` and share widths (`w-12`, `w-16`, `flex-1`, `w-12`).
+- **Header and rows align** because both build their fields with `fieldsFor()` and share widths (`w-12`, `w-16`, `flex-1`, `w-12`). An exercise logged by time hides Last below `sm` in both (`lastOnWideOnly()`): beside ▶, its two fields would be cut to "4…".
 - **Added exercises.** **Add exercises** opens `ExercisePicker`; each pick is built by `exerciseFrom()` (one set per set of last time, or one empty set; the default rest; no plan item) outside the reducer, because it makes UUIDs, then dispatched as `{ type: 'addExercises', exercises }`.
 - **A free workout** (`startFreeSession(now)`, from Home) has no plan, day or exercises. Until the first exercise is added it shows only **Add exercises** and **Cancel workout**, which discards it.
 - **At Finish,** `toSessionInput()` sends every exercise with **only its ticked sets**, only the values its logging type uses, weights in kilograms. An exercise with none ticked is sent empty, as skipped; the menu's note goes as `notes`.
@@ -1462,7 +1463,7 @@ compareExercise(sets, previous, loggingType)
 |---|---|---|
 | weight × reps | the highest estimated one-rep max, Epley: weight × (1 + reps / 30) | 82.5×8 (104.5) beats 85×5 (99.2) |
 | reps | most added weight, then most reps | +5×6 beats 12; 12 beats 10 |
-| time, distance | the longest | 1:30 beats 1:15 |
+| time, distance | most weight held or carried, then the longest | 1:30 beats 1:15; 20 kg · 30 s beats 45 s |
 | reps, as fast as possible | most reps, then shortest time; only against the same kind ([C1.17.9](#c1179-exercises-done-as-fast-as-possible)) | 50 in 1:05 beats 50 in 1:12 |
 
 - **Warm-ups never count;** an exercise with only warm-ups, or skipped, gets `null` and is not counted.

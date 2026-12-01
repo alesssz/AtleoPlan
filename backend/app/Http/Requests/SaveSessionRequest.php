@@ -74,19 +74,21 @@ class SaveSessionRequest extends FormRequest
 
     /**
      * The fields each way of logging may fill or leave empty. The weight is
-     * one: on weight_reps, empty for a set done with the body alone (lunges
-     * without dumbbells); on reps, the added weight of a weighted pull-up or
-     * dip, empty for the body alone. The seconds are another, on both: the time
-     * taken by a set done as fast as possible, "50 push-ups in 1:12" (a plan
-     * item with `for_time`). Any field in neither list must be empty.
+     * one, on every type: on weight_reps, empty for a set done with the body
+     * alone (lunges without dumbbells); on reps, the added weight of a
+     * weighted pull-up or dip; on time, what is held (a plate pinched, a
+     * weighted plank); on distance, what is carried or dragged (a farmer's
+     * walk, a sled). The seconds are another, on weight_reps and reps: the
+     * time taken by a set done as fast as possible, "50 push-ups in 1:12" (a
+     * plan item with `for_time`). Any field in neither list must be empty.
      *
      * @var array<string, list<string>>
      */
     private const OPTIONAL_BY_LOGGING = [
         'weight_reps' => ['weight_kg', 'duration_seconds'],
         'reps' => ['weight_kg', 'duration_seconds'],
-        'time' => [],
-        'distance' => [],
+        'time' => ['weight_kg'],
+        'distance' => ['weight_kg'],
     ];
 
     /**

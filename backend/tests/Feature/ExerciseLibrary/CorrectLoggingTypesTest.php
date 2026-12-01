@@ -142,21 +142,22 @@ describe('an exercise already in a plan or a workout', function () {
         expect($used['held']->fresh()->duration_seconds)->toBe(30);
     });
 
-    // Scenario: a weight held for a time, such as a plate pinch: the time has
-    // no place for the kilograms, so nothing changes
-    it('leaves it alone when a set has a weight', function (string $where) {
+    // Scenario: a weight held for a time, such as a plate pinch's "3 × 30 at
+    // 20 kg": the time keeps the kilograms, the weight held
+    it('keeps the weight of its sets', function () {
         $plank = guessedExercise('Plank', LoggingType::WeightReps);
         $used = plankInUse($plank);
-        $where === 'plan'
-            ? $used['planned']->update(['target_weight_kg' => 20])
-            : $used['held']->update(['weight_kg' => 20]);
+        $used['planned']->update(['target_weight_kg' => 20]);
+        $used['held']->update(['weight_kg' => 20]);
 
         expect(app(CorrectLoggingType::class)->correct('Plank', LoggingType::WeightReps, LoggingType::Time)->outcome)
-            ->toBe(CorrectionOutcome::SkippedWeighted)
-            ->and($plank->fresh()->logging_type)->toBe(LoggingType::WeightReps)
-            ->and($used['planned']->fresh()->target_reps_max)->toBe(30)
-            ->and($used['held']->fresh()->reps)->toBe(30);
-    })->with(['plan', 'workout']);
+            ->toBe(CorrectionOutcome::Corrected)
+            ->and($plank->fresh()->logging_type)->toBe(LoggingType::Time)
+            ->and($used['planned']->fresh()->only(['target_duration_seconds', 'target_weight_kg']))
+            ->toBe(['target_duration_seconds' => 30, 'target_weight_kg' => '20.000'])
+            ->and($used['held']->fresh()->only(['reps', 'duration_seconds', 'weight_kg']))
+            ->toBe(['reps' => null, 'duration_seconds' => 30, 'weight_kg' => '20.000']);
+    });
 
     it('leaves it alone when the new type has no conversion', function (string $usedBy) {
         $plank = guessedExercise('Plank', LoggingType::Reps);
@@ -205,15 +206,16 @@ it('says how many plans and workouts it changed', function () {
         ->assertSuccessful();
 });
 
-// Scenario: Battling Ropes logged with a weight; the command must say which
-// exercise it kept, so the person running it can decide what to do
+// Scenario: a farmer's walk already logged as weight and reps, whose reps may
+// have meant metres, steps or seconds; the command must say which exercise it
+// kept, so the person running it can decide what to do
 it('names the exercises it kept', function () {
-    $ropes = guessedExercise('Battling_Ropes', LoggingType::WeightReps);
-    LoggedSet::factory()->create(['session_exercise_id' => SessionExercise::factory()->create(['exercise_id' => $ropes->id])]);
+    $walk = guessedExercise('Farmers_Walk', LoggingType::WeightReps);
+    LoggedSet::factory()->create(['session_exercise_id' => SessionExercise::factory()->create(['exercise_id' => $walk->id])]);
 
     $this->artisan('exercises:correct-logging-types')
-        ->expectsOutputToContain('Kept, in a plan or a workout with a weight: 1')
-        ->expectsOutputToContain('  Battling_Ropes')
+        ->expectsOutputToContain('Kept, in a plan or a workout, no conversion to the new type: 1')
+        ->expectsOutputToContain('  Farmers_Walk')
         ->assertSuccessful();
 });
 
@@ -233,6 +235,17 @@ it('has a file whose "from" is what the import guesses', function () {
         'Balance_Board' => ['strength', 'other'],
         'Downward_Facing_Balance' => ['strength', 'exercise ball'],
         'Battling_Ropes' => ['strength', 'other'],
+        'Plate_Pinch' => ['strength', 'other'],
+        'Crucifix' => ['strongman', 'other'],
+        'Farmers_Walk' => ['strongman', 'other'],
+        'Yoke_Walk' => ['strongman', 'other'],
+        'Rickshaw_Carry' => ['strongman', 'other'],
+        'Sled_Push' => ['strongman', 'other'],
+        'Sled_Drag_-_Harness' => ['strongman', 'other'],
+        'Backward_Drag' => ['strongman', 'other'],
+        'Bear_Crawl_Sled_Drags' => ['strongman', 'other'],
+        'Sled_Overhead_Backward_Walk' => ['strength', 'other'],
+        'Prowler_Sprint' => ['cardio', 'other'],
     ];
 
     $rows = loggingTypeCorrections();

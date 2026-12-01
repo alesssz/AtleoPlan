@@ -16,9 +16,9 @@ enum LoggingType: string
     /** Repetitions with the body's own weight: push-ups, pull-ups; maybe an added weight (a belt with a plate), stored in weight_kg. */
     case Reps = 'reps';
 
-    /** A duration: plank, wall sit. */
+    /** A duration: plank, wall sit; maybe a weight held (a plate pinched, a weighted plank). */
     case Time = 'time';
 
-    /** A distance: rowing, running. */
+    /** A distance: rowing, running; maybe a weight carried or dragged (a farmer's walk, a sled). */
     case Distance = 'distance';
 }

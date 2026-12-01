@@ -22,7 +22,4 @@ enum CorrectionOutcome: string
 
     /** In a plan or a workout, and no conversion of its sets to the new type keeps their meaning: left alone. */
     case SkippedInUse = 'skipped_in_use';
-
-    /** In a plan or a workout with a weight, which the new type cannot hold: left alone, or the kilograms would be lost. */
-    case SkippedWeighted = 'skipped_weighted';
 }

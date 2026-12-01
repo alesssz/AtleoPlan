@@ -80,7 +80,7 @@ export function SupersetRounds({ session, group, unit, summaryOf, stopwatchFor, 
 
   /** "30 s · 5": a round's sets, in order. */
   const roundText = (round: number) => inRound(round)
-    .map(({ item }) => workoutSetText(item.sets[round]!, item.exercise.logging_type, language, isForTime(item)))
+    .map(({ item }) => workoutSetText(item.sets[round]!, item.exercise.logging_type, unit, language, isForTime(item)))
     .join(' · ')
 
   const openRounds = (from: number, to: number, done: boolean) => setOpened(previous => [...closeRounds(previous, from, to), { from, to, done }])

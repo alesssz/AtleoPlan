@@ -42,10 +42,11 @@ export function EditorSet({ set, at, loggingType, dispatch, errorOf, unit, showR
   // inputMode picks the phone's keyboard: reps need the dash, so text
   const fields: { field: SetField, label: string, inputMode: 'text' | 'numeric' | 'decimal', placeholder: string }[] = []
   if (loggingType === 'weight_reps' || loggingType === 'reps') fields.push({ field: 'reps', label: t('plans.editor.reps'), inputMode: 'text', placeholder: '8-10' })
-  if (loggingType === 'weight_reps') fields.push({ field: 'weight', label: t('plans.editor.weight', { unit }), inputMode: 'decimal', placeholder: unit })
-  if (showRpe && (loggingType === 'weight_reps' || loggingType === 'reps')) fields.push({ field: 'rpe', label: t('plans.editor.rpe'), inputMode: 'decimal', placeholder: 'RPE' })
   if (loggingType === 'time') fields.push({ field: 'seconds', label: t('plans.editor.seconds'), inputMode: 'numeric', placeholder: 's' })
   if (loggingType === 'distance') fields.push({ field: 'meters', label: t('plans.editor.meters'), inputMode: 'numeric', placeholder: 'm' })
+  // What a hold holds or a carry carries, as the bench press's weight
+  if (loggingType !== 'reps') fields.push({ field: 'weight', label: t('plans.editor.weight', { unit }), inputMode: 'decimal', placeholder: unit })
+  if (showRpe && (loggingType === 'weight_reps' || loggingType === 'reps')) fields.push({ field: 'rpe', label: t('plans.editor.rpe'), inputMode: 'decimal', placeholder: 'RPE' })
 
   const errors = fields.flatMap(({ field }) => {
     const message = errorOf(`${path}.${field}`)
