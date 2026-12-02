@@ -65,7 +65,7 @@ export function ProgressPage() {
             <h2 id="latest-title" className="font-heading text-lg font-extrabold tracking-tight">{t('progress.latestTitle')}</h2>
             <ul className="flex flex-col gap-3">
               {latest.map(session => (
-                <li key={session.id}><SessionRow session={session} /></li>
+                <li key={session.id}><SessionRow session={session} withMonth /></li>
               ))}
             </ul>
             <Button asChild variant="outline" size="xl" className="self-start">
