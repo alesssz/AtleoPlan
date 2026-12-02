@@ -14,6 +14,7 @@ use App\Http\Controllers\ExercisePhotoController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MuscleController;
 use App\Http\Controllers\PlanController;
+use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\WorkoutSessionController;
 use Illuminate\Support\Facades\Route;
 
@@ -63,6 +64,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/sessions', [WorkoutSessionController::class, 'index']);
         Route::get('/sessions/last-sets', [WorkoutSessionController::class, 'lastSets']);
         Route::get('/sessions/calendar', [WorkoutSessionController::class, 'calendar']);
+        Route::get('/progress/muscle-sets', [ProgressController::class, 'muscleSets']);
         Route::get('/sessions/{session}', [WorkoutSessionController::class, 'show'])->whereUuid('session');
         Route::put('/sessions/{session}', [WorkoutSessionController::class, 'save'])->whereUuid('session');
         Route::delete('/sessions/{session}', [WorkoutSessionController::class, 'destroy'])->whereUuid('session');

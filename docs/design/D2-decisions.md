@@ -40,7 +40,7 @@ Before buying a domain or opening store accounts, the name is checked against do
 | UI | **Tailwind + shadcn/ui** (Radix base, Nova preset), **Lucide** icons, **Inter** served by the app | Components copied into the project, fully editable; the font bundled rather than from Google Fonts, so it works offline | Component libraries that can't be changed from inside |
 | Forms | **react-hook-form + zod** | Validation shared between forms and API types | — |
 | Drag and drop | **dnd-kit** | Touch and keyboard support | — |
-| Charts | **Recharts** | Simple line and bar charts | — |
+| Charts | **Recharts** | Simple line and bar charts; loaded with a chart only, not with the app's start | — |
 | Translations | **react-i18next** (frontend), Laravel language files and **spatie/laravel-translatable** (backend) | See [D2.4](#d24-languages) | — |
 | Tests | **Pest** (backend), **Vitest** + Testing Library (frontend), **Playwright** (end to end) | Vitest runs on Vite's own configuration | — |
 | Local development | **Backend in Docker**, **frontend directly on the host** (macOS or Windows) with Node 24 (pinned in `.nvmrc`) ([S1.7](../start/S1-setup.md#s17-the-frontend-on-the-host)) | The backend needs PHP, its extensions and ffmpeg, which stay off the host, and runs the same image as production. The frontend needs only Node; VS Code's TypeScript and ESLint read `frontend/node_modules` from the host; Vite's hot reload is faster on the host's own disk. In production the React app is static files served by Caddy, so the dev server has no production twin to match | Frontend in Docker: `node_modules` would live in a Docker volume, invisible to VS Code (or installed twice), and hot reload is slower through Docker's file sharing on macOS |

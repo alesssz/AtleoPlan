@@ -23,7 +23,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-8 Write a plan in a spreadsheet, and import it](#feat-8-write-a-plan-in-a-spreadsheet-and-import-it)
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
   - [FEAT-22 The active plan's days on Progress](#feat-22-the-active-plans-days-on-progress)
-  - [FEAT-23 Progress in tabs, and its overview](#feat-23-progress-in-tabs-and-its-overview)
   - [FEAT-24 Personal records](#feat-24-personal-records)
 - [BE](#be)
   - [BE-7 Sign-up says that an address is taken](#be-7-sign-up-says-that-an-address-is-taken)
@@ -60,7 +59,7 @@ This page is not a numbered section of the docs: it changes all the time, and it
 
 Phase 1 ([D1.8](../design/D1-ui.md#d18-release-phases-and-open-questions)) is built: the exercise library, sign-in (Google included), the admin panel, the plans, workout mode, Home, the summary and history, and offline the app, its screens already seen, the workouts and the preferences; the tables are in [D3. Data model](../design/D3-data-model.md). What remains of working offline is postponed: [FEAT-3](#feat-3-workout-mode-and-home).
 
-Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan), [UI-11](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room). Phase 2: **Progress**, one branch each, in this order: [FEAT-23](#feat-23-progress-in-tabs-and-its-overview), [FEAT-7](#feat-7-an-exercises-own-progress), [FEAT-24](#feat-24-personal-records), [FEAT-5](#feat-5-new-records-during-a-workout), [FEAT-22](#feat-22-the-active-plans-days-on-progress); then [FEAT-11](#feat-11-videos-of-an-exercise), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
+Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan), [UI-11](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room). Phase 2: **Progress**, one branch each, in this order: [FEAT-7](#feat-7-an-exercises-own-progress), [FEAT-24](#feat-24-personal-records), [FEAT-5](#feat-5-new-records-during-a-workout), [FEAT-22](#feat-22-the-active-plans-days-on-progress); then [FEAT-11](#feat-11-videos-of-an-exercise), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
@@ -172,7 +171,7 @@ Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-
 
 **What is missing.** Progress's **Exercises** tab and an exercise's progress ([D1.4.12](../design/D1-ui.md#d1412-progress)): the chart over time of the measure that fits its logging type, the best set, the volume per workout for weights, the most reps at each weight, its workouts each against the one before; the same in the **My history** tab of the exercise's page ([D1.4.4](../design/D1-ui.md#d144-exercise-details)). History lists whole workouts only.
 
-**Where.** A new endpoint, `GET /api/exercises/{id}/sets?from=&to=`: the user's finished workouts with that exercise, each with its sets, newest first; the list of exercises done for the tab. In the app, `/progress/exercises` and `/progress/exercises/:id`, Recharts as in [FEAT-23](#feat-23-progress-in-tabs-and-its-overview), and the pieces shared with the exercise's page.
+**Where.** A new endpoint, `GET /api/exercises/{id}/sets?from=&to=`: the user's finished workouts with that exercise, each with its sets, newest first; the list of exercises done for the tab. In the app, `/progress/exercises` and `/progress/exercises/:id`, Recharts as in and the pieces shared with the exercise's page.
 
 **Recommended.** The server sends the sets as they are; the measures are worked out in the browser by the rules `compare.ts` already holds ([D2.8](../design/D2-decisions.md#d28-workout-rules)), so they live in one place. One exercise's sets over a year are a few hundred rows. Done when each logging type draws its measure, the periods change the chart, and the exercise's page shows the same.
 
@@ -207,23 +206,9 @@ Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-
 
 **What is missing.** At the bottom of Progress's Overview ([D1.4.12](../design/D1-ui.md#d1412-progress)), the active plan's days, one row each: how many times it was done, when last, its real duration on average against its estimate. Comparing the days is the point: which is skipped, which runs long. Durations rather than volumes, which add up unlike exercises ([D2.8](../design/D2-decisions.md#d28-workout-rules)).
 
-**Where.** `plan_day_id` added to `GET /api/sessions/calendar`'s rows; the estimates are `GET /api/home`'s days. The rows in the browser, as the weeks of [FEAT-23](#feat-23-progress-in-tabs-and-its-overview).
+**Where.** `plan_day_id` added to `GET /api/sessions/calendar`'s rows; the estimates are `GET /api/home`'s days. The rows in the browser, as the Overview's weeks ([C1.22](../concepts/C1-frontend.md#c122-progress)).
 
-**Recommended.** After FEAT-23, whose Overview it ends. Done when each day of the active plan shows its count, last time and durations, a day never done says so, and no active plan shows nothing.
-
-### FEAT-23 Progress in tabs, and its overview
-
-**Priority:** medium · **Kind:** feature, phase 2 · **Found:** 2026-12-02
-
-**What is missing.** Progress is the three latest workouts and a "Coming soon" card. [D1.4.12](../design/D1-ui.md#d1412-progress) gives it four tabs, Overview, Exercises, Records, History, each with its own address, and an Overview: this week's workouts and minutes, the streak of weeks, the last 12 weeks as bars, the sets per muscle group this week, the recent records.
-
-**Where.**
-- **The tabs** as Profile's (`FillTabsList`), but each a route: `/progress`, `/progress/exercises`, `/progress/records`, `/progress/history`; History's page moves under its tab, Home's calendar still opens it filtered on a day. A tab shows once its screen exists: this branch brings Overview and History.
-- **The weeks** in the browser from `GET /api/sessions/calendar`, which already gives a year of workouts with their durations: only the device knows where its week begins.
-- **Sets per muscle group:** a new endpoint, `GET /api/progress/muscle-sets?from=&to=`, the working sets per primary muscle in the span (the device's midnights, as the calendar's).
-- **Recharts** ([D2.2](../design/D2-decisions.md#d22-stack)), new, loaded with Progress only (`lazy()`), not with the app's start.
-
-**Recommended.** The first of Progress's branches: the rest go into its tabs. Recent records come with [FEAT-24](#feat-24-personal-records). Done when the four numbers match the calendar's, a week with no workout breaks the streak, and Home's calendar still opens a day's workouts.
+**Recommended.** At the bottom of the Overview, after the records. Done when each day of the active plan shows its count, last time and durations, a day never done says so, and no active plan shows nothing.
 
 ### FEAT-24 Personal records
 

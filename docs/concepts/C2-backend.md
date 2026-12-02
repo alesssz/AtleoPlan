@@ -404,6 +404,7 @@ The server side of workout mode, history and Home ([D1.4.2](../design/D1-ui.md#d
 | `GET /api/sessions/{uuid}` | One whole workout with totals; `meta.last_sets`: last time for each exercise, before this workout | 200; 403; 404, also when deleted |
 | `DELETE /api/sessions/{uuid}` | Soft-deletes it | 204; 403 |
 | `GET /api/sessions/last-sets?exercises=12,40` | Per exercise, the sets of the last finished workout that had it | 200; 422 |
+| `GET /api/progress/muscle-sets?from=…&to=…` | Progress's working sets per muscle group in the span (`ProgressController`): warm-ups left out, each set counted for every primary muscle of its exercise, most first. The calendar's span rules | 200; 422 |
 | `GET /api/home` | Active plan's days with estimated duration, suggested day, last day done, open workout, finished workouts of the last 32 days | 200 |
 
 **`PUT` to the workout's own address, no `POST`.** The phone mints the UUID at Start, possibly offline ([D3.2.1](../design/D3-data-model.md#d321-which-kind-of-id)). `PUT` creates (201) then replaces (200): idempotent, so the phone's queue can resend after a lost answer without duplicating. `{session}` is not route-model-bound, since the row may not exist; `whereUuid('session')` makes anything else a 404.

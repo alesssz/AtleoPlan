@@ -6,10 +6,8 @@ import { fakeApi, renderRoutes, signedInAs } from '@/test/auth-helpers'
 import { testSessionDetail, testWorkoutSession } from '@/test/session-helpers'
 import { HistoryDetailPage } from './HistoryDetailPage'
 import { HistoryPage } from './HistoryPage'
-import { ProgressPage } from './ProgressPage'
 
 const routes = [
-  { path: 'progress', element: <ProgressPage /> },
   { path: 'progress/history', element: <HistoryPage /> },
   { path: 'progress/history/:id', element: <HistoryDetailPage /> },
   { path: '/', element: <p>home</p> },
@@ -191,25 +189,5 @@ describe('HistoryDetailPage', () => {
 
     expect(await screen.findByText('No workouts yet')).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Filter by date' })).not.toBeInTheDocument()
-  })
-})
-
-describe('ProgressPage', () => {
-  it('shows the three latest workouts and the way to all of them; charts are coming', async () => {
-    fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/sessions': sessionPage([...three, testWorkoutSession({ id: 's-0' })]) })
-    renderRoutes(routes, '/progress')
-
-    const latest = await screen.findByRole('region', { name: 'Latest workouts' })
-    expect(within(latest).getAllByRole('listitem')).toHaveLength(3)
-    expect(screen.getByRole('link', { name: 'All workouts' })).toHaveAttribute('href', '/progress/history')
-    expect(within(screen.getByRole('region', { name: 'Charts and records' })).getByText('Coming soon')).toBeInTheDocument()
-  })
-
-  it('leads to Home before the first workout', async () => {
-    fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/sessions': sessionPage([]) })
-    renderRoutes(routes, '/progress')
-
-    expect(await screen.findByRole('heading', { name: 'Your progress starts with the first workout' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Start a workout' })).toHaveAttribute('href', '/')
   })
 })

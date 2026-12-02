@@ -19,6 +19,7 @@ Recipes for the React app: a new page, data from the API, a form, tests, transla
   - [H3.8.4 The app with no network](#h384-the-app-with-no-network)
 - [H3.9 A shadcn/ui component](#h39-a-shadcnui-component)
 - [H3.10 When something goes wrong](#h310-when-something-goes-wrong)
+- [H3.12 A chart](#h312-a-chart)
 - [H3.11 Commands at a glance](#h311-commands-at-a-glance)
 
 ---
@@ -230,6 +231,16 @@ make fix                    # quotes and semicolons to our style
 | `ReferenceError: vi is not defined` | `vi` not imported | `import { vi } from 'vitest'` |
 
 Setup problems: [S1.10](../start/S1-setup.md#s110-troubleshooting).
+
+---
+
+## H3.12 A chart
+
+1. **One file imports Recharts** and exports the chart as its default, so it can be split off: `components/thing/ThingChart.tsx`, like `WeeksChart`.
+2. **The section around it** imports it with `lazy(() => import('./ThingChart'))` inside `<Suspense fallback={<Skeleton … />}>`, the skeleton the chart's height, so the page does not jump. The app's start never loads Recharts.
+3. **Colours from the theme's variables** (`var(--primary)`, `var(--muted-foreground)`), which follow light and dark; never a hex. A bar's own colour comes from `shape`, as `Cell` is deprecated.
+4. **The chart is `aria-hidden`,** and the same numbers are written beside it for screen readers (a `sr-only` list or table), never colour alone ([D1.7](../design/D1-ui.md#d17-responsive-layout-and-accessibility)). Tests read that list, with the chart mocked away (`vi.mock`): jsdom draws none, and a lazy Recharts slows the next test.
+5. **Check it at a phone's width** ([H3.8.1](#h381-phone-tablet-and-desktop-widths)): labels that do not fit are thinned (`interval`), not shrunk.
 
 ---
 
