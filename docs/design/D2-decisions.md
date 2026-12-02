@@ -176,8 +176,19 @@ Free tiers change often: they are checked again when the app is first deployed.
 - **Set types from the MVP:** normal, warm-up, drop set, to failure.
 - **Warm-up sets count neither for volume nor for records**, or the statistics would be inflated.
 - **Estimated one-rep max:** Epley formula, weight × (1 + reps / 30), on every set that is not a warm-up.
-- **Volume:** sets × reps × weight, warm-up excluded, **per exercise** (and, in phase 2, per muscle group). Only the weight that is known counts: a set with the body alone adds nothing, a weighted pull-up adds its added weight (+10 kg × 6 = 60 kg). A weight held or carried adds nothing either, having no reps (a farmer's walk, 32 kg · 40 m). The body's own weight is not known, so bodyweight work is followed by its reps rather than by volume.
+- **Volume:** sets × reps × weight, warm-up excluded, **per exercise** only. A muscle group is followed by its **working sets** per week instead (of the exercises where it is a primary muscle): they add up across exercises, and count the body alone. Only the weight that is known counts: a set with the body alone adds nothing, a weighted pull-up adds its added weight (+10 kg × 6 = 60 kg). A weight held or carried adds nothing either, having no reps (a farmer's walk, 32 kg · 40 m). The body's own weight is not known, so bodyweight work is followed by its reps rather than by volume.
 - **No workout volume.** A workout's or a week's volume, everything added together, is not shown: it adds up unlike exercises (a kilogram of squat is not a kilogram of curl), and counts nothing done with the body alone, so a calisthenics workout weighed 0. A workout shows its time, exercises, sets and **reps** (the body alone included); a week its workouts, sets and **minutes**. Volume stays beside each exercise with weights.
+- **Records, per exercise,** on working sets (warm-ups excluded), each kind the best ever done:
+
+  | Logging type | Records |
+  |---|---|
+  | weight × reps | the heaviest weight; the highest estimated one-rep max |
+  | reps | the most reps in a set; the heaviest added weight |
+  | time | the longest; the heaviest weight held |
+  | distance | the longest; the heaviest weight carried |
+  | reps done as fast as possible | the most reps, then the shortest time; kept apart from the exercise's other sets, as last time is |
+
+  A set **breaks** a record when it beats every set of that kind before it. The first time an exercise is done sets its records without breaking any, as it is "first time" against last time. The most reps at each weight shows on the exercise's progress, never as a record broken: every new weight would be one.
 - **Better than last time, exercise by exercise.** Each exercise is compared with the last time it was done, in any plan, by its best set, the rule fitting how it is logged: weight × reps by the estimated one-rep max; reps by the added weight, then the reps; time and distance by the weight held or carried, then the longest; reps done as fast as possible by the reps, then the shortest time, and only against last time done the same way. When the best sets tie, the total reps decide. The verdict is better, the same, lower, or first time; the summary and history count them ("2 better · 1 same", [D1.4.10](D1-ui.md#d1410-workout-summary)). This works for bodyweight exercises, which a volume cannot.
 
 ---

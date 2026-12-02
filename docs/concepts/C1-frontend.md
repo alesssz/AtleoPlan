@@ -543,7 +543,7 @@ An admin sees an **Administration** group in Profile's About tab with **Open**: 
 | `/exercises/:id` | `ExerciseDetailPage` | `AddToPlanButton` ([C1.16.10](#c11610-adding-from-an-exercises-page)), `ExercisePhotos`, `MuscleChips`, a description list, `AlertDialog` for delete; `useExercise()`, `useDeleteExercise()` |
 | `/exercises/new`, `/exercises/:id/edit` | `ExerciseEditorPage` | `ExerciseForm` with `exercise-form.ts`; `ExercisePhotoManager` on edit; `useCreateExercise()`, `useUpdateExercise()` |
 
-**Not built yet:** the "My history" tab ([FEAT-7](../project/backlog.md#feat-7-an-exercises-own-history)), videos ([FEAT-11](../project/backlog.md#feat-11-videos-of-an-exercise)), offline-disabled buttons ([FEAT-3](../project/backlog.md#feat-3-workout-mode-and-home)).
+**Not built yet:** the "My history" tab ([FEAT-7](../project/backlog.md#feat-7-an-exercises-own-progress)), videos ([FEAT-11](../project/backlog.md#feat-11-videos-of-an-exercise)), offline-disabled buttons ([FEAT-3](../project/backlog.md#feat-3-workout-mode-and-home)).
 
 ### C1.14.2 A list one page at a time
 
@@ -1488,7 +1488,7 @@ compareExercise(sets, previous, loggingType)
 - **Delete** (`useDeleteSession`), from ⋯, removes the workout's cached copies, marks the lists and Home stale, and opens history.
 - **Progress** shows the first three rows of the same `useSessions()` query, so **All workouts** opens from the cache.
 
-**Not built yet:** an exercise's own history ([FEAT-7](../project/backlog.md#feat-7-an-exercises-own-history)), records ([FEAT-5](../project/backlog.md#feat-5-new-records-during-a-workout)), Progress charts (phase 2).
+**Not built yet:** Progress's tabs and overview ([FEAT-23](../project/backlog.md#feat-23-progress-in-tabs-and-its-overview)), an exercise's own progress ([FEAT-7](../project/backlog.md#feat-7-an-exercises-own-progress)), records ([FEAT-24](../project/backlog.md#feat-24-personal-records), [FEAT-5](../project/backlog.md#feat-5-new-records-during-a-workout)), the active plan's days ([FEAT-22](../project/backlog.md#feat-22-the-active-plans-days-on-progress)).
 
 ### C1.19.5 Editing a past workout
 
