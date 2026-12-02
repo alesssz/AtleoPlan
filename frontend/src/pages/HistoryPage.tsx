@@ -1,20 +1,19 @@
 /*
- * History (`/progress/history`): finished workouts by month, newest first.
- * Under /progress so the Progress tab stays active.
+ * History (`/progress/history`), Progress's last tab: finished workouts by
+ * month, newest first.
  *
  * `?from=2026-11-01&to=2026-11-19` lists those days only, either end open, each
  * day the device's, from its midnight to the next: set with the date filter,
  * or by a day tapped on Home's calendar, which opens the same address with
  * that day twice.
  */
-import { ArrowLeft, History } from 'lucide-react'
+import { History } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { useSessions, type WorkoutSession } from '@/api/sessions'
 import { EmptyState } from '@/components/EmptyState'
 import { DateRangeFilter } from '@/components/history/DateRangeFilter'
 import { SessionRow } from '@/components/history/SessionRow'
-import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { dayKey, nextDay, parseDayKey } from '@/lib/calendar'
@@ -69,13 +68,6 @@ export function HistoryPage() {
 
   return (
     <>
-      <Link to="/progress" className="mb-4 inline-flex min-h-12 items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground">
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {t('history.backToProgress')}
-      </Link>
-      {/* No eyebrow: the navigation already names the section */}
-      <PageHeader title={t('history.title')} description={t('history.description')} />
-
       {!noWorkouts && (
         <div className="mb-6 flex flex-col gap-2">
           <DateRangeFilter from={from ? dayKey(from) : ''} to={to ? dayKey(to) : ''} onChange={filter} />

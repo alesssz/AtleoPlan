@@ -81,6 +81,9 @@ The stack's rationale is in [D2.2](../design/D2-decisions.md#d22-stack), the scr
   - [C1.19.6 Testing it](#c1196-testing-it)
 - [C1.20 Showing that something is loading](#c120-showing-that-something-is-loading)
 - [C1.21 Opening with no network](#c121-opening-with-no-network)
+- [C1.22 Progress](#c122-progress)
+  - [C1.22.1 The pieces](#c1221-the-pieces)
+  - [C1.22.2 Testing it](#c1222-testing-it)
 
 ---
 
@@ -213,7 +216,7 @@ The frame, the query cache and component state survive navigation between screen
 
 ## C1.5 Routing
 
-- **The table** is `src/router.tsx`. Nesting is guard → frame → page: `RequireAuth` → `AppLayout` → signed-in pages; `RequireGuest` → `AuthLayout` → sign-in screens ([C1.13](#c113-signing-in-and-forms)); `/reset-password` sits in `AuthLayout` with no guard, as it opens signed in too (C1.13.4). Workout mode (`session/:id`) is a sibling of `AppLayout` inside `RequireAuth`: signed in, full screen ([C1.17](#c117-workout-mode)). The public shared plan (phase 2) will be a top-level sibling; a comment marks where.
+- **The table** is `src/router.tsx`. Nesting is guard → frame → page: `RequireAuth` → `AppLayout` → signed-in pages; `ProgressLayout` holds Progress's tabs as child routes ([C1.22](#c122-progress)); `RequireGuest` → `AuthLayout` → sign-in screens ([C1.13](#c113-signing-in-and-forms)); `/reset-password` sits in `AuthLayout` with no guard, as it opens signed in too (C1.13.4). Workout mode (`session/:id`) is a sibling of `AppLayout` inside `RequireAuth`: signed in, full screen ([C1.17](#c117-workout-mode)). The public shared plan (phase 2) will be a top-level sibling; a comment marks where.
 - **Navigation** uses `NavLink`. Links that leave the React app (Google sign-in, the admin panel) are plain `<a>`.
 - **Parameters:** exercise ids are numbers (`Number(id)`), plan and workout ids UUID strings.
 - **A tab stays lit on the pages under it**, since `NavLink` matches by prefix: history lives at `/progress/history` for that reason (`end` turns it off for Home's `/`).
@@ -1412,10 +1415,8 @@ SummaryPage              /session/:id/summary: the finished workout from the pho
 ├── Textarea             notes
 └── Save / Delete        then Home, with "saved" / "will be sent" / "refused" / "deleted"
 
-ProgressPage             /progress: the 3 latest workouts, All workouts; charts and records "coming soon"
-HistoryPage              /progress/history: by month, 20 at a time, Show more
-└── SessionRow           the day in a box (withMonth on Progress: the month, a past year), day's name,
-                         plan, start–end · sets; links to its page
+HistoryPage              /progress/history, Progress's History tab (C1.22): by month, 20 at a time, Show more
+└── SessionRow           the day in a box, day's name, plan, start–end · sets; links to its page
 HistoryDetailPage        /progress/history/:id: date and start–end above the title, Edit and ⋯ (Delete) beside it,
                          numbers, verdict counts, feeling, notes; a change waiting in the queue shown (withPending)
 └── SessionExercises     each exercise against last time ("80×8 · last time 80×6"), its sets ("W1 40×10", "1 80×8";
@@ -1488,7 +1489,7 @@ compareExercise(sets, previous, loggingType)
 - **Delete** (`useDeleteSession`), from ⋯, removes the workout's cached copies, marks the lists and Home stale, and opens history.
 - **Progress** shows the first three rows of the same `useSessions()` query, so **All workouts** opens from the cache.
 
-**Not built yet:** Progress's tabs and overview ([FEAT-23](../project/backlog.md#feat-23-progress-in-tabs-and-its-overview)), an exercise's own progress ([FEAT-7](../project/backlog.md#feat-7-an-exercises-own-progress)), records ([FEAT-24](../project/backlog.md#feat-24-personal-records), [FEAT-5](../project/backlog.md#feat-5-new-records-during-a-workout)), the active plan's days ([FEAT-22](../project/backlog.md#feat-22-the-active-plans-days-on-progress)).
+**Not built yet:** an exercise's own progress ([FEAT-7](../project/backlog.md#feat-7-an-exercises-own-progress)), records ([FEAT-24](../project/backlog.md#feat-24-personal-records), [FEAT-5](../project/backlog.md#feat-5-new-records-during-a-workout)), the active plan's days ([FEAT-22](../project/backlog.md#feat-22-the-active-plans-days-on-progress)).
 
 ### C1.19.5 Editing a past workout
 
@@ -1552,6 +1553,31 @@ The production build has a service worker, made by **vite-plugin-pwa** (Workbox,
 - **Signing out, a 401, or another user,** empties the cache and so the copy ([C1.13.1](#c1131-the-one-idea-who-is-signed-in-is-server-data)).
 
 **Offline, the guards do not wait.** With no network TanStack Query pauses a request instead of failing it, so `GET /api/user` would stay pending, and the guards' skeletons on screen, until the network returns. `isAwaitingUser()` (`api/auth.ts`) counts a paused request as no answer: `RequireAuth` shows "Can't reach the server", `RequireGuest` the form. When the network returns, the request resumes and the app opens by itself.
+
+## C1.22 Progress
+
+[D1.4.12](../design/D1-ui.md#d1412-progress): Progress's tabs and its Overview.
+
+### C1.22.1 The pieces
+
+```
+ProgressLayout           /progress/*: PageHeader, then the tabs (FillTabsList), each a child route;
+                         the open tab from the path, a switch navigate(…, { replace: true })
+├── ProgressPage         /progress, Overview: a year of GET /api/sessions/calendar, cut into weeks
+│   ├── ThisWeek         workouts, time, the streak (the page's glowing card)
+│   ├── WeeksSection     the last 12 weeks: WeeksChart, lazy, and the same numbers as a list for screen readers
+│   └── MuscleSetsCard   this week's sets per muscle group: GET /api/progress/muscle-sets, plain bars
+└── HistoryPage          /progress/history (C1.19.4)
+```
+
+- **The tabs are routes,** not `?tab=` as on Profile: History had its own address already, which Home's calendar opens on a day, and an exercise's progress will be a page under its tab. Radix's `Tabs` still draws them, its value read from the path, with one `TabsContent`, the open tab's, around the `Outlet`. A tab is listed in `TABS` once its screen exists.
+- **The weeks are the phone's** (`components/progress/weeks.ts`): only the device knows where its Monday begins. `lastWeeks()` builds them from the calendar date, as Home's calendar does; `weekTotals()` counts each week's workouts and time; `streakOf()` counts the weeks in a row, this week only once it has a workout, so Monday morning breaks nothing. 52 weeks are read, 364 days within the calendar's year, so a streak can reach 52, said as "at least" when every week read has one.
+- **The sets per muscle group come from the server** (`useMuscleSets`, `api/progress.ts`), since the phone has no workout's sets but the open one's. Its key starts with `sessionKeys.all`, so a workout saved or deleted refreshes it with the rest, and holds the language, the muscles' names being translated.
+- **Recharts is loaded with the chart only:** `WeeksChart` is the one file that imports it, and `WeeksSection` imports that with `lazy()` under a `Suspense` with a `Skeleton`, so the app starts without its ~120 KB. The service worker still precaches the chunk, so Progress opens offline. The chart is `aria-hidden`; the numbers are read from the list beside it.
+
+### C1.22.2 Testing it
+
+`ProgressPage.test.tsx` renders the real layout with a fake API. Its workouts sit in the weeks around the real today (`lastWeeks(new Date(), 3)`), so the test holds on any day without fake timers; it reads the numbers from the list for screen readers, as jsdom draws no chart (`ResponsiveContainer` measures nothing). `WeeksChart` is mocked away (`vi.mock`): Recharts, loaded lazily by one test, would otherwise land in the next and slow it past its limit. The weeks' rules are unit-tested in `weeks.test.ts`, a change of the clocks included.
 
 ---
 

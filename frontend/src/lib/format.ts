@@ -45,13 +45,11 @@ export function formatClockTime(date: Date, language: string): string {
   return new Intl.DateTimeFormat(language, { timeStyle: 'medium' }).format(date)
 }
 
-/** For Home's week strip and a workout's box: "lun", "5", "nov", "2026". */
-export function formatDayParts(date: Date, language: string): { weekday: string, day: string, month: string, year: string } {
+/** For Home's week strip and a workout's box: "lun" and "5". */
+export function formatDayParts(date: Date, language: string): { weekday: string, day: string } {
   return {
     weekday: new Intl.DateTimeFormat(language, { weekday: 'short' }).format(date),
     day: new Intl.DateTimeFormat(language, { day: 'numeric' }).format(date),
-    month: new Intl.DateTimeFormat(language, { month: 'short' }).format(date),
-    year: new Intl.DateTimeFormat(language, { year: 'numeric' }).format(date),
   }
 }
 

@@ -15,6 +15,7 @@ import { PlanDetailPage } from '@/pages/PlanDetailPage'
 import { PlanEditorPage } from '@/pages/PlanEditorPage'
 import { PlansPage } from '@/pages/PlansPage'
 import { ProfilePage } from '@/pages/ProfilePage'
+import { ProgressLayout } from '@/pages/ProgressLayout'
 import { ProgressPage } from '@/pages/ProgressPage'
 import { RegisterPage } from '@/pages/RegisterPage'
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
@@ -67,9 +68,16 @@ export const router = createBrowserRouter([
           { path: 'exercises/new', element: <ExerciseEditorPage /> },
           { path: 'exercises/:id', element: <ExerciseDetailPage /> },
           { path: 'exercises/:id/edit', element: <ExerciseEditorPage /> },
-          // History under /progress, so the Progress tab stays lit
-          { path: 'progress', element: <ProgressPage /> },
-          { path: 'progress/history', element: <HistoryPage /> },
+          // Progress's tabs, each its own address; a workout's page under
+          // /progress too, so the Progress tab stays lit
+          {
+            path: 'progress',
+            element: <ProgressLayout />,
+            children: [
+              { index: true, element: <ProgressPage /> },
+              { path: 'history', element: <HistoryPage /> },
+            ],
+          },
           { path: 'progress/history/:id', element: <HistoryDetailPage /> },
           { path: 'progress/history/:id/edit', element: <HistoryEditPage /> },
           // The summary inside the frame, since the workout is over
