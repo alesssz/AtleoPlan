@@ -575,11 +575,28 @@
     "signOutWaiting_other": "{{count}} entrenamientos aún no han llegado al servidor. Se quedan en este teléfono y se enviarán cuando vuelvas a iniciar sesión aquí.",
     "signOutInProgress": "El entrenamiento en curso se queda en este teléfono, para retomarlo cuando vuelvas a iniciar sesión aquí.",
     "signOutStay": "Seguir conectado",
+    "account": "Cuenta",
     "about": "Información",
     "adminTitle": "Administración",
     "adminPanel": "Panel de administración",
     "adminHint": "La biblioteca pública de ejercicios y los usuarios. Se abre en una pestaña nueva.",
-    "adminOpen": "Abrir"
+    "adminOpen": "Abrir",
+    "signIn": {
+      "title": "Acceso",
+      "google": "Google",
+      "googleLinked": "Puedes iniciar sesión con tu cuenta de Google. Su contraseña la gestiona Google: aquí no se cambia.",
+      "googleNotLinked": "Continuar con Google en la página de inicio de sesión la vincula, si Google ha confirmado esta dirección.",
+      "linked": "Vinculada",
+      "notLinked": "No vinculada",
+      "password": "Contraseña de AtleoPlan",
+      "passwordSet": "Puedes iniciar sesión con tu email y tu contraseña de AtleoPlan.",
+      "passwordNone": "Ninguna por ahora: inicias sesión con Google. Te enviamos por email un enlace para elegir una para AtleoPlan, distinta de tu contraseña de Google, que no cambia. Una vez guardada, todos los dispositivos tendrán que iniciar sesión de nuevo.",
+      "set": "Configurada",
+      "sendLink": "Enviar el enlace",
+      "sendAgain": "Enviarlo de nuevo",
+      "sent": "Enviado a {{email}}: ábrelo en 60 minutos para elegir tu contraseña de AtleoPlan. Una vez guardada, todos los dispositivos tendrán que iniciar sesión de nuevo.",
+      "tooMany": "Acaba de salir un enlace: mira en tu correo o vuelve a intentarlo en unos minutos."
+    }
   },
   "auth": {
     "checking": "Comprobando tu cuenta…",
@@ -630,6 +647,7 @@
       "title": "Elige una nueva contraseña",
       "description": "Para la cuenta {{email}}.",
       "submit": "Guardar la contraseña",
+      "signsOut": "Al guardar se cierra tu sesión, aquí y en todos los demás dispositivos: luego inicia sesión con la nueva contraseña.",
       "done": "Contraseña cambiada. Ya puedes iniciar sesión con la nueva.",
       "invalidTitle": "Este enlace no funciona",
       "invalidText": "Le falta algo. Pide uno nuevo y ábrelo desde el correo.",

@@ -22,9 +22,9 @@ const routes = [
       { path: 'login', element: <LoginPage /> },
       { path: 'register', element: <RegisterPage /> },
       { path: 'forgot-password', element: <ForgotPasswordPage /> },
-      { path: 'reset-password', element: <ResetPasswordPage /> },
     ],
   },
+  { path: 'reset-password', element: <ResetPasswordPage /> },
   {
     element: <RequireAuth />,
     children: [{
@@ -44,6 +44,9 @@ function fakeSession() {
     answer: () => current,
     signIn: () => {
       current = signedInAs()
+    },
+    signOut: () => {
+      current = visitor
     },
   }
 }
@@ -322,6 +325,29 @@ describe('ResetPasswordPage', () => {
     await chooseNewPassword()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('This token is invalid.')
+  })
+
+  it('opens signed in too, and signs out before saving', async () => {
+    const session = fakeSession()
+    session.signIn()
+    const fake = fakeApi({
+      'GET /api/user': session.answer,
+      'POST /api/auth/logout': () => {
+        session.signOut()
+        return { status: 204 }
+      },
+      'POST /api/auth/reset-password': { status: 200, body: { message: 'Done' } },
+    })
+    const { router } = renderRoutes(routes, link)
+
+    expect(await screen.findByText(/Saving signs you out/)).toBeInTheDocument()
+    await chooseNewPassword()
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+    expect(await screen.findByRole('status')).toHaveTextContent('Password changed')
+    // Laravel takes a reset from visitors only
+    const order = fake.mock.calls.map(([path, init]) => `${init?.method ?? 'GET'} ${path}`).filter(call => call.startsWith('POST'))
+    expect(order).toEqual(['POST /api/auth/logout', 'POST /api/auth/reset-password'])
   })
 
   it('says so when the link has been cut short', async () => {

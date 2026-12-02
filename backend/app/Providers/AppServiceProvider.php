@@ -49,6 +49,12 @@ class AppServiceProvider extends ServiceProvider
     /** "Send the link again" on "Confirm your email": each is an email sent. */
     public const VERIFICATION_EMAILS_PER_HOUR = 6;
 
+    /**
+     * "Send the link" for a first password, on Profile: an email each, on top
+     * of the broker's one a minute.
+     */
+    public const PASSWORD_EMAILS_PER_HOUR = 6;
+
     /** A password's shortest length, at sign-up and reset alike. */
     public const PASSWORD_MIN_LENGTH = 10;
 
@@ -125,5 +131,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('plan-saves', fn (Request $request) => Limit::perMinute(self::PLAN_SAVES_PER_MINUTE)->by($by($request)));
 
         RateLimiter::for('verification-emails', fn (Request $request) => Limit::perHour(self::VERIFICATION_EMAILS_PER_HOUR)->by($by($request)));
+
+        RateLimiter::for('password-emails', fn (Request $request) => Limit::perHour(self::PASSWORD_EMAILS_PER_HOUR)->by($by($request)));
     }
 }

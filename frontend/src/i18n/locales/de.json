@@ -575,11 +575,28 @@
     "signOutWaiting_other": "{{count}} Trainings sind noch nicht beim Server angekommen. Sie bleiben auf diesem Handy und werden gesendet, sobald du dich hier wieder anmeldest.",
     "signOutInProgress": "Das laufende Training bleibt auf diesem Handy, zum Fortsetzen, sobald du dich hier wieder anmeldest.",
     "signOutStay": "Angemeldet bleiben",
+    "account": "Konto",
     "about": "Info",
     "adminTitle": "Verwaltung",
     "adminPanel": "Admin-Bereich",
     "adminHint": "Die öffentliche Übungsbibliothek und die Benutzer. Öffnet sich in einem neuen Tab.",
-    "adminOpen": "Öffnen"
+    "adminOpen": "Öffnen",
+    "signIn": {
+      "title": "Anmeldung",
+      "google": "Google",
+      "googleLinked": "Du kannst dich mit deinem Google-Konto anmelden. Sein Passwort verwaltet Google: Hier änderst du es nicht.",
+      "googleNotLinked": "„Weiter mit Google“ auf der Anmeldeseite verknüpft es, wenn Google diese Adresse bestätigt hat.",
+      "linked": "Verknüpft",
+      "notLinked": "Nicht verknüpft",
+      "password": "AtleoPlan-Passwort",
+      "passwordSet": "Du kannst dich mit deiner E-Mail und deinem AtleoPlan-Passwort anmelden.",
+      "passwordNone": "Noch keins: Du meldest dich mit Google an. Wir schicken dir per E-Mail einen Link, um eins für AtleoPlan zu wählen, getrennt von deinem Google-Passwort, das sich nicht ändert. Sobald es gespeichert ist, muss sich jedes Gerät neu anmelden.",
+      "set": "Festgelegt",
+      "sendLink": "Link senden",
+      "sendAgain": "Erneut senden",
+      "sent": "An {{email}} gesendet: Öffne ihn innerhalb von 60 Minuten, um dein AtleoPlan-Passwort zu wählen. Sobald es gespeichert ist, muss sich jedes Gerät neu anmelden.",
+      "tooMany": "Gerade ist ein Link verschickt worden: Schau in dein Postfach oder versuch es in ein paar Minuten noch einmal."
+    }
   },
   "auth": {
     "checking": "Dein Konto wird geprüft…",
@@ -630,6 +647,7 @@
       "title": "Wähle ein neues Passwort",
       "description": "Für das Konto {{email}}.",
       "submit": "Passwort speichern",
+      "signsOut": "Beim Speichern wirst du abgemeldet, hier und auf jedem anderen Gerät: Melde dich danach mit dem neuen Passwort an.",
       "done": "Passwort geändert. Du kannst dich mit dem neuen anmelden.",
       "invalidTitle": "Dieser Link funktioniert nicht",
       "invalidText": "Etwas fehlt darin. Fordere einen neuen an und öffne ihn aus der E-Mail.",

@@ -575,11 +575,28 @@
     "signOutWaiting_other": "{{count}} allenamenti non sono ancora arrivati al server. Restano su questo telefono e verranno inviati quando accederai di nuovo da qui.",
     "signOutInProgress": "L'allenamento in corso resta su questo telefono, da riprendere quando accederai di nuovo da qui.",
     "signOutStay": "Resta connesso",
+    "account": "Account",
     "about": "Informazioni",
     "adminTitle": "Amministrazione",
     "adminPanel": "Pannello admin",
     "adminHint": "La libreria pubblica degli esercizi e gli utenti. Si apre in una nuova scheda.",
-    "adminOpen": "Apri"
+    "adminOpen": "Apri",
+    "signIn": {
+      "title": "Accesso",
+      "google": "Google",
+      "googleLinked": "Puoi accedere con il tuo account Google. La sua password resta gestita da Google: qui non la cambi.",
+      "googleNotLinked": "Continua con Google nella pagina di accesso lo collega, se Google ha confermato questo indirizzo.",
+      "linked": "Collegato",
+      "notLinked": "Non collegato",
+      "password": "Password di AtleoPlan",
+      "passwordSet": "Puoi accedere con la tua email e la password di AtleoPlan.",
+      "passwordNone": "Nessuna, per ora: accedi con Google. Ti mandiamo per email un link per sceglierne una per AtleoPlan, separata dalla password di Google, che non cambia. Una volta salvata, ogni dispositivo dovrà accedere di nuovo.",
+      "set": "Impostata",
+      "sendLink": "Manda il link",
+      "sendAgain": "Mandalo di nuovo",
+      "sent": "Inviato a {{email}}: aprilo entro 60 minuti per scegliere la password di AtleoPlan. Una volta salvata, ogni dispositivo dovrà accedere di nuovo.",
+      "tooMany": "Un link è appena partito: guarda nella posta, o riprova tra qualche minuto."
+    }
   },
   "auth": {
     "checking": "Controllo il tuo account…",
@@ -630,6 +647,7 @@
       "title": "Scegli una nuova password",
       "description": "Per l'account {{email}}.",
       "submit": "Salva la password",
+      "signsOut": "Salvando esci dall'account, qui e su ogni altro dispositivo: poi accedi con la nuova password.",
       "done": "Password cambiata. Puoi accedere con quella nuova.",
       "invalidTitle": "Questo link non funziona",
       "invalidText": "Manca qualcosa. Richiedine uno nuovo e aprilo dall'email.",

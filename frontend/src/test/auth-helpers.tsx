@@ -15,6 +15,8 @@ export const testUser: User = {
   name: 'Ann',
   email: 'ann@example.com',
   email_verified: true,
+  has_password: true,
+  google: false,
   is_admin: false,
   admin_url: null,
   locale: 'en',

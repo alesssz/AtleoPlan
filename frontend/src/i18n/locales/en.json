@@ -575,11 +575,28 @@
     "signOutWaiting_other": "{{count}} workouts have not reached the server yet. They stay on this phone, and are sent when you sign in here again.",
     "signOutInProgress": "The workout in progress stays on this phone, to resume when you sign in here again.",
     "signOutStay": "Stay signed in",
+    "account": "Account",
     "about": "About",
     "adminTitle": "Administration",
     "adminPanel": "Admin panel",
     "adminHint": "The public exercise library and the users. Opens in a new tab.",
-    "adminOpen": "Open"
+    "adminOpen": "Open",
+    "signIn": {
+      "title": "Sign-in",
+      "google": "Google",
+      "googleLinked": "You can sign in with your Google account. Its password stays with Google: nothing here changes it.",
+      "googleNotLinked": "Continue with Google on the sign-in page links it, if Google has confirmed this address.",
+      "linked": "Linked",
+      "notLinked": "Not linked",
+      "password": "AtleoPlan password",
+      "passwordSet": "You can sign in with your email and your AtleoPlan password.",
+      "passwordNone": "None yet: you sign in with Google. We email you a link to choose one for AtleoPlan, separate from your Google password, which does not change. Once it is saved, every device signs in again.",
+      "set": "Set",
+      "sendLink": "Send the link",
+      "sendAgain": "Send it again",
+      "sent": "Sent to {{email}}: open it within 60 minutes to choose your AtleoPlan password. Once it is saved, every device signs in again.",
+      "tooMany": "A link went out a moment ago: look in your inbox, or try again in a few minutes."
+    }
   },
   "auth": {
     "checking": "Checking your account…",
@@ -630,6 +647,7 @@
       "title": "Choose a new password",
       "description": "For the account {{email}}.",
       "submit": "Save the password",
+      "signsOut": "Saving signs you out, here and on every other device: then sign in with the new password.",
       "done": "Password changed. You can sign in with the new one.",
       "invalidTitle": "This link doesn't work",
       "invalidText": "Something is missing from it. Ask for a new one and open it from the email.",

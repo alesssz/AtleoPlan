@@ -3,12 +3,12 @@
  * which moves under the text on phones, unless it is small enough to stay
  * beside it (a switch).
  */
-import type { LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 interface SettingRowProps {
-  icon: LucideIcon
+  /** A Lucide icon, or a mark of the same size. */
+  icon: ComponentType<{ className?: string }>
   label: string
   description?: ReactNode
   /**

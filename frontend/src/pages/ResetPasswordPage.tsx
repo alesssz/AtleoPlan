@@ -1,12 +1,17 @@
 /*
  * The second step of a password reset, opened by the email's link with
- * `?token=…&email=…` (built by the backend's FortifyServiceProvider).
+ * `?token=…&email=…` (built by the backend's FortifyServiceProvider). Also
+ * the way an account made with Google chooses its first password, from a link
+ * asked on Profile: so it opens signed in too, and signs out before saving,
+ * since Laravel takes a reset from visitors only. Nothing is lost by it: the
+ * reset signs out every device anyway, and workouts not yet sent stay on the
+ * phone for their owner.
  */
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { useResetPassword } from '@/api/auth'
+import { useCurrentUser, useResetPassword, useSignOut } from '@/api/auth'
 import { FormBanner } from '@/components/FormBanner'
 import { FormField } from '@/components/FormField'
 import { PageHeader } from '@/components/PageHeader'
@@ -22,6 +27,8 @@ export function ResetPasswordPage() {
   const email = searchParams.get('email')
   const navigate = useNavigate()
   const resetPassword = useResetPassword()
+  const signOut = useSignOut()
+  const signedIn = useCurrentUser().data != null
   const form = useForm<ResetPasswordValues>({
     resolver: zodResolver(resetPasswordSchema(t)),
     defaultValues: { password: '', password_confirmation: '' },
@@ -34,9 +41,11 @@ export function ResetPasswordPage() {
    * showRequestError puts its message at the top.
    * @param values the fields' values, already checked
    */
-  function onSubmit(values: ResetPasswordValues) {
+  async function onSubmit(values: ResetPasswordValues) {
     // The form is only drawn with both, as checked below
     if (!token || !email) return
+    // A failure shows as the reset's own, which follows
+    if (signedIn) await signOut.mutateAsync().catch(() => undefined)
     resetPassword.mutate({ ...values, token, email }, {
       onSuccess: () => void navigate('/login', { replace: true, state: { passwordChanged: true } }),
       onError: error => showRequestError(error, form.setError, ['password', 'password_confirmation'], t),
@@ -62,11 +71,12 @@ export function ResetPasswordPage() {
 
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
         {errors.root?.message && <FormBanner variant="error">{errors.root.message}</FormBanner>}
+        {signedIn && <p className="text-sm text-muted-foreground">{t('auth.resetPassword.signsOut')}</p>}
 
         <FormField label={t('auth.fields.newPassword')} type="password" autoComplete="new-password" error={errors.password?.message} {...form.register('password')} />
         <FormField label={t('auth.fields.passwordConfirmation')} type="password" autoComplete="new-password" error={errors.password_confirmation?.message} {...form.register('password_confirmation')} />
 
-        <Button type="submit" size="xl" pending={resetPassword.isPending}>{t('auth.resetPassword.submit')}</Button>
+        <Button type="submit" size="xl" pending={signOut.isPending || resetPassword.isPending}>{t('auth.resetPassword.submit')}</Button>
       </form>
 
       <nav aria-label={t('auth.otherOptions')} className="mt-2 flex flex-col items-center">

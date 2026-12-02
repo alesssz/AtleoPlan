@@ -23,6 +23,10 @@ export interface User {
    * refuses the rest of the API, and RequireAuth shows only VerifyEmailPage.
    */
   email_verified: boolean
+  /** False for an account made with Google, until a password is chosen. */
+  has_password: boolean
+  /** Signing in with Google works: linked when it was first used. */
+  google: boolean
   is_admin: boolean
   /**
    * The admin panel's address, for Profile's link; null for non-admins. The
@@ -208,6 +212,17 @@ export function useSignOut() {
 export function useSendVerificationEmail() {
   return useMutation({
     mutationFn: () => request<void>('/api/user/verification-email', { method: 'POST' }),
+  })
+}
+
+/**
+ * Profile's "Send the link", for an account with no password: Forgot
+ * password's email, which is for visitors. The server sends nothing to an
+ * account that has one, and answers the same; 429 within a minute of the last.
+ */
+export function useSendPasswordLink() {
+  return useMutation({
+    mutationFn: () => request<void>('/api/user/password-link', { method: 'POST' }),
   })
 }
 

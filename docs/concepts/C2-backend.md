@@ -539,6 +539,7 @@ Signing in has its own limit ([C2.7.4](#c274-slowing-down-password-guessing)). O
 | `imports` | `POST /api/plans/import` | 20 an hour | each up to 420 exercises and 8,400 sets |
 | `plan-saves` | `POST /api/plans`, `PUT /api/plans/{id}` (`middlewareFor()` on the resource) | 10 a minute | the editor saves on demand; the largest plan takes seconds to validate ([C2.5.6](#c256-validating-nested-data)) |
 | `verification-emails` | `POST /api/user/verification-email` | 6 an hour | each is an email sent |
+| `password-emails` | `POST /api/user/password-link` | 6 an hour, and the broker's one a minute | each is an email sent |
 
 - **Two limits of one limiter have two keys** (`minute:12`, `day:12`), or they would share one count.
 - **A refused body counts too:** the limit runs before the Form Request.
@@ -607,8 +608,9 @@ Browser (localhost:5673)                        Laravel, through Vite's proxy
 | `POST /api/auth/logout` | Signs out | 204 |
 | `POST /api/auth/forgot-password` | Sends the email | 200, whether the address has an account or not; 422 not an address; 429 |
 | `POST /api/auth/reset-password` | Sets the new password | 200; 422 wrong token; 429 |
-| `GET /api/user` (ours) | Who is signed in, with `email_verified` | 200; 401 |
+| `GET /api/user` (ours) | Who is signed in, with `email_verified`, `has_password` and `google` | 200; 401 |
 | `POST /api/user/verification-email` (ours) | Sends the confirmation link again | 204; 401; 429 |
+| `POST /api/user/password-link` (ours) | Emails Forgot password's link to a signed-in account with no password, made with Google (C2.7.5); nothing for one with a password, the same answer | 204; 401; 429 within a minute of the last, or past the hour's |
 | `GET /auth/verify-email/{id}/{hash}` (ours, browser visit) | The emailed link: confirms the address | 302 to `/login?verify=done` or `=failed` |
 | `GET /auth/google/redirect` (ours, browser visit) | Off to Google ([C2.7.8](#c278-signing-in-with-google)) | 302 |
 | `GET /auth/google/callback` (ours, browser visit) | Back from Google: signs in, links or creates the user | 302 into the app, or `/login?error=…` |
@@ -752,7 +754,7 @@ Cases 2 and 3 require `email_verified`, and confirm the address on AtleoPlan's s
 
 **Every visit leaves a line in the log**, since the codes are vague on purpose and a failed return leaves no other trace: `info` when leaving for Google and when signed in (the user's id, never the email), `warning` for each failure with its reason (Google's `error`, Socialite's exception, the refusal's code). Each line carries what tells the causes apart: the request's `host`, whether the session cookie came back (`session_cookie`), whether the session still held the visit (`visit_started`), and the user agent. Reading them: [S1.11.7](../start/S1-setup.md#s1117-when-it-does-not-work).
 
-**Accounts without a password:** `users.password` is nullable. `Hash::check()` never matches an empty hash, so the password form refuses them like a wrong password; Forgot password sets one, after which both ways work.
+**Accounts without a password:** `users.password` is nullable. `Hash::check()` never matches an empty hash, so the password form refuses them like a wrong password; Forgot password sets one, after which both ways work. Signed in, Profile asks for the same email (`POST /api/user/password-link`, C2.7.5).
 
 **Outside Fortify,** which has no social sign-in, but on the same `web` guard and session: to Sanctum a Google user is indistinguishable. Socialite's drivers make Apple a configuration change.
 

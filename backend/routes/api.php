@@ -28,6 +28,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/user', [CurrentUserController::class, 'show']);
     Route::patch('/user/preferences', [CurrentUserController::class, 'updatePreferences']);
     Route::post('/user/verification-email', [EmailVerificationController::class, 'send'])->middleware('throttle:verification-emails');
+    Route::post('/user/password-link', [CurrentUserController::class, 'sendPasswordLink'])->middleware('throttle:password-emails');
 
     // Everything else waits for it: 403 until then (EmailVerificationController)
     Route::middleware('verified')->group(function () {
