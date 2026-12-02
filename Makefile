@@ -231,7 +231,7 @@ exercises-translate: ## Translate the imported exercises into it, es, de; option
 	$(ARTISAN) exercises:translate $(o)
 
 # Development only; needs the library imported first.
-plans-demo: ## Give every user with no plans two example plans (after exercises-import)
+plans-demo: ## Give every user with no plans two example plans and weeks of workouts with them (after exercises-import)
 	$(ARTISAN) db:seed --class=DemoPlanSeeder
 
 # --- Frontend -----------------------------------------------------------------

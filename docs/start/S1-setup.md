@@ -188,7 +188,7 @@ Run from the repository root. Backend commands use `docker compose exec backend 
 | Correct the logging types the import guessed wrong (Plank as time) in a library imported before the list | `make exercises-correct` ([H1.8](../how-to/H1-database.md#h18-the-exercise-librarys-data)) |
 | Make the small and large copies of photos added before they existed | `make exercises-thumbnails` ([H1.8](../how-to/H1-database.md#h18-the-exercise-librarys-data)) |
 | Make private the photos of users' own exercises uploaded while they were public | `make photos-private` ([C2.5.9](../concepts/C2-backend.md#c259-the-photos-of-an-exercise)) |
-| Example plans to look at (after the import) | `make plans-demo`: two plans for every user who has none ([H1.8](../how-to/H1-database.md#h18-the-exercise-librarys-data)) |
+| Example plans and workouts to look at (after the import) | `make plans-demo`: two plans for every user who has none, and the workouts done with them up to yesterday, for history, Progress and Home's calendar; plans made in the app get none ([H1.8](../how-to/H1-database.md#h18-the-exercise-librarys-data)) |
 | Add a package (then copied to `backend/vendor/` for the editor) | `docker compose exec backend composer require <package>` |
 | Copy the packages to `backend/vendor/` by hand | `make vendor` ([H2.10](../how-to/H2-backend.md#h210-adding-a-package)) |
 | Interactive console | `docker compose exec backend php artisan tinker` |

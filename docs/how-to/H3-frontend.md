@@ -169,8 +169,8 @@ powershell -command "Expand-Archive ~/platform-tools.zip -DestinationPath $HOME"
 
 The screenshots in `docs/screenshots/` show a demo account, never a real one: plans, names and history of real users are private ([P1.5](../project/P1-conventions.md#p15-a-public-repository)).
 
-1. **The demo user:** in tinker, `User::firstOrCreate(['email' => 'ada@example.com'], ['name' => 'Ada', 'password' => 'password', 'locale' => 'en'])`; then `make plans-demo` gives it the two example plans, Push Pull Legs active.
-2. **History to show:** one workout done through the app (Start, every set ticked, Finish), so Home suggests the next day and workout mode has last time's values.
+1. **The demo user:** in tinker, `User::firstOrCreate(['email' => 'ada@example.com'], ['name' => 'Ada', 'password' => 'password', 'locale' => 'en'])`; then `make plans-demo` gives it the two example plans, Push Pull Legs active, with seven weeks of workouts up to yesterday.
+2. **History to show:** the workouts `make plans-demo` wrote, so Home suggests the next day, its calendar is full and workout mode has last time's values. Run it on the day of the shots: the last workout is yesterday's.
 3. **The shots:** Playwright, installed in a folder outside the repository (`npm install playwright`, `npx playwright install chromium`), signed in as Ada with `make start` running: phone screens at 390 × 844, desktop at 1280 × 800, `deviceScaleFactor: 2`, `colorScheme: 'dark'`, `locale: 'en-US'`.
 4. **Hide the TanStack Query Devtools button,** which only development shows: a style `[class*="tsqd"] { display: none }` added by `context.addInitScript()`.
 5. **Review each image** before committing.

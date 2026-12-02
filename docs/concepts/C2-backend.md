@@ -571,7 +571,7 @@ Tables, columns, ids and delete behaviour are in [D3. Data model](../design/D3-d
 
 **Model events.** `Exercise::booted()` rewrites `search_text` on `saving`, so every writer (API, panel, import, factories) keeps it right ([D3.4.6](../design/D3-data-model.md#d346-searching)). Mass updates and `DB::table()` bypass events and must not touch the searchable columns.
 
-**Seeders** hold only what the app needs to run (17 muscles, 12 kinds of equipment) and the development account; `DemoPlanSeeder` (`make plans-demo`) adds two example plans per user. The public library is an Artisan command, not a seeder: it reads an external dataset, takes options and reports failures ([C2.14](#c214-artisan-commands-of-our-own)).
+**Seeders** hold only what the app needs to run (17 muscles, 12 kinds of equipment) and the development account; `DemoPlanSeeder` (`make plans-demo`) adds two example plans per user and, through `DemoWorkouts`, weeks of workouts done with them, both through the actions the API uses (`SavePlan`, `SaveWorkoutSession`); plans made in the app get none. The public library is an Artisan command, not a seeder: it reads an external dataset, takes options and reports failures ([C2.14](#c214-artisan-commands-of-our-own)).
 
 ---
 

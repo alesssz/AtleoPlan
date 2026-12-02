@@ -8,18 +8,21 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * Gives every user with no plans two example plans, for trying the plan screens
- * on the development database:
+ * Gives every user with no plans two example plans and the workouts done with
+ * them (DemoWorkouts), for trying the plan screens, history and Progress on
+ * the development database:
  *
  * - **Push Pull Legs**, three days, made the active plan: warm-ups, ranges
  *   of reps, a superset on two of the days, a pyramid, pull-ups to failure;
- * - **Full body**, one day, archived.
+ *   done every three days over the last seven weeks;
+ * - **Full body**, one day, archived; done in the seven weeks before.
  *
  * Development data only, run by `make plans-demo`. Not called by
  * DatabaseSeeder: it needs the public library, imported after `make fresh`.
  *
- * Written through SavePlan, so the plans are exactly what the API would have
- * saved. Users who already have a plan are skipped, so it can run again.
+ * Written through SavePlan and SaveWorkoutSession, so the plans and workouts
+ * are exactly what the API would have saved. Users who already have a plan
+ * are skipped, so it can run again and never touches plans made in the app.
  */
 class DemoPlanSeeder extends Seeder
 {
@@ -47,7 +50,7 @@ class DemoPlanSeeder extends Seeder
         'row' => 'Bent_Over_Barbell_Row',
     ];
 
-    public function run(SavePlan $save): void
+    public function run(SavePlan $save, DemoWorkouts $workouts): void
     {
         $ids = Exercise::query()->whereIn('external_id', self::EXERCISES)->pluck('id', 'external_id');
 
@@ -69,7 +72,9 @@ class DemoPlanSeeder extends Seeder
             $fullBody->archived_at = now();
             $fullBody->save();
 
-            $this->command->info("Two example plans for {$user->email}.");
+            $count = $workouts->write($user, $ppl, 0) + $workouts->write($user, $fullBody, 1);
+
+            $this->command->info("Two example plans and {$count} workouts for {$user->email}.");
         }
     }
 
