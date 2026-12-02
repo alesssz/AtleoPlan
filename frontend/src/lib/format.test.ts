@@ -43,9 +43,9 @@ describe('formatLongDate and formatDayParts', () => {
     expect(formatLongDate(date, 'de')).toBe('Donnerstag, 5. November')
   })
 
-  it('gives the short weekday and the day number', () => {
-    expect(formatDayParts(date, 'it')).toEqual({ weekday: 'gio', day: '5' })
-    expect(formatDayParts(date, 'en')).toEqual({ weekday: 'Thu', day: '5' })
+  it('gives the short weekday, the day number, the short month and the year', () => {
+    expect(formatDayParts(date, 'it')).toEqual({ weekday: 'gio', day: '5', month: 'nov', year: '2026' })
+    expect(formatDayParts(date, 'en')).toEqual({ weekday: 'Thu', day: '5', month: 'Nov', year: '2026' })
   })
 })
 

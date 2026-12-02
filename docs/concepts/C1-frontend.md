@@ -1412,7 +1412,8 @@ SummaryPage              /session/:id/summary: the finished workout from the pho
 
 ProgressPage             /progress: the 3 latest workouts, All workouts; charts and records "coming soon"
 HistoryPage              /progress/history: by month, 20 at a time, Show more
-└── SessionRow           the day in a box, day's name, plan, start–end · sets; links to its page
+└── SessionRow           the day in a box (withMonth on Progress: the month, a past year), day's name,
+                         plan, start–end · sets; links to its page
 HistoryDetailPage        /progress/history/:id: date and start–end above the title, Edit and ⋯ (Delete) beside it,
                          numbers, verdict counts, feeling, notes; a change waiting in the queue shown (withPending)
 └── SessionExercises     each exercise against last time ("80×8 · last time 80×6"), its sets ("W1 40×10", "1 80×8";
