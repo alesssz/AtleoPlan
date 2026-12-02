@@ -87,7 +87,7 @@ Five journeys cover the MVP; the third, the workout, is the one to get right fir
 
 **1.2.4 I check my progress**
 
-1. Progress → weekly overview (sessions, volume, recent records).
+1. Progress → weekly overview (workouts, sets per muscle group, recent records).
 2. I pick an exercise → chart of its estimated one-rep max and its session history.
 
 **1.2.5 I share a plan**
@@ -123,11 +123,10 @@ App (signed in)
 │   └── Exercise details
 │       ├── Edit / Duplicate as mine ──→ Exercise editor
 │       └── Add to plan
-├── [Tab] Progress
-│   ├── Overview
-│   ├── By exercise
-│   ├── By day of the plan
-│   ├── Records
+├── [Tab] Progress · tabs: Overview · Exercises · Records · History
+│   ├── Overview (with the active plan's days)
+│   ├── Exercises ──→ Exercise progress
+│   ├── Records ──→ Session details
 │   └── History ──→ Session details
 └── [Tab] Profile
     └── Account · tabs: Workout · App · About · Export data · Delete account
@@ -148,8 +147,8 @@ Admin (admins only, Filament)
 | `/exercises`, `/exercises/new`, `/exercises/:id`, `/exercises/:id/edit` | Exercises ([D1.4.3](#d143-exercise-library)–[D1.4.5](#d145-exercise-editor)) |
 | `/session/:id` | Workout mode, full screen ([D1.4.9](#d149-workout-mode)) |
 | `/session/:id/summary` | Summary ([D1.4.10](#d1410-workout-summary)) |
-| `/progress`, `/progress/exercises/:id`, `/progress/records` | Progress ([D1.4.12](#d1412-progress)) |
-| `/progress/history`, `/progress/history/:sessionId` | History ([D1.4.11](#d1411-history)); under Progress, so its tab stays lit |
+| `/progress`, `/progress/exercises`, `/progress/exercises/:id`, `/progress/records` | Progress: Overview, Exercises and an exercise's progress, Records ([D1.4.12](#d1412-progress)) |
+| `/progress/history`, `/progress/history/:sessionId` | History, Progress's fourth tab ([D1.4.11](#d1411-history)) |
 | `/profile`, `/settings` | Profile and settings ([D1.4.14](#d1414-profile-and-settings)) |
 | `/admin/*` | Admin panel, served by Laravel ([D1.4.15](#d1415-admin-panel-filament)) |
 
@@ -181,7 +180,7 @@ Fifteen screens, each with its purpose, content and actions. Workout mode (D1.4.
 - **Session in progress** banner when a session was left open on this phone: Resume or Finish (with the same question as in workout mode, then its summary; or **Delete workout**, from the same question, and the banner goes). Start and Free workout are disabled meanwhile, with the reason.
 - **The calendar:** when did I train. **Week · Month · Year**, with arrows back (none ahead of today) and **Today** beside them to come back; it opens on this month, titled with its name ("November 2026"); the week is titled "This week". An empty current week or month encourages the first workout. The week is a strip of 7 days, the month a table of weeks from Monday, the year twelve small months with a dot per day. A day trained is tinted and opens **that day's workouts in history**; in the year a month opens as a month, since a day there is too small for a finger. Under it one line for the span shown, how many and how long: "3 workouts · 2 h 15 min". No total of sets, nor volume: both add up unlike exercises ([D2.8](D2-decisions.md#d28-workout-rules)).
 - **Once Home has the room** (about 900 px beside the sidebar: a computer's window, not a tablet) the plan's card and Free workout on the left, the calendar on the right, and **both columns end on one line**: the shorter one grows, the plan's card with Start at its bottom, the calendar with its line of numbers at its bottom. **The calendar keeps one height** whatever the view and the month (the tallest view's, a month always six weeks), so switching views moves nothing beside it.
-- **Recent records:** the last 3 personal records.
+- **Recent records:** the last 3 personal records broken ([D2.8](D2-decisions.md#d28-workout-rules)).
 - **Free workout** shortcut (no plan): an empty workout, whose exercises are added on the way.
 - No active plan: the empty state of [D1.6](#d16-states-and-edge-cases).
 - Implemented: the card with the days as tiles, the suggested day, the day done last, the number of exercises and the estimated minutes, and Start; the banner with Resume and Finish; Free workout; the calendar and its numbers ([C1.18](../concepts/C1-frontend.md#c118-home)). Waiting: the recent records, which come with Progress (phase 2).
@@ -295,7 +294,7 @@ Full screen, no tab bar, and the screen stays on (Wake Lock API).
 - **Navigation:** swipe or arrows between screens, an exercise or a whole superset each; a tap on the dots, one per screen, opens the full list to jump to one.
 - **Supersets: one screen, read by round.** A superset is done as rounds: "30 s dead hang + 5 pull-ups, 3 rounds" is hang → pull-ups → rest, three times. Its screen, under the plan's lime bar and "Superset · 3 rounds", shows its exercises' headers (photo, name, what the plan asks, the menu), side by side from the tablet up, then the rounds. **Only the round in progress is open**, outlined: each exercise's set in order, its name beside the row (above it on a phone), "Then rest 90 s" closing it. The rest starts only after the round's last exercise. In it **the set to do next** is outlined, and after a tick the screen scrolls to it. The other rounds are **one line each**, "Round 1 ✓ 30 s · 5"; two or more in a row, all done or all to do, merge into one, "Rounds 1–3 ✓". Every line and every title bar is one large target, with an arrow saying it opens or closes. A tap opens a line, to correct it: one round as its card, a merged line as one compact block with every round's rows, each named "Round 2: Pull-ups", without the rests in between; the title bar closes it again. The round in progress closes too, into a line of its own outlined in lime, "Round 2 · in progress", never merged with the others. A round finished closes by itself as the next opens. A round opened stays open only as it was: done rounds unticked one by one go back to lines "to do", merged with the others to do, and a round to do opened ahead closes once done. **The same with the exercises**: from three, a phone shows their headers as one line, "3 exercises: Pull-ups · Dips · Plank", which opens. The rows have no column titles: each value carries its unit ("5 reps", "+10 kg", an empty "+kg"), and the Last column, titled in place, shows from the tablet up. An exercise with no set left, or skipped, has no turn: with 3 sets of A and 4 of B, the fourth round has only B. **Add round** adds a set to each exercise. Each exercise's sets one table under the other read as "all of A, then all of B"; one exercise per screen, with **Next: B** to tap, hid B, a timed one included, until the tap.
 - **Exercise menu** ("⋯" beside the name, a panel from the bottom with rows as wide as the phone): **swap** (the library's picker filtered by the exercise's main muscle; one tap; the same sets with the new exercise's own last time, the plan's reps but not its weight; only before a set is ticked), **skip** (the next screen opens, unless a superset partner on this one still has sets; its sets not ticked no longer count; **Do it after all** takes it back, as does ticking one), **add a note** (sent with the exercise), **watch the video** (when it has one).
-- **Live records:** a set that beats a record shows a **New record** badge.
+- **Live records:** a set that beats a record ([D2.8](D2-decisions.md#d28-workout-rules)) shows a **New record** badge, at once and offline too.
 - **Like an app:** the top bar, the rest timer and Previous / Next stay put; only the middle scrolls, when an exercise is longer than the screen. The whole width of the window, on a laptop too, with the side margins of the other pages: 20 px on a phone, 32 px on a tablet, 48 px on a laptop. Buttons as in the rest of the app: lime for Finish workout only, outlined for the other actions.
 - **Finishing:** **Finish** at the top, outlined, at any moment, to stop early; **Finish workout**, lime (as wide as the bottom bar on a phone, its own width on a larger screen), takes Next's place on the last screen or once every set is ticked. One lime button at a time. A confirmation says how many sets were done and that the sets not ticked will not be saved.
 - **Deleting a workout in progress:** under the Finish confirmation's two answers, **Delete workout**, in red. A second question says nothing will be saved, not even the sets ticked; **Delete** then forgets the workout and opens the plan's page (Home for a free workout), **Back** returns to the first question. Nothing is sent: a workout reaches the server only when finished. The same in the banner of a workout left open.
@@ -319,20 +318,30 @@ Full screen, no tab bar, and the screen stays on (Wake Lock API).
 
 ### D1.4.11 History
 
-- Sessions by date, grouped by month. Above them, a filter by date, **From** and **To**, each the phone's own date picker: a span of days, one day (the same date twice), from a day on or up to a day; how many workouts it holds is said under it, and ✕ clears it. A day tapped on Home's calendar opens history filtered on that day. A row is short: the day in a box at its start, weekday over number ("Mon / 30"), the day's name and the plan, then when it started and ended and its sets, "18:05–19:12 · 12 sets"; the duration reads from the times, and the rest is on the workout's page. That page gives the date and the same times above its title. One left open and finished on another day shows the end's date too ("23:30 – 20 Nov, 8:10"): true, and the duration beside it still says how long the training was. Times are the device's, in the user's language ("6:05 – 7:12 PM" in English).
+- Progress's **History** tab ([D1.4.12](#d1412-progress)). Sessions by date, grouped by month. Above them, a filter by date, **From** and **To**, each the phone's own date picker: a span of days, one day (the same date twice), from a day on or up to a day; how many workouts it holds is said under it, and ✕ clears it. A day tapped on Home's calendar opens history filtered on that day. A row is short: the day in a box at its start, weekday over number ("Mon / 30"), the day's name and the plan, then when it started and ended and its sets, "18:05–19:12 · 12 sets"; the duration reads from the times, and the rest is on the workout's page. That page gives the date and the same times above its title. One left open and finished on another day shows the end's date too ("23:30 – 20 Nov, 8:10"): true, and the duration beside it still says how long the training was. Times are the device's, in the user's language ("6:05 – 7:12 PM" in English).
 - **Session details**, editable: **Edit** on the title's row, **Delete** behind ⋯ (D1.5). Edit opens the workout drawn as workout mode draws it: each exercise a card with its photo, small capital column titles, a row per set with its type and its values in large centred fields, typed rather than stepped, and a bin where workout mode has ✓. Fix a wrong weight, remove a set too many, **Add set** (it repeats the last one's values; a skipped exercise gets an empty one), change the feeling and the notes. Cancel and Save in the bar at the bottom. Save marks what cannot be saved (a required value empty, a number out of range) and sends nothing; otherwise the whole workout goes again, as the summary's Save does, and offline it waits on the phone: the workout's page shows the change at once and says whether it was saved or will be sent. Exercises are not added or removed here.
 - Implemented: the list by month, 20 at a time; a workout's page with its numbers, the feeling and the notes, each exercise against the last time before it and its sets, Delete; Progress shows the three latest ([C1.19](../concepts/C1-frontend.md#c119-the-summary-and-history)). The filter by date, also from a day of Home's calendar ([C1.19.4](../concepts/C1-frontend.md#c1194-history-pages-from-the-server)).; editing a past workout ([C1.19.5](../concepts/C1-frontend.md#c1195-editing-a-past-workout)).
 
 ### D1.4.12 Progress
 
-- **Overview:** sessions per week, weekly volume per muscle group, streak of consecutive weeks.
-- **By exercise:** pick an exercise → chart of the estimated one-rep max over time, best set, volume per session. Periods: 1 month / 3 months / 1 year / all.
-- **Records:** personal records per exercise (heaviest weight, estimated one-rep max, most reps at a given weight).
-- **By day of the plan:** for the active plan, how often each day was done, how long it really takes against its estimate, when it was last done, its volume over time ([FEAT-22](../project/backlog.md#feat-22-progress-by-day-of-the-plan)).
-- Phase 2: body weight and measurements, with a chart.
-- In the MVP, Progress holds history (D1.4.11): the three latest workouts and **All workouts**; with no month heading above them, their boxes add the month ("Mon / 30 / Nov"), and a year other than this one takes the weekday's place ("2025 / 28 / Dec"), which says nothing a year on; the charts and records above come in phase 2, announced by a "Coming soon" card.
-
-The estimated one-rep max uses the Epley formula, weight × (1 + reps / 30), on normal, drop and to-failure sets ([D2.8](D2-decisions.md#d28-workout-rules)).
+- **Four tabs at the top,** as Profile's, each with its own address, so a reload or Back keeps it: **Overview** (`/progress`), **Exercises** (`/progress/exercises`), **Records** (`/progress/records`), **History** (`/progress/history`, [D1.4.11](#d1411-history)). One page would grow too long to scan, and a sixth place in the bottom bar does not fit a phone. A tab shows once its screen exists.
+- **Overview,** short enough to read without scrolling much. Weeks start on Monday in the device's time zone, as on Home's calendar.
+  - **This week:** how many workouts and how many minutes, and the **streak**: weeks in a row with at least one workout, this week counting once it has one.
+  - **The last 12 weeks** as bars: workouts per week, with their minutes.
+  - **Sets per muscle group,** this week: the working sets (warm-ups excluded) of the exercises where it is a primary muscle. Sets rather than kilograms: they add up across exercises, and count the body alone ([D2.8](D2-decisions.md#d28-workout-rules)).
+  - **Recent records:** the last 3 broken, as on Home.
+  - **The active plan's days,** at the bottom, one row each: how many times it was done, when last, and its real duration on average against its estimate ("8 times · Tuesday · 62 / 55 min"). Which day is skipped, which runs long: comparing the days is the point, so they sit together. Durations, not volumes ([D2.8](D2-decisions.md#d28-workout-rules)).
+- **Exercises:** the exercises done, the latest first, with a search. One opens its progress (`/progress/exercises/:id`):
+  - a chart over time of the measure that fits how it is logged: weight × reps, the estimated one-rep max; reps, the reps, and the added weight when there is one; time and distance, the longest, and the weight held or carried; reps done as fast as possible, the shortest time. Periods: 1 month / 3 months / 1 year / all;
+  - the best set, and its records;
+  - the volume per workout, for exercises with weights;
+  - the most reps done at each weight, as a table;
+  - its workouts, the latest first, each against the one before.
+  
+  The **My history** tab of the exercise's page ([D1.4.4](#d144-exercise-details)) shows the same.
+- **Records:** per exercise, its current records ([D2.8](D2-decisions.md#d28-workout-rules)), each with its day, which opens that workout. Celebrated in workout mode and the summary as they are broken ([D1.4.9](#d149-workout-mode), [D1.4.10](#d1410-workout-summary)).
+- Later: body weight and measurements, with a chart (phase 3, [D1.8](#d18-release-phases-and-open-questions)).
+- Implemented: History, and on Progress the three latest workouts, their boxes with the month ("Mon / 30 / Nov"), a year other than this one in the weekday's place ("2025 / 28 / Dec"), above a "Coming soon" card. Waiting, in this order: the tabs and Overview ([FEAT-23](../project/backlog.md#feat-23-progress-in-tabs-and-its-overview)), Exercises ([FEAT-7](../project/backlog.md#feat-7-an-exercises-own-progress)), Records ([FEAT-24](../project/backlog.md#feat-24-personal-records)), live records ([FEAT-5](../project/backlog.md#feat-5-new-records-during-a-workout)), the active plan's days ([FEAT-22](../project/backlog.md#feat-22-the-active-plans-days-on-progress)).
 
 ### D1.4.13 Sharing
 
