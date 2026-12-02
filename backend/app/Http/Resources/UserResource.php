@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\SocialProvider;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -26,6 +27,10 @@ class UserResource extends JsonResource
             'email' => $this->email,
             // false: the app shows only "Confirm your email"
             'email_verified' => $this->hasVerifiedEmail(),
+            // Profile's Sign-in group. No password: an account made with
+            // Google, which can ask for a link to choose one
+            'has_password' => $this->password !== null,
+            'google' => $this->socialAccounts()->where('provider', SocialProvider::Google)->exists(),
             'is_admin' => $this->is_admin,
             // Profile links to the panel only when this is set
             'admin_url' => $this->is_admin ? config('app.admin_url') : null,

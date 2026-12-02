@@ -47,7 +47,7 @@ describe('ProfilePage', () => {
     const user = userEvent.setup()
 
     const tabs = await screen.findByRole('tablist', { name: 'Preferences' })
-    expect(within(tabs).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Workout', 'App', 'About'])
+    expect(within(tabs).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Workout', 'App', 'Account', 'About'])
     expect(within(tabs).getByRole('tab', { name: 'Workout' })).toHaveAttribute('aria-selected', 'true')
     // In short titled groups, each a region
     const workout = screen.getByRole('tabpanel', { name: 'Workout' })
@@ -67,6 +67,44 @@ describe('ProfilePage', () => {
     // Back to Workout: the address loses the tab, the default
     await user.click(within(tabs).getByRole('tab', { name: 'Workout' }))
     expect(router.state.location.search).toBe('')
+  })
+
+  describe('the Account tab', () => {
+    it('says that Google is linked and a password is set', async () => {
+      fakeApi({ 'GET /api/user': signedInAs({ ...testUser, google: true }), 'GET /api/health': health })
+      renderRoutes(routes, '/profile?tab=account')
+
+      const signIn = await screen.findByRole('region', { name: 'Sign-in' })
+      expect(signIn).toHaveTextContent('Its password stays with Google')
+      expect(signIn).toHaveTextContent('Linked')
+      expect(signIn).toHaveTextContent('You can sign in with your email and your AtleoPlan password.')
+      expect(within(signIn).queryByRole('button')).not.toBeInTheDocument()
+    })
+
+    it('emails an account made with Google the link to choose a password', async () => {
+      const fake = fakeApi({ 'GET /api/user': signedInAs({ ...testUser, google: true, has_password: false }), 'GET /api/health': health })
+      renderRoutes(routes, '/profile?tab=account')
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Send the link' }))
+
+      expect(await screen.findByText(/Sent to ann@example.com/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Send it again' })).toBeInTheDocument()
+      expect(fake.mock.calls.some(([path, init]) => path === '/api/user/password-link' && init?.method === 'POST')).toBe(true)
+    })
+
+    it('says to wait when a link went out a moment ago', async () => {
+      fakeApi({
+        'GET /api/user': signedInAs({ ...testUser, has_password: false }),
+        'GET /api/health': health,
+        'POST /api/user/password-link': { status: 429, body: { message: 'Please wait before retrying.' } },
+      })
+      renderRoutes(routes, '/profile?tab=account')
+
+      expect(await screen.findByRole('region', { name: 'Sign-in' })).toHaveTextContent('Not linked')
+      await userEvent.click(screen.getByRole('button', { name: 'Send the link' }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('A link went out a moment ago')
+    })
   })
 
   it('opens the tab in the address, and Workout for an unknown one', async () => {

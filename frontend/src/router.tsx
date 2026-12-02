@@ -36,10 +36,17 @@ export const router = createBrowserRouter([
           { path: 'login', element: <LoginPage /> },
           { path: 'register', element: <RegisterPage /> },
           { path: 'forgot-password', element: <ForgotPasswordPage /> },
-          { path: 'reset-password', element: <ResetPasswordPage /> },
         ],
       },
     ],
+  },
+
+  {
+    // Signed in too: an account made with Google asks for the link on
+    // Profile, and opens it on the same phone. The page signs out first
+    element: <AuthLayout />,
+    errorElement: <RouteErrorPage />,
+    children: [{ path: 'reset-password', element: <ResetPasswordPage /> }],
   },
 
   {

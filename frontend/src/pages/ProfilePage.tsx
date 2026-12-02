@@ -1,7 +1,7 @@
 /*
- * Profile: the account, always in view, then the settings in three tabs:
- * Workout (the most used, open by default), App (language, theme), About
- * (the server, and the admin panel for admins). The open tab is in the
+ * Profile: the account, always in view, then the settings in four tabs:
+ * Workout (the most used, open by default), App (language, theme), Account
+ * (how the user signs in), About (the server, and the admin panel for admins). The open tab is in the
  * address (?tab=app), so a reload or Back keeps it.
  */
 import { ExternalLink, Languages, Palette, Server, ShieldCheck, UserRound } from 'lucide-react'
@@ -15,6 +15,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { ServerStatus } from '@/components/ServerStatus'
 import { SettingGroup } from '@/components/SettingGroup'
 import { SettingRow } from '@/components/SettingRow'
+import { SignInMethods } from '@/components/SignInMethods'
 import { SignOutButton } from '@/components/SignOutButton'
 import { ThemeSelect } from '@/components/ThemeSelect'
 import { WorkoutPreferences } from '@/components/WorkoutPreferences'
@@ -25,7 +26,7 @@ import { formatWeight } from '@/lib/format'
 /** The weight shown as an example of the language's number format. */
 const EXAMPLE_WEIGHT = 82.5
 
-const TABS = ['workout', 'app', 'about'] as const
+const TABS = ['workout', 'app', 'account', 'about'] as const
 type ProfileTab = typeof TABS[number]
 
 /** The tab in the address; Workout when there is none, or an unknown one. */
@@ -44,6 +45,7 @@ export function ProfilePage() {
   const labels: Record<ProfileTab, string> = {
     workout: t('preferences.workoutTitle'),
     app: t('preferences.appTitle'),
+    account: t('profile.account'),
     about: t('profile.about'),
   }
 
@@ -100,6 +102,10 @@ export function ProfilePage() {
                 <ThemeSelect id={themeId} />
               </SettingRow>
             </SettingGroup>
+          </TabsContent>
+
+          <TabsContent value="account" className="text-base">
+            {user && <SignInMethods user={user} />}
           </TabsContent>
 
           <TabsContent value="about" className="flex flex-col gap-6 text-base">

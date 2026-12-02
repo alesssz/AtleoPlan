@@ -21,7 +21,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-5 New records during a workout](#feat-5-new-records-during-a-workout)
   - [FEAT-7 An exercise's own history](#feat-7-an-exercises-own-history)
   - [FEAT-8 Write a plan in a spreadsheet, and import it](#feat-8-write-a-plan-in-a-spreadsheet-and-import-it)
-  - [FEAT-10 Google on Profile](#feat-10-google-on-profile)
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
   - [FEAT-22 Progress by day of the plan](#feat-22-progress-by-day-of-the-plan)
 - [BE](#be)
@@ -59,7 +58,7 @@ This page is not a numbered section of the docs: it changes all the time, and it
 
 Phase 1 ([D1.8](../design/D1-ui.md#d18-release-phases-and-open-questions)) is built: the exercise library, sign-in (Google included), the admin panel, the plans, workout mode, Home, the summary and history, and offline the app, its screens already seen, the workouts and the preferences; the tables are in [D3. Data model](../design/D3-data-model.md). What remains of working offline is postponed: [FEAT-3](#feat-3-workout-mode-and-home).
 
-Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan), [UI-11](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room), [FEAT-5](#feat-5-new-records-during-a-workout), [FEAT-7](#feat-7-an-exercises-own-history), [FEAT-10](#feat-10-google-on-profile). Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise), [FEAT-22](#feat-22-progress-by-day-of-the-plan), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
+Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan), [UI-11](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room), [FEAT-5](#feat-5-new-records-during-a-workout), [FEAT-7](#feat-7-an-exercises-own-history). Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise), [FEAT-22](#feat-22-progress-by-day-of-the-plan), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
@@ -189,18 +188,6 @@ Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-
 - C) Nothing: the editor, with the picker's search and Create «…», is quick enough.
 
 **Recommended.** Defer until there is a real need (a long plan to transcribe from paper); then A, with an Excel template, the format users are most likely to have.
-
-### FEAT-10 Google on Profile
-
-**Priority:** low · **Kind:** missing feature · **Found:** 2026-11-11
-
-**What is missing.** Signing in with Google works ([C2.7.8](../concepts/C2-backend.md#c278-signing-in-with-google)), but Profile says nothing about it. A user who made the account with a password cannot link Google from there (they can only by signing in with Google with the same, verified, address), nor unlink it; a user who signed up with Google does not see that they have no password, and learns to set one only from Forgot password.
-
-**Options.**
-- A) An "Accounts" card on Profile: Google linked or not, with Link (the same `/auth/google/redirect`, with the signed-in user linked instead of a new one) and Unlink (refused while there is no password, or the account would have no way in); "Set a password" for an account without one, sending the reset email.
-- B) Only the information: "Signed in with Google", and "no password yet" with the link to set one.
-
-**Recommended.** B before the app opens to other users (phase 2); A when Apple sign-in arrives, when choosing between two providers makes Link and Unlink worth it.
 
 ### FEAT-11 Videos of an exercise
 
