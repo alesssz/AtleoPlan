@@ -1,13 +1,15 @@
 <?php
 
 /**
- * DemoPlanSeeder: the two example plans of the development database. What it
- * writes, that it waits for the exercise library, and that it can run again.
+ * DemoPlanSeeder: the two example plans of the development database and their
+ * workouts. What it writes, that it waits for the exercise library, and that
+ * it can run again without touching plans made in the app.
  */
 
 use App\Models\Exercise;
 use App\Models\Plan;
 use App\Models\User;
+use App\Models\WorkoutSession;
 use Database\Seeders\DemoPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -39,14 +41,30 @@ it('gives a user with no plans an active plan of three days and an archived one'
         ->and($plans[0]->archived_at)->not->toBeNull();
 });
 
-it('leaves alone a user who already has a plan, so it can run again', function () {
+it('gives the example plans their workouts', function () {
     seedDemoExercises();
     $user = User::factory()->create();
 
     $this->seed(DemoPlanSeeder::class);
+
+    foreach ($user->plans()->withCount('workoutSessions')->get() as $plan) {
+        expect($plan->workout_sessions_count)->toBeGreaterThan(0);
+    }
+});
+
+it('leaves alone a user who already has a plan, so it can run again and never adds workouts to a plan made in the app', function () {
+    seedDemoExercises();
+    $user = User::factory()->create();
+    $own = Plan::factory()->create();
+
+    $this->seed(DemoPlanSeeder::class);
+    $workouts = WorkoutSession::count();
     $this->seed(DemoPlanSeeder::class);
 
-    expect($user->plans()->count())->toBe(2);
+    expect($user->plans()->count())->toBe(2)
+        ->and(WorkoutSession::count())->toBe($workouts)
+        ->and($own->user->plans()->count())->toBe(1)
+        ->and($own->workoutSessions()->count())->toBe(0);
 });
 
 it('writes nothing, and says why, before the library is imported', function () {

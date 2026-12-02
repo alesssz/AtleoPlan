@@ -181,11 +181,11 @@ The public library is built by four commands ([C2.14](../concepts/C2-backend.md#
 | Add the extra exercises to a library imported before them | `make exercises-extra` |
 | Correct the logging types the import guessed wrong | `make exercises-correct` |
 | The photos' small and large copies that are missing | `make exercises-thumbnails` |
-| Two example plans for every user without one | `make plans-demo` |
+| Two example plans for every user without one, and weeks of workouts done with them | `make plans-demo` |
 
 **Add an extra exercise:** an entry in `backend/database/data/extra-exercises.json` (id starting with `AtleoPlan_`, the dataset's shape, `loggingType` stated), its translation in `exercise-translations/{it,es,de}.json`, then `make exercises-extra`. `ImportExtraExercisesTest` reads the real files, so an unknown muscle, a misspelt logging type or a missing translation fails `make test`.
 
-**Correct a logging type:** an entry in `backend/database/data/logging-type-corrections.json` with `id`, `from`, `to` and `why`, then `make exercises-correct`. An exercise already used in a plan or a workout gets its sets converted too, from reps to seconds; one whose sets have a weight, or a correction other than to `time`, is left alone and named in the summary ([C2.14.6](../concepts/C2-backend.md#c2146-the-logging-types-corrected-after-the-import)).
+**Correct a logging type:** an entry in `backend/database/data/logging-type-corrections.json` with `id`, `from`, `to` and `why`, then `make exercises-correct`. An exercise already used in a plan or a workout gets its sets converted too, from reps to seconds, a weight kept as the weight held; with any other correction it is left alone and named in the summary ([C2.14.6](../concepts/C2-backend.md#c2146-the-logging-types-corrected-after-the-import)).
 
 **Move to a newer free-exercise-db:** read what changed upstream since the pinned commit (`https://github.com/yuhonas/free-exercise-db/compare/<pinned>...main`), above all `dist/exercises.json` and any file that is not a JPEG; then set `FREE_EXERCISE_DB_COMMIT` in the `Makefile` to the new hash and run `make exercises-import o="--update"`. New exercises need their translations ([C2.14.4](../concepts/C2-backend.md#c2144-the-translation-of-the-library)).
 
