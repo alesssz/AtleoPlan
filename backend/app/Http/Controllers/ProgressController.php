@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Workouts\FindRecords;
 use App\Enums\MuscleRole;
 use App\Enums\SetType;
 use App\Http\Requests\ExerciseSetsRequest;
@@ -35,6 +36,17 @@ class ProgressController extends Controller
      * among plain ones).
      */
     private const RECENT_WORKOUTS = 4;
+
+    /** Records broken lately, sent with all of them: Home and the Overview show 3. */
+    private const RECENT_RECORDS = 10;
+
+    /**
+     * An exercise's records in this order: the one that says most about it
+     * first, the weight after.
+     *
+     * @var list<string>
+     */
+    private const KIND_ORDER = ['e1rm', 'most_reps', 'longest', 'fastest', 'heaviest'];
 
     /**
      * GET /api/progress/muscle-sets: the working sets per muscle group in a
@@ -194,5 +206,69 @@ class ProgressController extends Controller
                 'sets' => LoggedSetResource::collection($group->flatMap(fn (SessionExercise $row) => $row->sets)),
             ];
         })]);
+    }
+
+    /**
+     * GET /api/progress/records: the user's personal records (FindRecords),
+     * by exercise, the exercise with the latest record first; and the records
+     * broken lately, the latest first. A set comes with its values, for the
+     * phone to write it in the user's unit; Epley's estimate it works out
+     * again, as compare.ts does.
+     *
+     *     { "data": {
+     *         "exercises": [ { "exercise": { …ExerciseResource }, "records": [ { "kind": "e1rm", "set": { … }, "session": { "id": "…", "started_at": "…" } } ] } ],
+     *         "recent": [ { "exercise": { … }, "kind": "heaviest", "set": { … }, "session": { … } } ]
+     *     } }
+     */
+    public function records(Request $request, FindRecords $records): JsonResponse
+    {
+        $user = $request->user();
+        $current = collect($records->current($user));
+        $recent = collect($records->recent($user, self::RECENT_RECORDS));
+        // Someone's own exercise turned public, or the other way: only what the user may see
+        $exercises = Exercise::visibleTo($user)
+            ->whereKey($current->pluck('exercise_id')->unique()->values())
+            ->with(ExerciseController::RELATIONS)
+            ->get()
+            ->keyBy('id');
+
+        $byExercise = $current->filter(fn (object $row) => $exercises->has($row->exercise_id))
+            ->groupBy('exercise_id')
+            ->sortByDesc(fn (Collection $rows) => $rows->max('started_at'))
+            ->map(fn (Collection $rows, int $id) => [
+                'exercise' => new ExerciseResource($exercises[$id]),
+                'records' => $rows->sortBy(fn (object $row) => array_search($row->kind, self::KIND_ORDER, true))
+                    ->map(fn (object $row) => $this->record($row))
+                    ->values(),
+            ])
+            ->values();
+
+        return response()->json(['data' => [
+            'exercises' => $byExercise,
+            'recent' => $recent->filter(fn (object $row) => $exercises->has($row->exercise_id))
+                ->map(fn (object $row) => ['exercise' => new ExerciseResource($exercises[$row->exercise_id]), ...$this->record($row)])
+                ->values(),
+        ]]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function record(object $row): array
+    {
+        return [
+            'kind' => $row->kind,
+            'set' => [
+                'weight_kg' => $row->weight_kg,
+                'reps' => $row->reps,
+                'duration_seconds' => $row->duration_seconds,
+                'distance_meters' => $row->distance_meters,
+            ],
+            'session' => [
+                'id' => $row->session_id,
+                // Written without its zone by the database, which keeps UTC
+                'started_at' => Carbon::parse($row->started_at, 'UTC')->toJSON(),
+            ],
+        ];
     }
 }

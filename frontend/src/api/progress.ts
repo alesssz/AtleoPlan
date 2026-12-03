@@ -33,12 +33,36 @@ export interface DoneExercise {
   recent: ExerciseWorkout[]
 }
 
+/** The kinds of personal record (D2.8); an exercise has those of its logging type. */
+export type RecordKind = 'e1rm' | 'heaviest' | 'most_reps' | 'longest' | 'fastest'
+
+/** One record: the set that set it, and its workout. */
+export interface PersonalRecord {
+  kind: RecordKind
+  set: Pick<LoggedSet, 'weight_kg' | 'reps' | 'duration_seconds' | 'distance_meters'>
+  session: { id: string, started_at: string }
+}
+
+export interface ExerciseRecords {
+  exercise: Exercise
+  /** The main measure first, the weight after. */
+  records: PersonalRecord[]
+}
+
+export interface Records {
+  /** The exercise with the latest record first. */
+  exercises: ExerciseRecords[]
+  /** Broken lately, the latest first, up to ten. */
+  recent: (PersonalRecord & { exercise: Exercise })[]
+}
+
 // Under the workouts' key, so a workout saved or deleted refreshes them too.
 // The language is in those with names, which come translated
 export const progressKeys = {
   muscleSets: (span: Span, language: string) => [...sessionKeys.all, 'muscle-sets', span.from.toISOString(), span.to.toISOString(), language] as const,
   exercises: (language: string) => [...sessionKeys.all, 'progress-exercises', language] as const,
   exerciseSets: (id: number, from: Date | null) => [...sessionKeys.all, 'exercise-sets', id, from?.toISOString() ?? null] as const,
+  records: (language: string) => [...sessionKeys.all, 'records', language] as const,
 }
 
 /** Most sets first. */
@@ -71,5 +95,12 @@ export function useExerciseSets(id: number, from: Date | null) {
       `/api/exercises/${id}/sets${from ? `?from=${encodeURIComponent(from.toISOString())}` : ''}`,
       { signal },
     ).then(answer => answer.data),
+  })
+}
+
+export function useRecords(language: string) {
+  return useQuery({
+    queryKey: progressKeys.records(language),
+    queryFn: ({ signal }) => request<{ data: Records }>('/api/progress/records', { signal }).then(answer => answer.data),
   })
 }

@@ -567,6 +567,7 @@
       "label": "Progreso",
       "overview": "Resumen",
       "exercises": "Ejercicios",
+      "records": "Récords",
       "history": "Historial"
     },
     "loading": "Cargando tu progreso…",
@@ -657,6 +658,26 @@
       "notDoneYet": "Aún no lo has hecho: aparecerá aquí después de tu primer entrenamiento con él.",
       "allProgress_one": "Su progreso, {{count}} entrenamiento",
       "allProgress_other": "Su progreso, {{count}} entrenamientos"
+    },
+    "records": {
+      "recentTitle": "Récords recientes",
+      "emptyTitle": "Aún no hay récords",
+      "emptyText": "Haz un ejercicio dos veces y supérate: tus récords aparecen aquí.",
+      "kind": {
+        "e1rm": "Máximo estimado",
+        "most_reps": "Más repeticiones",
+        "fastest": "Más rápido",
+        "heaviest": {
+          "weight_reps": "Peso más alto",
+          "reps": "Peso añadido más alto",
+          "time": "Peso sostenido más alto",
+          "distance": "Peso cargado más alto"
+        },
+        "longest": {
+          "time": "Aguante más largo",
+          "distance": "Distancia más larga"
+        }
+      }
     }
   },
   "profile": {

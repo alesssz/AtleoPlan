@@ -1487,9 +1487,8 @@ compareExercise(sets, previous, loggingType)
 - **`DateRangeFilter`** (`components/history/`) writes the address: two `<input type="date">`, the phone's own pickers, inside one bordered bar, each label small inside its field so the pair fits a phone; `max` today, and **To**'s `min` the start. Moving one end past the other moves the other with it, rather than asking the server for a span it refuses. ✕ ("Clear the dates") shows only while filtering. `setSearchParams(…, { replace: true })`: Back leaves history instead of stepping through the dates tried. Under the bar, "3 workouts in these days" from `meta.total`, read out (`aria-live`). While history is still empty there is no filter: nothing to filter.
 - **A workout's page** is `useSession(id, language)` (names come translated). `meta.last_sets` carries last time for each exercise, counting only workouts **before** it ([C2.5.7](C2-backend.md#c257-the-workouts-endpoints)), fed to the same `compareWorkout()` as the summary. Sets are numbered with `setNumbers()` and written with `loggedSetText()`: one way of writing a set across the app.
 - **Delete** (`useDeleteSession`), from ⋯, removes the workout's cached copies, marks the lists and Home stale, and opens history.
-- **Progress** shows the first three rows of the same `useSessions()` query, so **All workouts** opens from the cache.
 
-**Not built yet:** records ([FEAT-24](../project/backlog.md#feat-24-personal-records), [FEAT-5](../project/backlog.md#feat-5-new-records-during-a-workout)), the active plan's days ([FEAT-22](../project/backlog.md#feat-22-the-active-plans-days-on-progress)).
+**Not built yet:** live records ([FEAT-5](../project/backlog.md#feat-5-new-records-during-a-workout)), the active plan's days ([FEAT-22](../project/backlog.md#feat-22-the-active-plans-days-on-progress)).
 
 ### C1.19.5 Editing a past workout
 
@@ -1565,12 +1564,14 @@ ProgressLayout           /progress/*: PageHeader, then the tabs (FillTabsList), 
                          the open tab from the path, a switch navigate(…, { replace: true })
 ├── ProgressPage         /progress, Overview: a year of GET /api/sessions/calendar, cut into weeks
 │   ├── ThisWeek         workouts, time, the streak (the page's glowing card)
+│   ├── RecentRecords    the last 3 records broken: GET /api/progress/records (on Home too)
 │   ├── WeeksSection     the last 12 weeks: WeeksChart, lazy, and the same numbers as a list for screen readers
 │   └── MuscleSetsCard   this week's sets per muscle group: GET /api/progress/muscle-sets, plain bars
 ├── ProgressExercisesPage /progress/exercises: GET /api/progress/exercises; a search looks through all of them
 │   ├── ActivePlanExercises the active plan's exercises day by day, each with lastVerdict(); "Other exercises done"
 │   └── DoneExercisesList every exercise done (?view=all, or no active plan): ?order=frequent|recent|name, ?muscle= (an AppSelect),
 │                        15 at a time; rows on a phone, a table's columns once the tab is @2xl wide
+├── ProgressRecordsPage  /progress/records: RecentRecords, then each exercise's records (record-text.ts), searched
 └── HistoryPage          /progress/history (C1.19.4)
 ExerciseProgressPage     /progress/exercises/:id, outside the tabs: the period in the address (?period=1m|3m|1y|all,
 │                        3 months when none), GET /api/exercises/{id}/sets from its start
@@ -1584,6 +1585,9 @@ ExerciseHistorySection   "My history" on /exercises/:id: the best set ever, the 
 - **The sets per muscle group come from the server** (`useMuscleSets`, `api/progress.ts`), since the phone has no workout's sets but the open one's. Its key starts with `sessionKeys.all`, so a workout saved or deleted refreshes it with the rest, and holds the language, the muscles' names being translated.
 - **An exercise's measures are the phone's** (`components/progress/exercise-progress.ts`): the server sends the sets as they are, and `progressOf()` gives each workout its measure, its best set against the workout before, and its volume, with `compare.ts`'s rules, so last time and progress cannot disagree ([D2.8](../design/D2-decisions.md#d28-workout-rules)). The measure per logging type is in the file's table; a weight held, carried or added stays in the best set's text, as one line cannot draw two values. Reps done both plainly and for time are two kinds (`kindsOf()`), each its own line and comparison, as last time keeps them apart. The estimated one-rep max is shown whole ("~107 kg"), an estimate.
 - **The Exercises tab stays short:** with an active plan it opens on the plan's exercises (`usePlan` of Home's active plan), as long as the plan whatever the history; every exercise done is one tap further, compact. How each one's last workout went is `lastVerdict()`, from the latest workouts the list's answer carries (`recent`, four: the one before may be of the other kind), by `compare.ts` again rather than a verdict worked out by the server. The days and the table follow the tab's own width (`@container`), which the sidebar shrinks.
+- **Records are the server's** (`useRecords`): they span the whole history, too many sets to send. The answer brings each record's set, written on the phone in the user's unit by `record-text.ts`, which names it for the exercise's logging type ("Heaviest added weight" for reps, "Longest hold" for time) and works out Epley's estimate again, whole. `RecentRecords` draws nothing before the first record, on the Overview, the Records tab and Home alike.
+- **No row half empty:** the plan's days and the records' cards stretch to their row's height, and `lib/last-row.ts` gives the last row's cards the whole width (three across drawn as six columns, so two left take three each, one takes six).
+- **The tabs size to their names** on Progress (`basis-auto` over FillTabs' equal shares): four in Italian do not fit a phone at equal widths, "Panoramica" being the longest.
 - **Recharts is loaded with the charts only:** `WeeksChart` and `ExerciseChart` are the files that import it, each imported with `lazy()` under a `Suspense` with a `Skeleton`, so the app starts without its ~120 KB. The service worker still precaches the chunk, so Progress opens offline. The chart is `aria-hidden`; the numbers are read from the list beside it.
 
 ### C1.22.2 Testing it

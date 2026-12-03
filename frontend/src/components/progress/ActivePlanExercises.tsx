@@ -9,6 +9,8 @@ import { Link } from 'react-router'
 import type { Plan, PlanDay } from '@/api/plans'
 import type { DoneExercise } from '@/api/progress'
 import { lastVerdict } from './exercise-progress'
+import { twoThenThreeSpan } from '@/lib/last-row'
+import { cn } from '@/lib/utils'
 import { VerdictMark } from './VerdictMark'
 
 interface ActivePlanExercisesProps {
@@ -36,11 +38,13 @@ export function ActivePlanExercises({ plan, done, onShowAll }: ActivePlanExercis
         <span className="shrink-0">{t('progress.exercises.planCount', { count: inPlan.size })}</span>
       </p>
 
-      <div className="grid items-start gap-4 @2xl:grid-cols-2 @4xl:grid-cols-3">
-        {plan.days.map(day => (
-          <section key={day.id} aria-label={day.name} className="flex flex-col gap-2">
+      {/* A row's days as tall as each other, and the last row shared out
+          whole: no card hanging lower, no hole at the end */}
+      <div className="grid gap-4 @2xl:grid-cols-2 @4xl:grid-cols-6">
+        {plan.days.map((day, index) => (
+          <section key={day.id} aria-label={day.name} className={cn('flex flex-col gap-2', twoThenThreeSpan(index, plan.days.length))}>
             <h3 className="px-1 text-sm font-bold text-primary">{day.name}</h3>
-            <ul className="divide-y divide-border overflow-hidden rounded-2xl border bg-card/60">
+            <ul className="flex-1 divide-y divide-border overflow-hidden rounded-2xl border bg-card/60">
               {exercisesOf(day).map((item) => {
                 const entry = byId.get(item.exercise_id)
                 return (

@@ -567,6 +567,7 @@
       "label": "Progressi",
       "overview": "Panoramica",
       "exercises": "Esercizi",
+      "records": "Record",
       "history": "Storico"
     },
     "loading": "Carico i tuoi progressi…",
@@ -657,6 +658,26 @@
       "notDoneYet": "Non l'hai ancora fatto: comparirà qui dopo il primo allenamento con questo esercizio.",
       "allProgress_one": "I suoi progressi, {{count}} allenamento",
       "allProgress_other": "I suoi progressi, {{count}} allenamenti"
+    },
+    "records": {
+      "recentTitle": "Record recenti",
+      "emptyTitle": "Ancora nessun record",
+      "emptyText": "Fai un esercizio due volte e superati: i tuoi record compaiono qui.",
+      "kind": {
+        "e1rm": "Massimale stimato",
+        "most_reps": "Più ripetizioni",
+        "fastest": "Più veloce",
+        "heaviest": {
+          "weight_reps": "Peso più alto",
+          "reps": "Peso aggiunto più alto",
+          "time": "Peso tenuto più alto",
+          "distance": "Peso portato più alto"
+        },
+        "longest": {
+          "time": "Tenuta più lunga",
+          "distance": "Distanza più lunga"
+        }
+      }
     }
   },
   "profile": {

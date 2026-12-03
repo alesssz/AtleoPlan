@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { FormBanner } from '@/components/FormBanner'
 import { ActivePlanCard } from '@/components/home/ActivePlanCard'
 import { TrainingCalendar } from '@/components/home/TrainingCalendar'
+import { RecentRecords } from '@/components/progress/RecentRecords'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ResumeBanner } from '@/components/workout/ResumeBanner'
@@ -127,6 +128,8 @@ export function HomePage() {
 
           <TrainingCalendar recent={recent} />
         </div>
+
+        <RecentRecords />
       </div>
     </>
   )
