@@ -183,7 +183,7 @@ Fifteen screens, each with its purpose, content and actions. Workout mode (D1.4.
 - **Recent records:** the last 3 personal records broken ([D2.8](D2-decisions.md#d28-workout-rules)).
 - **Free workout** shortcut (no plan): an empty workout, whose exercises are added on the way.
 - No active plan: the empty state of [D1.6](#d16-states-and-edge-cases).
-- Implemented: the card with the days as tiles, the suggested day, the day done last, the number of exercises and the estimated minutes, and Start; the banner with Resume and Finish; Free workout; the calendar and its numbers ([C1.18](../concepts/C1-frontend.md#c118-home)). Waiting: the recent records, which come with Progress (phase 2).
+- Implemented: the card with the days as tiles, the suggested day, the day done last, the number of exercises and the estimated minutes, and Start; the banner with Resume and Finish; Free workout; the calendar and its numbers ([C1.18](../concepts/C1-frontend.md#c118-home)); the recent records, under both columns, shown once there is one ([C1.22](../concepts/C1-frontend.md#c122-progress)).
 
 ### D1.4.3 Exercise library
 
@@ -327,11 +327,11 @@ Full screen, no tab bar, and the screen stays on (Wake Lock API).
 - **Four tabs at the top,** as Profile's, each with its own address, so a reload or Back keeps it: **Overview** (`/progress`), **Exercises** (`/progress/exercises`), **Records** (`/progress/records`), **History** (`/progress/history`, [D1.4.11](#d1411-history)). One page would grow too long to scan, and a sixth place in the bottom bar does not fit a phone. A tab shows once its screen exists.
 - **Overview,** short enough to read without scrolling much. Weeks start on Monday in the device's time zone, as on Home's calendar.
   - **This week:** how many workouts and how many minutes, and the **streak**: weeks in a row with at least one workout, this week counting once it has one.
+  - **Recent records:** the last 3 broken, as on Home; none before the first.
   - **The last 12 weeks** as bars: workouts per week, with their minutes.
   - **Sets per muscle group,** this week: the working sets (warm-ups excluded) of the exercises where it is a primary muscle. Sets rather than kilograms: they add up across exercises, and count the body alone ([D2.8](D2-decisions.md#d28-workout-rules)).
-  - **Recent records:** the last 3 broken, as on Home.
   - **The active plan's days,** at the bottom, one row each: how many times it was done, when last, and its real duration on average against its estimate ("8 times · Tuesday · 62 / 55 min"). Which day is skipped, which runs long: comparing the days is the point, so they sit together. Durations, not volumes ([D2.8](D2-decisions.md#d28-workout-rules)).
-- **Exercises,** short however long the history. With an active plan, its exercises day by day as in the plan (one column on a phone, two or three side by side wider), each with how its last workout went ("↑ Better"), one never done greyed out with "Not yet"; then **Other exercises done**, which opens every exercise done. That list, also the tab with no active plan: one line each, no photo, ordered by **Most done**, **Latest** or **A–Z**, filtered by main muscle from a select beside them ("Chest (3)": a row of seventeen pills runs off the screen), 15 at a time; wider, a table of exercise, muscle, last time, workouts and how the last went. A search looks through every exercise done. One opens its progress (`/progress/exercises/:id`):
+- **Exercises,** short however long the history. With an active plan, its exercises day by day as in the plan (one column on a phone, two or three side by side wider, a row's days as tall as each other and the last row shared out whole, as Home's days), each with how its last workout went ("↑ Better"), one never done greyed out with "Not yet"; then **Other exercises done**, which opens every exercise done. That list, also the tab with no active plan: one line each, no photo, ordered by **Most done**, **Latest** or **A–Z**, filtered by main muscle from a select beside them ("Chest (3)": a row of seventeen pills runs off the screen), 15 at a time; wider, a table of exercise, muscle, last time, workouts and how the last went. A search looks through every exercise done. One opens its progress (`/progress/exercises/:id`):
   - a chart over time of the measure that fits how it is logged: weight × reps, the estimated one-rep max; reps, the reps, and the added weight when there is one; time and distance, the longest, and the weight held or carried; reps done as fast as possible, the shortest time. Periods: 1 month / 3 months / 1 year / all;
   - the best set, and its records;
   - the volume per workout, for exercises with weights;
@@ -339,9 +339,9 @@ Full screen, no tab bar, and the screen stays on (Wake Lock API).
   - its workouts, the latest first, each against the one before.
   
   Opened from Progress's Exercises tab, or from **My history** on the exercise's page ([D1.4.4](#d144-exercise-details)). The period is in the address, 3 months when none. Reps done both plainly and for time have a tab each.
-- **Records:** per exercise, its current records ([D2.8](D2-decisions.md#d28-workout-rules)), each with its day, which opens that workout. Celebrated in workout mode and the summary as they are broken ([D1.4.9](#d149-workout-mode), [D1.4.10](#d1410-workout-summary)).
+- **Records:** the recent ones, then per exercise its current records ([D2.8](D2-decisions.md#d28-workout-rules)), named for how it is logged ("Heaviest added weight" for a pull-up, "Longest hold" for a plank), each with its value, the set behind it and its day, which opens that workout; the exercise with the latest record first, two cards a row when there is room, as tall as each other, an odd last one the whole row, the same search as Exercises, 15 at a time. Celebrated in workout mode and the summary as they are broken ([D1.4.9](#d149-workout-mode), [D1.4.10](#d1410-workout-summary)).
 - Later: body weight and measurements, with a chart (phase 3, [D1.8](#d18-release-phases-and-open-questions)).
-- Implemented: the tabs Overview, Exercises and History, the Overview but for the recent records and the active plan's days, an exercise's progress ([C1.22](../concepts/C1-frontend.md#c122-progress)). Waiting, in this order: Records and the recent records ([FEAT-24](../project/backlog.md#feat-24-personal-records)), live records ([FEAT-5](../project/backlog.md#feat-5-new-records-during-a-workout)), the active plan's days ([FEAT-22](../project/backlog.md#feat-22-the-active-plans-days-on-progress)).
+- Implemented: the four tabs, the Overview but for the active plan's days, an exercise's progress, the records ([C1.22](../concepts/C1-frontend.md#c122-progress)). Waiting, in this order: live records ([FEAT-5](../project/backlog.md#feat-5-new-records-during-a-workout)), the active plan's days ([FEAT-22](../project/backlog.md#feat-22-the-active-plans-days-on-progress)).
 
 ### D1.4.13 Sharing
 

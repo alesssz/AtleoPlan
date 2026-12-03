@@ -22,7 +22,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-8 Write a plan in a spreadsheet, and import it](#feat-8-write-a-plan-in-a-spreadsheet-and-import-it)
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
   - [FEAT-22 The active plan's days on Progress](#feat-22-the-active-plans-days-on-progress)
-  - [FEAT-24 Personal records](#feat-24-personal-records)
 - [BE](#be)
   - [BE-7 Sign-up says that an address is taken](#be-7-sign-up-says-that-an-address-is-taken)
 
@@ -58,7 +57,7 @@ This page is not a numbered section of the docs: it changes all the time, and it
 
 Phase 1 ([D1.8](../design/D1-ui.md#d18-release-phases-and-open-questions)) is built: the exercise library, sign-in (Google included), the admin panel, the plans, workout mode, Home, the summary and history, and offline the app, its screens already seen, the workouts and the preferences; the tables are in [D3. Data model](../design/D3-data-model.md). What remains of working offline is postponed: [FEAT-3](#feat-3-workout-mode-and-home).
 
-Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan), [UI-11](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room). Phase 2: **Progress**, one branch each, in this order: [FEAT-24](#feat-24-personal-records), [FEAT-5](#feat-5-new-records-during-a-workout), [FEAT-22](#feat-22-the-active-plans-days-on-progress); then [FEAT-11](#feat-11-videos-of-an-exercise), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
+Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan), [UI-11](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room). Phase 2: **Progress**, one branch each, in this order: [FEAT-5](#feat-5-new-records-during-a-workout), [FEAT-22](#feat-22-the-active-plans-days-on-progress); then [FEAT-11](#feat-11-videos-of-an-exercise), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
@@ -154,13 +153,13 @@ Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-
 
 **Priority:** low · **Kind:** feature, phase 2 · **Found:** 2026-11-07
 
-**What is missing.** [D1.4.9](../design/D1-ui.md#d149-workout-mode) asks for a **New record** badge on a set that beats a personal record, as soon as it is ticked, and [D1.4.10](../design/D1-ui.md#d1410-workout-summary) for the records broken, highlighted in the summary ([C1.19](../concepts/C1-frontend.md#c119-the-summary-and-history)). The kinds of record are in [D2.8](../design/D2-decisions.md#d28-workout-rules); the bests come with [FEAT-24](#feat-24-personal-records).
+**What is missing.** [D1.4.9](../design/D1-ui.md#d149-workout-mode) asks for a **New record** badge on a set that beats a personal record, as soon as it is ticked, and [D1.4.10](../design/D1-ui.md#d1410-workout-summary) for the records broken, highlighted in the summary ([C1.19](../concepts/C1-frontend.md#c119-the-summary-and-history)). The kinds of record are in [D2.8](../design/D2-decisions.md#d28-workout-rules); the bests are `FindRecords`'s ([C2.5.7](../concepts/C2-backend.md#c257-the-workouts-endpoints)).
 
 **Options.**
 - A) The bests of the day's exercises read at Start with `last-sets`, and kept for offline; the comparison in the browser, during the workout and in the summary; a past workout's records broken in `meta` of `GET /api/sessions/{id}`, against the bests before it, as `meta.last_sets` is.
 - B) The records only in the summary and history, worked out by the backend.
 
-**Recommended.** A, after FEAT-24: the badge mid-workout is the motivating moment, and offline is where it happens. Done when a ticked set that beats a record shows the badge with no network, the summary lists the records broken, and a past workout shows those it broke.
+**Recommended.** A: the badge mid-workout is the motivating moment, and offline is where it happens. Done when a ticked set that beats a record shows the badge with no network, the summary lists the records broken, and a past workout shows those it broke.
 
 **Two kinds of best with a time.** A hold (a dead hang, a plank, logged by time) is better longer. Reps done as fast as possible (a plan item's `for_time`, [C1.17.9](../concepts/C1-frontend.md#c1179-exercises-done-as-fast-as-possible)) are better with the same reps in less time, and the set says so itself: it has both `reps` and `duration_seconds`. The comparison with last time already keeps the two apart (`compare.ts`); the records must too.
 
@@ -198,16 +197,6 @@ Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-
 **Where.** `plan_day_id` added to `GET /api/sessions/calendar`'s rows; the estimates are `GET /api/home`'s days. The rows in the browser, as the Overview's weeks ([C1.22](../concepts/C1-frontend.md#c122-progress)).
 
 **Recommended.** At the bottom of the Overview, after the records. Done when each day of the active plan shows its count, last time and durations, a day never done says so, and no active plan shows nothing.
-
-### FEAT-24 Personal records
-
-**Priority:** low · **Kind:** feature, phase 2 · **Found:** 2026-12-02
-
-**What is missing.** The records of [D2.8](../design/D2-decisions.md#d28-workout-rules): Progress's **Records** tab, per exercise its current records with their day ([D1.4.12](../design/D1-ui.md#d1412-progress)); the last 3 broken on Overview and Home ([D1.4.2](../design/D1-ui.md#d142-home)).
-
-**Where.** `GET /api/records`: per exercise, each kind's best and the workout that set it; the records broken lately, newest first. Worked out by the database over the whole history, a running best per exercise and kind (`max(…) over (… rows between unbounded preceding and 1 preceding)`), never stored ([D3.8](../design/D3-data-model.md#d38-computed-never-stored)).
-
-**Recommended.** In the database, unlike an exercise's measures ([C1.22](../concepts/C1-frontend.md#c122-progress)): records span years of sets, too many to send to the phone. The rules then exist twice, in SQL and in `compare.ts`; the tests of both use the same cases, a table per logging type. Before [FEAT-5](#feat-5-new-records-during-a-workout), which reads these bests at Start.
 
 ## BE
 

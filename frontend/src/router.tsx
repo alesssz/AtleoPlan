@@ -18,6 +18,7 @@ import { PlansPage } from '@/pages/PlansPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { ProgressExercisesPage } from '@/pages/ProgressExercisesPage'
 import { ProgressLayout } from '@/pages/ProgressLayout'
+import { ProgressRecordsPage } from '@/pages/ProgressRecordsPage'
 import { ProgressPage } from '@/pages/ProgressPage'
 import { RegisterPage } from '@/pages/RegisterPage'
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
@@ -78,6 +79,7 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <ProgressPage /> },
               { path: 'exercises', element: <ProgressExercisesPage /> },
+              { path: 'records', element: <ProgressRecordsPage /> },
               { path: 'history', element: <HistoryPage /> },
             ],
           },

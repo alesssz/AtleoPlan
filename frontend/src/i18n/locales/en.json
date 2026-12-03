@@ -567,6 +567,7 @@
       "label": "Progress",
       "overview": "Overview",
       "exercises": "Exercises",
+      "records": "Records",
       "history": "History"
     },
     "loading": "Loading your progress…",
@@ -657,6 +658,26 @@
       "notDoneYet": "You haven't done it yet: it shows here after your first workout with it.",
       "allProgress_one": "Its progress, {{count}} workout",
       "allProgress_other": "Its progress, {{count}} workouts"
+    },
+    "records": {
+      "recentTitle": "Recent records",
+      "emptyTitle": "No records yet",
+      "emptyText": "Do an exercise twice and beat yourself: your records show here.",
+      "kind": {
+        "e1rm": "Estimated one-rep max",
+        "most_reps": "Most reps",
+        "fastest": "Fastest",
+        "heaviest": {
+          "weight_reps": "Heaviest weight",
+          "reps": "Heaviest added weight",
+          "time": "Heaviest weight held",
+          "distance": "Heaviest weight carried"
+        },
+        "longest": {
+          "time": "Longest hold",
+          "distance": "Longest distance"
+        }
+      }
     }
   },
   "profile": {

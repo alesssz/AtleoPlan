@@ -1,6 +1,7 @@
 /*
  * Progress's Overview (`/progress`): this week's workouts and time, the
- * streak, the last 12 weeks and this week's sets per muscle group. The weeks
+ * streak, the records broken lately, the last 12 weeks and this week's sets
+ * per muscle group. The weeks
  * come from a year of the calendar, which also lets a streak reach 52.
  */
 import { Play, TrendingUp } from 'lucide-react'
@@ -10,6 +11,7 @@ import { Link } from 'react-router'
 import { useCalendar } from '@/api/sessions'
 import { EmptyState } from '@/components/EmptyState'
 import { MuscleSetsCard } from '@/components/progress/MuscleSetsCard'
+import { RecentRecords } from '@/components/progress/RecentRecords'
 import { ThisWeek } from '@/components/progress/ThisWeek'
 import { WeeksSection } from '@/components/progress/WeeksSection'
 import { lastWeeks, streakOf, weekTotals } from '@/components/progress/weeks'
@@ -73,6 +75,7 @@ export function ProgressPage() {
   return (
     <div className="flex flex-col gap-6">
       <ThisWeek week={totals.at(-1)!} streak={streakOf(totals)} />
+      <RecentRecords />
       <WeeksSection weeks={totals.slice(-WEEKS_SHOWN)} />
       <MuscleSetsCard week={thisWeek} />
     </div>

@@ -61,7 +61,7 @@ describe('ProgressPage', () => {
     renderRoutes(routes, '/progress')
 
     const tabs = await screen.findByRole('tablist', { name: 'Progress' })
-    expect(within(tabs).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Overview', 'Exercises', 'History'])
+    expect(within(tabs).getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Overview', 'Exercises', 'Records', 'History'])
     expect(within(tabs).getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
 
     const week = await screen.findByRole('region', { name: 'This week' })

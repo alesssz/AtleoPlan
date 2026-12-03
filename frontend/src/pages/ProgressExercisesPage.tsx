@@ -22,12 +22,8 @@ import { DoneExercisesList } from '@/components/progress/DoneExercisesList'
 import { DONE_ORDERS, type DoneOrder } from '@/components/progress/exercise-progress'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { folded } from '@/lib/folded'
 import { shownData } from '@/lib/shown-data'
-
-/** Lower case, without accents: "Panca" finds "pança". */
-function folded(text: string): string {
-  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-}
 
 function matches(entry: DoneExercise, search: string): boolean {
   const wanted = folded(search.trim())
