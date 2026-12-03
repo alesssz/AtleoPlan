@@ -1,9 +1,8 @@
 /*
  * Progress's frame: its title, then its tabs, each a route of its own
  * (D1.4.12), so a reload keeps the tab and Home's calendar can open History
- * on a day. A tab shows once its screen exists: Exercises and Records come
- * later. Switching replaces the address, as Profile's tabs do: Back leaves
- * Progress.
+ * on a day. A tab shows once its screen exists: Records comes later.
+ * Switching replaces the address, as Profile's tabs do: Back leaves Progress.
  */
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -13,6 +12,7 @@ import { Tabs, TabsContent } from '@/components/ui/tabs'
 
 const TABS = [
   { value: 'overview', path: '/progress' },
+  { value: 'exercises', path: '/progress/exercises' },
   { value: 'history', path: '/progress/history' },
 ] as const
 
@@ -21,7 +21,7 @@ export function ProgressLayout() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const tab = TABS.find(entry => entry.path === pathname.replace(/\/$/, ''))?.value ?? 'overview'
-  const labels = { overview: t('progress.tabs.overview'), history: t('progress.tabs.history') }
+  const labels = { overview: t('progress.tabs.overview'), exercises: t('progress.tabs.exercises'), history: t('progress.tabs.history') }
 
   function openTab(value: string) {
     const next = TABS.find(entry => entry.value === value)

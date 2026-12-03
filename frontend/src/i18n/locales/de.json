@@ -566,6 +566,7 @@
     "tabs": {
       "label": "Fortschritt",
       "overview": "Übersicht",
+      "exercises": "Übungen",
       "history": "Verlauf"
     },
     "loading": "Dein Fortschritt wird geladen…",
@@ -587,7 +588,76 @@
     "muscleSetsHint": "Diese Woche, ohne Aufwärmen. Ein Satz zählt für die Hauptmuskeln seiner Übung.",
     "muscleSetsEmpty": "Diese Woche noch keine Sätze.",
     "muscleSets_one": "{{count}} Satz",
-    "muscleSets_other": "{{count}} Sätze"
+    "muscleSets_other": "{{count}} Sätze",
+    "exercises": {
+      "emptyTitle": "Noch keine Übungen",
+      "emptyText": "Beende ein Training, und jede Übung, die du gemacht hast, erscheint hier mit ihrem Fortschritt.",
+      "noMatch": "Keine gemachte Übung mit diesem Namen.",
+      "back": "Übungen",
+      "planTitle": "{{plan}} · aktiver Plan",
+      "planCount_one": "{{count}} Übung",
+      "planCount_other": "{{count}} Übungen",
+      "notYet": "Noch nicht",
+      "others": "Weitere gemachte Übungen",
+      "allDone": "Alle gemachten Übungen",
+      "backToPlan": "{{plan}}",
+      "orderLabel": "Reihenfolge",
+      "order": {
+        "frequent": "Am häufigsten",
+        "recent": "Neueste",
+        "name": "A–Z"
+      },
+      "muscleLabel": "Hauptmuskel",
+      "allMuscles": "Alle Muskeln",
+      "columns": {
+        "exercise": "Übung",
+        "muscle": "Muskel",
+        "last": "Zuletzt",
+        "workouts": "Trainings",
+        "verdict": "Vergleich"
+      },
+      "showMore_one": "{{count}} weitere zeigen",
+      "showMore_other": "{{count}} weitere zeigen"
+    },
+    "exercise": {
+      "aboutIt": "Die Übung",
+      "periodLabel": "Zeitraum",
+      "period": {
+        "1m": "1 Monat",
+        "3m": "3 Monate",
+        "1y": "1 Jahr",
+        "all": "Alles"
+      },
+      "kindLabel": "Wie sie gemacht wurde",
+      "kind": {
+        "plain": "Wiederholungen",
+        "timed": "Auf Zeit"
+      },
+      "noneInPeriod": "In diesem Zeitraum nicht gemacht.",
+      "best": "Bester Satz des Zeitraums",
+      "bestEver": "Bester Satz",
+      "estimatedMax": "Geschätztes Maximum {{value}}",
+      "measure": {
+        "weight_reps": "Geschätztes Maximum",
+        "reps": "Meiste Wiederholungen in einem Satz",
+        "time": "Am längsten",
+        "distance": "Am weitesten",
+        "timed": "Zeit für die Wiederholungen"
+      },
+      "chartHint": "Jeder Punkt ein Training. Tippe auf einen für seinen besten Satz.",
+      "lowerIsBetter": "Jeder Punkt ein Training: weiter unten ist schneller. Tippe auf einen für seinen besten Satz.",
+      "repsAtWeight": "Meiste Wiederholungen je Gewicht",
+      "weight": "Gewicht",
+      "mostReps": "Wdh.",
+      "firstDone": "Zum ersten Mal",
+      "workouts_one": "{{count}} Training",
+      "workouts_other": "{{count}} Trainings",
+      "volume": "Volumen {{amount}}",
+      "myHistory": "Mein Verlauf",
+      "notDoneYet": "Du hast sie noch nicht gemacht: Sie erscheint hier nach deinem ersten Training damit.",
+      "allProgress_one": "Ihr Fortschritt, {{count}} Training",
+      "allProgress_other": "Ihr Fortschritt, {{count}} Trainings"
+    }
   },
   "profile": {
     "signOut": "Abmelden",

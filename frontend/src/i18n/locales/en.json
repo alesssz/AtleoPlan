@@ -566,6 +566,7 @@
     "tabs": {
       "label": "Progress",
       "overview": "Overview",
+      "exercises": "Exercises",
       "history": "History"
     },
     "loading": "Loading your progress…",
@@ -587,7 +588,76 @@
     "muscleSetsHint": "This week, warm-ups left out. A set counts for its exercise's main muscles.",
     "muscleSetsEmpty": "No sets this week yet.",
     "muscleSets_one": "{{count}} set",
-    "muscleSets_other": "{{count}} sets"
+    "muscleSets_other": "{{count}} sets",
+    "exercises": {
+      "emptyTitle": "No exercises done yet",
+      "emptyText": "Finish a workout, and each exercise you did shows here with its progress.",
+      "noMatch": "No exercise done by this name.",
+      "back": "Exercises",
+      "planTitle": "{{plan}} · active plan",
+      "planCount_one": "{{count}} exercise",
+      "planCount_other": "{{count}} exercises",
+      "notYet": "Not yet",
+      "others": "Other exercises done",
+      "allDone": "All the exercises done",
+      "backToPlan": "{{plan}}",
+      "orderLabel": "Order",
+      "order": {
+        "frequent": "Most done",
+        "recent": "Latest",
+        "name": "A–Z"
+      },
+      "muscleLabel": "Main muscle",
+      "allMuscles": "All muscles",
+      "columns": {
+        "exercise": "Exercise",
+        "muscle": "Muscle",
+        "last": "Last time",
+        "workouts": "Workouts",
+        "verdict": "Compared"
+      },
+      "showMore_one": "Show {{count}} more",
+      "showMore_other": "Show {{count}} more"
+    },
+    "exercise": {
+      "aboutIt": "The exercise",
+      "periodLabel": "Period",
+      "period": {
+        "1m": "1 month",
+        "3m": "3 months",
+        "1y": "1 year",
+        "all": "All"
+      },
+      "kindLabel": "How it was done",
+      "kind": {
+        "plain": "Reps",
+        "timed": "For time"
+      },
+      "noneInPeriod": "Not done in this period.",
+      "best": "Best set of the period",
+      "bestEver": "Best set",
+      "estimatedMax": "Estimated one-rep max {{value}}",
+      "measure": {
+        "weight_reps": "Estimated one-rep max",
+        "reps": "Most reps in a set",
+        "time": "Longest",
+        "distance": "Longest",
+        "timed": "Time for the reps"
+      },
+      "chartHint": "Each point a workout. Tap one for its best set.",
+      "lowerIsBetter": "Each point a workout: lower is faster. Tap one for its best set.",
+      "repsAtWeight": "Most reps at each weight",
+      "weight": "Weight",
+      "mostReps": "Reps",
+      "firstDone": "First done",
+      "workouts_one": "{{count}} workout",
+      "workouts_other": "{{count}} workouts",
+      "volume": "volume {{amount}}",
+      "myHistory": "My history",
+      "notDoneYet": "You haven't done it yet: it shows here after your first workout with it.",
+      "allProgress_one": "Its progress, {{count}} workout",
+      "allProgress_other": "Its progress, {{count}} workouts"
+    }
   },
   "profile": {
     "signOut": "Sign out",
