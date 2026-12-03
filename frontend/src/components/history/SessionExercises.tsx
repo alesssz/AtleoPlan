@@ -3,7 +3,7 @@
  * in history: each with its verdict against last time, its sets numbered as in
  * workout mode (W1 W2 1 2 3), and its own volume when weighted.
  */
-import { Dumbbell, Minus, Sparkles, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
+import { Dumbbell } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { SessionExercise } from '@/api/sessions'
 import { loggedSetText } from '@/components/workout/set-text'
@@ -11,15 +11,8 @@ import { setNumbers } from '@/components/workout/workout-session'
 import { weightIn } from '@/components/plans/plan-format'
 import { formatWeight, type WeightUnit } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { exerciseVolume, type Comparison, type Verdict } from './compare'
-
-const VERDICTS: Record<Verdict, { icon: LucideIcon, className: string, key: `compare.${Verdict}` }> = {
-  // Lime for better only: the same or lower is said quietly, not as a failure
-  better: { icon: TrendingUp, className: 'text-primary', key: 'compare.better' },
-  same: { icon: Minus, className: 'text-muted-foreground', key: 'compare.same' },
-  worse: { icon: TrendingDown, className: 'text-muted-foreground', key: 'compare.worse' },
-  first: { icon: Sparkles, className: 'text-muted-foreground', key: 'compare.first' },
-}
+import { exerciseVolume, type Comparison } from './compare'
+import { VERDICT_LOOK } from './verdict-look'
 
 interface SessionExercisesProps {
   /** The workout's exercises, in order: from the API, or built from the phone by the summary. */
@@ -41,7 +34,7 @@ export function SessionExercises({ exercises, comparisons, unit }: SessionExerci
         const numbers = setNumbers(item.sets)
         const loggingType = item.exercise.logging_type
         const comparison = comparisons[index] ?? null
-        const look = comparison ? VERDICTS[comparison.verdict] : null
+        const look = comparison ? VERDICT_LOOK[comparison.verdict] : null
         const volume = loggingType === 'weight_reps' ? exerciseVolume(item.sets) : 0
         return (
           <li key={item.id} className="flex gap-4 rounded-2xl border bg-card/60 p-4">

@@ -65,6 +65,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/sessions/last-sets', [WorkoutSessionController::class, 'lastSets']);
         Route::get('/sessions/calendar', [WorkoutSessionController::class, 'calendar']);
         Route::get('/progress/muscle-sets', [ProgressController::class, 'muscleSets']);
+        Route::get('/progress/exercises', [ProgressController::class, 'exercises']);
+        Route::get('/exercises/{exercise}/sets', [ProgressController::class, 'exerciseSets']);
         Route::get('/sessions/{session}', [WorkoutSessionController::class, 'show'])->whereUuid('session');
         Route::put('/sessions/{session}', [WorkoutSessionController::class, 'save'])->whereUuid('session');
         Route::delete('/sessions/{session}', [WorkoutSessionController::class, 'destroy'])->whereUuid('session');

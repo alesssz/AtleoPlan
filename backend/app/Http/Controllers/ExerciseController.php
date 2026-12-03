@@ -24,7 +24,7 @@ class ExerciseController extends Controller
      *
      * @var list<string>
      */
-    private const RELATIONS = ['equipment', 'muscles', 'media'];
+    public const RELATIONS = ['equipment', 'muscles', 'media'];
 
     /**
      * GET /api/exercises: public exercises and the user's own, by name, one

@@ -546,7 +546,7 @@ An admin sees an **Administration** group in Profile's About tab with **Open**: 
 | `/exercises/:id` | `ExerciseDetailPage` | `AddToPlanButton` ([C1.16.10](#c11610-adding-from-an-exercises-page)), `ExercisePhotos`, `MuscleChips`, a description list, `AlertDialog` for delete; `useExercise()`, `useDeleteExercise()` |
 | `/exercises/new`, `/exercises/:id/edit` | `ExerciseEditorPage` | `ExerciseForm` with `exercise-form.ts`; `ExercisePhotoManager` on edit; `useCreateExercise()`, `useUpdateExercise()` |
 
-**Not built yet:** the "My history" tab ([FEAT-7](../project/backlog.md#feat-7-an-exercises-own-progress)), videos ([FEAT-11](../project/backlog.md#feat-11-videos-of-an-exercise)), offline-disabled buttons ([FEAT-3](../project/backlog.md#feat-3-workout-mode-and-home)).
+**Not built yet:** videos ([FEAT-11](../project/backlog.md#feat-11-videos-of-an-exercise)), offline-disabled buttons ([FEAT-3](../project/backlog.md#feat-3-workout-mode-and-home)).
 
 ### C1.14.2 A list one page at a time
 
@@ -1489,7 +1489,7 @@ compareExercise(sets, previous, loggingType)
 - **Delete** (`useDeleteSession`), from ⋯, removes the workout's cached copies, marks the lists and Home stale, and opens history.
 - **Progress** shows the first three rows of the same `useSessions()` query, so **All workouts** opens from the cache.
 
-**Not built yet:** an exercise's own progress ([FEAT-7](../project/backlog.md#feat-7-an-exercises-own-progress)), records ([FEAT-24](../project/backlog.md#feat-24-personal-records), [FEAT-5](../project/backlog.md#feat-5-new-records-during-a-workout)), the active plan's days ([FEAT-22](../project/backlog.md#feat-22-the-active-plans-days-on-progress)).
+**Not built yet:** records ([FEAT-24](../project/backlog.md#feat-24-personal-records), [FEAT-5](../project/backlog.md#feat-5-new-records-during-a-workout)), the active plan's days ([FEAT-22](../project/backlog.md#feat-22-the-active-plans-days-on-progress)).
 
 ### C1.19.5 Editing a past workout
 
@@ -1567,17 +1567,28 @@ ProgressLayout           /progress/*: PageHeader, then the tabs (FillTabsList), 
 │   ├── ThisWeek         workouts, time, the streak (the page's glowing card)
 │   ├── WeeksSection     the last 12 weeks: WeeksChart, lazy, and the same numbers as a list for screen readers
 │   └── MuscleSetsCard   this week's sets per muscle group: GET /api/progress/muscle-sets, plain bars
+├── ProgressExercisesPage /progress/exercises: GET /api/progress/exercises; a search looks through all of them
+│   ├── ActivePlanExercises the active plan's exercises day by day, each with lastVerdict(); "Other exercises done"
+│   └── DoneExercisesList every exercise done (?view=all, or no active plan): ?order=frequent|recent|name, ?muscle= (an AppSelect),
+│                        15 at a time; rows on a phone, a table's columns once the tab is @2xl wide
 └── HistoryPage          /progress/history (C1.19.4)
+ExerciseProgressPage     /progress/exercises/:id, outside the tabs: the period in the address (?period=1m|3m|1y|all,
+│                        3 months when none), GET /api/exercises/{id}/sets from its start
+└── ExerciseProgressView the kinds (reps, for time) as tabs when both; the best set; ExerciseChart, lazy;
+                         the most reps at each weight; the workouts, each against the one before
+ExerciseHistorySection   "My history" on /exercises/:id: the best set ever, the 3 latest, the link to its progress
 ```
 
-- **The tabs are routes,** not `?tab=` as on Profile: History had its own address already, which Home's calendar opens on a day, and an exercise's progress will be a page under its tab. Radix's `Tabs` still draws them, its value read from the path, with one `TabsContent`, the open tab's, around the `Outlet`. A tab is listed in `TABS` once its screen exists.
+- **The tabs are routes,** not `?tab=` as on Profile: History had its own address already, which Home's calendar opens on a day, and an exercise's progress is a page of its own under the path. Radix's `Tabs` still draws them, its value read from the path, with one `TabsContent`, the open tab's, around the `Outlet`. A tab is listed in `TABS` once its screen exists.
 - **The weeks are the phone's** (`components/progress/weeks.ts`): only the device knows where its Monday begins. `lastWeeks()` builds them from the calendar date, as Home's calendar does; `weekTotals()` counts each week's workouts and time; `streakOf()` counts the weeks in a row, this week only once it has a workout, so Monday morning breaks nothing. 52 weeks are read, 364 days within the calendar's year, so a streak can reach 52, said as "at least" when every week read has one.
 - **The sets per muscle group come from the server** (`useMuscleSets`, `api/progress.ts`), since the phone has no workout's sets but the open one's. Its key starts with `sessionKeys.all`, so a workout saved or deleted refreshes it with the rest, and holds the language, the muscles' names being translated.
-- **Recharts is loaded with the chart only:** `WeeksChart` is the one file that imports it, and `WeeksSection` imports that with `lazy()` under a `Suspense` with a `Skeleton`, so the app starts without its ~120 KB. The service worker still precaches the chunk, so Progress opens offline. The chart is `aria-hidden`; the numbers are read from the list beside it.
+- **An exercise's measures are the phone's** (`components/progress/exercise-progress.ts`): the server sends the sets as they are, and `progressOf()` gives each workout its measure, its best set against the workout before, and its volume, with `compare.ts`'s rules, so last time and progress cannot disagree ([D2.8](../design/D2-decisions.md#d28-workout-rules)). The measure per logging type is in the file's table; a weight held, carried or added stays in the best set's text, as one line cannot draw two values. Reps done both plainly and for time are two kinds (`kindsOf()`), each its own line and comparison, as last time keeps them apart. The estimated one-rep max is shown whole ("~107 kg"), an estimate.
+- **The Exercises tab stays short:** with an active plan it opens on the plan's exercises (`usePlan` of Home's active plan), as long as the plan whatever the history; every exercise done is one tap further, compact. How each one's last workout went is `lastVerdict()`, from the latest workouts the list's answer carries (`recent`, four: the one before may be of the other kind), by `compare.ts` again rather than a verdict worked out by the server. The days and the table follow the tab's own width (`@container`), which the sidebar shrinks.
+- **Recharts is loaded with the charts only:** `WeeksChart` and `ExerciseChart` are the files that import it, each imported with `lazy()` under a `Suspense` with a `Skeleton`, so the app starts without its ~120 KB. The service worker still precaches the chunk, so Progress opens offline. The chart is `aria-hidden`; the numbers are read from the list beside it.
 
 ### C1.22.2 Testing it
 
-`ProgressPage.test.tsx` renders the real layout with a fake API. Its workouts sit in the weeks around the real today (`lastWeeks(new Date(), 3)`), so the test holds on any day without fake timers; it reads the numbers from the list for screen readers, as jsdom draws no chart (`ResponsiveContainer` measures nothing). `WeeksChart` is mocked away (`vi.mock`): Recharts, loaded lazily by one test, would otherwise land in the next and slow it past its limit. The weeks' rules are unit-tested in `weeks.test.ts`, a change of the clocks included.
+`ProgressPage.test.tsx` and `ExerciseProgressPage.test.tsx` render the real pages with a fake API. Its workouts sit in the weeks around the real today (`lastWeeks(new Date(), 3)`), so the test holds on any day without fake timers; it reads the numbers from the list for screen readers, as jsdom draws no chart (`ResponsiveContainer` measures nothing). The charts are mocked away (`vi.mock`): Recharts, loaded lazily by one test, would otherwise land in the next and slow it past its limit. The rules are unit-tested in `weeks.test.ts`, a change of the clocks included, and `exercise-progress.test.ts`, a case per logging type.
 
 ---
 

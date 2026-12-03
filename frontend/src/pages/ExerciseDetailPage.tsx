@@ -8,6 +8,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { useDeleteExercise, useDuplicateExercise, useExercise, type Exercise } from '@/api/exercises'
 import { AddToPlanButton } from '@/components/exercises/AddToPlanButton'
 import { ExercisePhotos } from '@/components/exercises/ExercisePhotos'
+import { ExerciseHistorySection } from '@/components/progress/ExerciseHistorySection'
 import { MuscleChips } from '@/components/exercises/MuscleChips'
 import { FormBanner } from '@/components/FormBanner'
 import { PageHeader } from '@/components/PageHeader'
@@ -128,6 +129,8 @@ function ExerciseDetail({ exercise }: ExerciseDetailProps) {
             </div>
           )}
         </dl>
+
+        <ExerciseHistorySection exercise={exercise} />
 
         {exercise.instructions.length > 0 && (
           <section aria-labelledby="instructions-title">

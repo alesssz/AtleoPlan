@@ -566,6 +566,7 @@
     "tabs": {
       "label": "Progreso",
       "overview": "Resumen",
+      "exercises": "Ejercicios",
       "history": "Historial"
     },
     "loading": "Cargando tu progreso…",
@@ -587,7 +588,76 @@
     "muscleSetsHint": "Esta semana, sin el calentamiento. Una serie cuenta para los músculos principales de su ejercicio.",
     "muscleSetsEmpty": "Aún no hay series esta semana.",
     "muscleSets_one": "{{count}} serie",
-    "muscleSets_other": "{{count}} series"
+    "muscleSets_other": "{{count}} series",
+    "exercises": {
+      "emptyTitle": "Aún no hay ejercicios",
+      "emptyText": "Termina un entrenamiento, y cada ejercicio que hiciste aparece aquí con su progreso.",
+      "noMatch": "Ningún ejercicio hecho con este nombre.",
+      "back": "Ejercicios",
+      "planTitle": "{{plan}} · rutina activa",
+      "planCount_one": "{{count}} ejercicio",
+      "planCount_other": "{{count}} ejercicios",
+      "notYet": "Aún no",
+      "others": "Otros ejercicios hechos",
+      "allDone": "Todos los ejercicios hechos",
+      "backToPlan": "{{plan}}",
+      "orderLabel": "Orden",
+      "order": {
+        "frequent": "Más hechos",
+        "recent": "Recientes",
+        "name": "A–Z"
+      },
+      "muscleLabel": "Músculo principal",
+      "allMuscles": "Todos los músculos",
+      "columns": {
+        "exercise": "Ejercicio",
+        "muscle": "Músculo",
+        "last": "Última vez",
+        "workouts": "Entrenamientos",
+        "verdict": "Comparación"
+      },
+      "showMore_one": "Mostrar {{count}} más",
+      "showMore_other": "Mostrar {{count}} más"
+    },
+    "exercise": {
+      "aboutIt": "El ejercicio",
+      "periodLabel": "Periodo",
+      "period": {
+        "1m": "1 mes",
+        "3m": "3 meses",
+        "1y": "1 año",
+        "all": "Todo"
+      },
+      "kindLabel": "Cómo se hizo",
+      "kind": {
+        "plain": "Repeticiones",
+        "timed": "Por tiempo"
+      },
+      "noneInPeriod": "No hecho en este periodo.",
+      "best": "Mejor serie del periodo",
+      "bestEver": "Mejor serie",
+      "estimatedMax": "Máximo estimado {{value}}",
+      "measure": {
+        "weight_reps": "Máximo estimado",
+        "reps": "Más repeticiones en una serie",
+        "time": "El más largo",
+        "distance": "La más larga",
+        "timed": "Tiempo para las repeticiones"
+      },
+      "chartHint": "Cada punto es un entrenamiento. Toca uno para ver su mejor serie.",
+      "lowerIsBetter": "Cada punto es un entrenamiento: más abajo es más rápido. Toca uno para ver su mejor serie.",
+      "repsAtWeight": "Más repeticiones con cada peso",
+      "weight": "Peso",
+      "mostReps": "Repeticiones",
+      "firstDone": "La primera vez",
+      "workouts_one": "{{count}} entrenamiento",
+      "workouts_other": "{{count}} entrenamientos",
+      "volume": "volumen {{amount}}",
+      "myHistory": "Mi historial",
+      "notDoneYet": "Aún no lo has hecho: aparecerá aquí después de tu primer entrenamiento con él.",
+      "allProgress_one": "Su progreso, {{count}} entrenamiento",
+      "allProgress_other": "Su progreso, {{count}} entrenamientos"
+    }
   },
   "profile": {
     "signOut": "Cerrar sesión",

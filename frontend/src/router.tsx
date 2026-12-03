@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { ExerciseDetailPage } from '@/pages/ExerciseDetailPage'
+import { ExerciseProgressPage } from '@/pages/ExerciseProgressPage'
 import { ExerciseEditorPage } from '@/pages/ExerciseEditorPage'
 import { ExercisesPage } from '@/pages/ExercisesPage'
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage'
@@ -15,6 +16,7 @@ import { PlanDetailPage } from '@/pages/PlanDetailPage'
 import { PlanEditorPage } from '@/pages/PlanEditorPage'
 import { PlansPage } from '@/pages/PlansPage'
 import { ProfilePage } from '@/pages/ProfilePage'
+import { ProgressExercisesPage } from '@/pages/ProgressExercisesPage'
 import { ProgressLayout } from '@/pages/ProgressLayout'
 import { ProgressPage } from '@/pages/ProgressPage'
 import { RegisterPage } from '@/pages/RegisterPage'
@@ -75,9 +77,11 @@ export const router = createBrowserRouter([
             element: <ProgressLayout />,
             children: [
               { index: true, element: <ProgressPage /> },
+              { path: 'exercises', element: <ProgressExercisesPage /> },
               { path: 'history', element: <HistoryPage /> },
             ],
           },
+          { path: 'progress/exercises/:id', element: <ExerciseProgressPage /> },
           { path: 'progress/history/:id', element: <HistoryDetailPage /> },
           { path: 'progress/history/:id/edit', element: <HistoryEditPage /> },
           // The summary inside the frame, since the workout is over

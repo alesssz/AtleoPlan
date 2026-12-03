@@ -19,7 +19,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
 - [FEAT](#feat)
   - [FEAT-3 Workout mode and Home](#feat-3-workout-mode-and-home)
   - [FEAT-5 New records during a workout](#feat-5-new-records-during-a-workout)
-  - [FEAT-7 An exercise's own progress](#feat-7-an-exercises-own-progress)
   - [FEAT-8 Write a plan in a spreadsheet, and import it](#feat-8-write-a-plan-in-a-spreadsheet-and-import-it)
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
   - [FEAT-22 The active plan's days on Progress](#feat-22-the-active-plans-days-on-progress)
@@ -59,7 +58,7 @@ This page is not a numbered section of the docs: it changes all the time, and it
 
 Phase 1 ([D1.8](../design/D1-ui.md#d18-release-phases-and-open-questions)) is built: the exercise library, sign-in (Google included), the admin panel, the plans, workout mode, Home, the summary and history, and offline the app, its screens already seen, the workouts and the preferences; the tables are in [D3. Data model](../design/D3-data-model.md). What remains of working offline is postponed: [FEAT-3](#feat-3-workout-mode-and-home).
 
-Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan), [UI-11](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room). Phase 2: **Progress**, one branch each, in this order: [FEAT-7](#feat-7-an-exercises-own-progress), [FEAT-24](#feat-24-personal-records), [FEAT-5](#feat-5-new-records-during-a-workout), [FEAT-22](#feat-22-the-active-plans-days-on-progress); then [FEAT-11](#feat-11-videos-of-an-exercise), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
+Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan), [UI-11](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room). Phase 2: **Progress**, one branch each, in this order: [FEAT-24](#feat-24-personal-records), [FEAT-5](#feat-5-new-records-during-a-workout), [FEAT-22](#feat-22-the-active-plans-days-on-progress); then [FEAT-11](#feat-11-videos-of-an-exercise), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
@@ -165,16 +164,6 @@ Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-
 
 **Two kinds of best with a time.** A hold (a dead hang, a plank, logged by time) is better longer. Reps done as fast as possible (a plan item's `for_time`, [C1.17.9](../concepts/C1-frontend.md#c1179-exercises-done-as-fast-as-possible)) are better with the same reps in less time, and the set says so itself: it has both `reps` and `duration_seconds`. The comparison with last time already keeps the two apart (`compare.ts`); the records must too.
 
-### FEAT-7 An exercise's own progress
-
-**Priority:** low · **Kind:** feature, phase 2 · **Found:** 2026-11-08
-
-**What is missing.** Progress's **Exercises** tab and an exercise's progress ([D1.4.12](../design/D1-ui.md#d1412-progress)): the chart over time of the measure that fits its logging type, the best set, the volume per workout for weights, the most reps at each weight, its workouts each against the one before; the same in the **My history** tab of the exercise's page ([D1.4.4](../design/D1-ui.md#d144-exercise-details)). History lists whole workouts only.
-
-**Where.** A new endpoint, `GET /api/exercises/{id}/sets?from=&to=`: the user's finished workouts with that exercise, each with its sets, newest first; the list of exercises done for the tab. In the app, `/progress/exercises` and `/progress/exercises/:id`, Recharts as in and the pieces shared with the exercise's page.
-
-**Recommended.** The server sends the sets as they are; the measures are worked out in the browser by the rules `compare.ts` already holds ([D2.8](../design/D2-decisions.md#d28-workout-rules)), so they live in one place. One exercise's sets over a year are a few hundred rows. Done when each logging type draws its measure, the periods change the chart, and the exercise's page shows the same.
-
 ### FEAT-8 Write a plan in a spreadsheet, and import it
 
 **Priority:** low · **Kind:** idea · **Found:** 2026-11-10
@@ -218,7 +207,7 @@ Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-
 
 **Where.** `GET /api/records`: per exercise, each kind's best and the workout that set it; the records broken lately, newest first. Worked out by the database over the whole history, a running best per exercise and kind (`max(…) over (… rows between unbounded preceding and 1 preceding)`), never stored ([D3.8](../design/D3-data-model.md#d38-computed-never-stored)).
 
-**Recommended.** In the database, unlike the measures of [FEAT-7](#feat-7-an-exercises-own-progress): records span years of sets, too many to send to the phone. The rules then exist twice, in SQL and in `compare.ts`; the tests of both use the same cases, a table per logging type. Before [FEAT-5](#feat-5-new-records-during-a-workout), which reads these bests at Start.
+**Recommended.** In the database, unlike an exercise's measures ([C1.22](../concepts/C1-frontend.md#c122-progress)): records span years of sets, too many to send to the phone. The rules then exist twice, in SQL and in `compare.ts`; the tests of both use the same cases, a table per logging type. Before [FEAT-5](#feat-5-new-records-during-a-workout), which reads these bests at Start.
 
 ## BE
 
