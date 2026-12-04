@@ -23,7 +23,7 @@ What GitHub runs on every push: the workflows and their triggers, the repository
 |---|---|---|---|
 | `.github/workflows/ci.yml` | every push, to any branch; by hand | the checks of `make check`, in two jobs side by side: **Frontend and docs** (contents lists, ESLint, TypeScript, Vitest, the build), **Backend** (Pint, the Pest tests on Postgres) | any check fails |
 | `.github/workflows/audit.yml` | Mondays at 06:00 UTC; a push or pull request changing `package.json`, `package-lock.json`, `composer.json` or `composer.lock`; by hand | the npm and Composer packages against the advisory databases; a list of outdated packages in the run's summary | an advisory not reviewed (H5.4), or an abandoned Composer package |
-| `.github/dependabot.yml` | Mondays | a pull request with new versions of the actions the workflows use (`actions/checkout`, `actions/setup-node`) | never: it is a proposal, checked by its own CI run |
+| `.github/dependabot.yml` | Mondays | a pull request with new versions of the actions the workflows use (`actions/checkout`, `actions/setup-node`, `actions/cache`) | never: it is a proposal, checked by its own CI run |
 | **CodeQL**, no file: GitHub's *default setup*, turned on in the settings | every push to `main`, and weekly | analyses the TypeScript and JavaScript code and the workflows for security issues | never fails a push: it opens **alerts** in **Security → Code scanning** |
 
 **Where it sits in the way of working** ([P1.1](../project/P1-conventions.md#p11-git)): a branch is pushed with `make push`; GitHub runs CI on it, and the audit if the dependencies changed. `make merge` runs `make check`, opens the branch's pull request and turns on auto-merge; `main`'s ruleset lets GitHub merge it only once both CI jobs passed, and the merge runs CI again on `main`. CI runs on a clean machine, so a file not committed or a package installed by hand cannot hide a problem.
@@ -81,7 +81,24 @@ steps:
     with:
       persist-credentials: false
   - run: cp backend/.env.example backend/.env
-  - run: docker compose build backend
+  - id: image-key
+    run: echo "key=backend-image-$(date -u +%G-%V)-${{ hashFiles('Dockerfile', 'docker/php/**') }}" >> "$GITHUB_OUTPUT"
+  - id: image
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    with:
+      path: /tmp/backend-image.tar
+      key: ${{ steps.image-key.outputs.key }}
+  - if: steps.image.outputs.cache-hit == 'true'
+    run: docker load -i /tmp/backend-image.tar
+  - if: steps.image.outputs.cache-hit != 'true'
+    run: |
+      docker compose build backend
+      docker save atleoplan-backend:dev -o /tmp/backend-image.tar
+  - if: steps.image.outputs.cache-hit != 'true'
+    uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    with:
+      path: /tmp/backend-image.tar
+      key: ${{ steps.image-key.outputs.key }}
   - run: docker compose up -d --wait postgres
   - run: docker compose run --rm backend composer install --no-interaction --no-progress
   - run: docker compose run --rm backend php artisan key:generate
@@ -94,7 +111,10 @@ steps:
 These are `make setup`'s steps ([S1.5](../start/S1-setup.md#s15-first-start-the-docker-stack)), then `make pint-check` and `make test`:
 
 - **`backend/.env`** comes from the example: the repository holds no secret, and the tests need none. Their own settings come from `backend/phpunit.xml`, which forces the test database `atleoplan_test`, the mail kept in memory and the jobs run at once ([C2.11](../concepts/C2-backend.md#c211-tests-with-pest)).
-- **`docker compose build backend`**: the development image (`Dockerfile`, target `dev`), the same PHP and extensions as locally. Built from scratch on every run: a few minutes.
+- **The image**: the development one (`Dockerfile`, target `dev`), the same PHP and extensions as locally. Built from scratch it takes two minutes, more than every other step together, so it is kept in GitHub's cache as a file (`docker save`, about 350 MB) and read back with `docker load` in seconds.
+  - **The key** is the ISO week and a hash of `Dockerfile` and `docker/php/`: a change to the image's files builds it again, and so does a new week, which brings the base image's updates.
+  - **Saved as soon as it is built,** with `actions/cache/save`, not at the job's end: a run whose tests fail keeps it.
+  - **A branch's cache is its own:** a branch reads main's, but what it saves only it and its later runs read. A branch cannot change the image main is checked with.
 - **`up -d --wait postgres`**: Postgres alone, until its health check passes. Its first start runs `docker/postgres/init/01-test-database.sql`, which creates `atleoplan_test`.
 - **`run --rm`**, as `make setup` does with the stack stopped; `depends_on` starts Postgres and Mailpit first.
 - **`if: failure()`** prints the containers' logs only when a step failed.
@@ -249,7 +269,7 @@ It is empty. Composer also fails on an **abandoned** package (`audit.abandoned: 
 | `node scripts/docs-toc.mjs --check` | A heading changed without `make toc` | `make toc`, commit |
 | `npm ci` | `package.json` changed, `package-lock.json` not committed | `npm install` in `frontend/`, commit the lockfile |
 | `npm run lint`, `typecheck`, `npm test`, `npm run build` | As on the computer | the same command in `frontend/` |
-| `docker compose build backend` | The `Dockerfile` changed and does not build, or Docker Hub is down | `make build` |
+| `docker compose build backend`, when the image is not in the cache | The `Dockerfile` changed and does not build, or Docker Hub is down | `make build` |
 | `composer install` | `composer.json` changed, `composer.lock` not committed | `make composer c="update --lock"` or the command that changed it, commit the lock |
 | `pint --test` | PHP not formatted | `make pint`, commit |
 | `php artisan test` | A test fails; the logs of `docker compose logs`, printed after it, help when the database is involved | `make test` |

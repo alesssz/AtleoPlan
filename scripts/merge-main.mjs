@@ -57,7 +57,7 @@ const CHECK_COMMAND = process.env.MERGE_MAIN_CHECK_COMMAND || 'make check'
  * array to test the script against a stand-in for GitHub.
  */
 const GH = process.env.MERGE_MAIN_GH ? JSON.parse(process.env.MERGE_MAIN_GH) : ['gh']
-/** Time between two looks at the pull request while waiting (CI takes about ten minutes). */
+/** Time between two looks at the pull request while waiting (CI takes a few minutes). */
 const POLL_MS = Number(process.env.MERGE_MAIN_POLL_MS) || 15_000
 /** Looks in a row GitHub may fail to answer before the script gives up waiting (about two minutes). */
 const MAX_GH_FAILURES = 8
