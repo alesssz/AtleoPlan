@@ -47,8 +47,29 @@ jobs:
           persist-credentials: false
       # The tests' values come from phpunit.xml, which forces the test database
       - run: cp backend/.env.example backend/.env
-      # The development image: the same PHP and extensions as locally
-      - run: docker compose build backend
+      # The development image, the same PHP and extensions as locally, is built
+      # only when its files change, and weekly for the base image's updates;
+      # otherwise read back from the cache, seconds against two minutes. A
+      # branch's cache is not main's: a branch cannot change main's image
+      - id: image-key
+        run: echo "key=backend-image-$(date -u +%G-%V)-${{ hashFiles('Dockerfile', 'docker/php/**') }}" >> "$GITHUB_OUTPUT"
+      - id: image
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/backend-image.tar
+          key: ${{ steps.image-key.outputs.key }}
+      - if: steps.image.outputs.cache-hit == 'true'
+        run: docker load -i /tmp/backend-image.tar
+      - if: steps.image.outputs.cache-hit != 'true'
+        run: |
+          docker compose build backend
+          docker save atleoplan-backend:dev -o /tmp/backend-image.tar
+      # Saved at once, not at the job's end: failed tests keep the image
+      - if: steps.image.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/backend-image.tar
+          key: ${{ steps.image-key.outputs.key }}
       # Its first start creates atleoplan_test (docker/postgres/init)
       - run: docker compose up -d --wait postgres
       - run: docker compose run --rm backend composer install --no-interaction --no-progress
