@@ -8,32 +8,31 @@ import { Trophy } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { useCurrentUser } from '@/api/auth'
+import { useWeightUnit } from '@/api/auth'
 import { useRecords } from '@/api/progress'
 import { EmptyState } from '@/components/EmptyState'
 import { ExerciseSearchBox } from '@/components/exercises/ExerciseSearchBox'
 import { EstimatedMaxInfo } from '@/components/progress/EstimatedMaxInfo'
 import { recordName, recordText } from '@/components/progress/record-text'
 import { RecentRecords } from '@/components/progress/RecentRecords'
-import { Button } from '@/components/ui/button'
+import { ShowMoreButton } from '@/components/ShowMoreButton'
 import { LoadError } from '@/components/LoadError'
 import { SkeletonRows } from '@/components/Loading'
-import { folded } from '@/lib/folded'
+import { matchesSearch } from '@/lib/folded'
+import { formatShortDate } from '@/lib/format'
 import { twoSpan } from '@/lib/last-row'
 import { shownData } from '@/lib/shown-data'
+import { useShownCount } from '@/lib/useShownCount'
 import { cn } from '@/lib/utils'
-
-const PAGE = 15
 
 export function ProgressRecordsPage() {
   const { t, i18n } = useTranslation()
   const language = i18n.language
   const query = useRecords(language)
   const records = shownData(query)
-  const unit = useCurrentUser().data?.weight_unit ?? 'kg'
+  const unit = useWeightUnit()
   const [search, setSearch] = useState('')
-  const [shown, setShown] = useState(PAGE)
-  const date = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', year: 'numeric' })
+  const { shown, showMore, reset } = useShownCount()
 
   if (query.isPending) {
     return (
@@ -52,15 +51,14 @@ export function ProgressRecordsPage() {
   /** A new search starts from the first page. */
   function searchFor(value: string) {
     setSearch(value)
-    setShown(PAGE)
+    reset()
   }
 
-  const wanted = folded(search.trim())
-  const matching = records.exercises.filter(({ exercise }) => wanted === '' || [exercise.name, ...exercise.aliases].some(name => folded(name).includes(wanted)))
+  const matching = records.exercises.filter(({ exercise }) => matchesSearch(exercise, search))
 
   return (
     <div className="@container flex flex-col gap-4">
-      {wanted === '' && <RecentRecords />}
+      {search.trim() === '' && <RecentRecords />}
       <ExerciseSearchBox value={search} onChange={searchFor} searching={false} />
       {matching.length === 0 && <p className="text-muted-foreground">{t('progress.exercises.noMatch')}</p>}
 
@@ -81,7 +79,7 @@ export function ProgressRecordsPage() {
                     <dd className="text-right">
                       <span className="font-heading font-black tabular-nums">{text.value}</span>
                       <Link to={`/progress/history/${record.session.id}`} className="block text-xs text-muted-foreground hover:text-foreground">
-                        {[text.set, date.format(new Date(record.session.started_at))].filter(Boolean).join(' · ')}
+                        {[text.set, formatShortDate(record.session.started_at, language)].filter(Boolean).join(' · ')}
                       </Link>
                     </dd>
                   </div>
@@ -92,11 +90,7 @@ export function ProgressRecordsPage() {
         ))}
       </ul>
 
-      {matching.length > shown && (
-        <Button variant="outline" size="xl" className="self-center" onClick={() => setShown(count => count + PAGE)}>
-          {t('progress.exercises.showMore', { count: matching.length - shown })}
-        </Button>
-      )}
+      <ShowMoreButton total={matching.length} shown={shown} onClick={showMore} />
     </div>
   )
 }

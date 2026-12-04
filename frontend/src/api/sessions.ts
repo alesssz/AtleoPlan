@@ -6,13 +6,13 @@
  * workouts waiting for the network (src/lib/pending-sessions.ts) calls it
  * again later, outside any page.
  */
-import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { Exercise } from '@/api/exercises'
 import type { PersonalRecord } from '@/api/progress'
 import { homeKeys } from '@/api/home'
 import type { SetType } from '@/api/plans'
 import type { DateFilter, Span } from '@/lib/calendar'
-import { request } from '@/lib/http'
+import { nextPageOf, request, requestData } from '@/lib/http'
 
 /** As sent by LoggedSetResource. */
 export interface LoggedSet {
@@ -173,8 +173,7 @@ export const sessionKeys = {
  * @returns one entry per exercise done before; the others are left out
  */
 export function fetchLastSets(exerciseIds: number[], signal?: AbortSignal): Promise<LastSets[]> {
-  return request<{ data: LastSets[] }>(`/api/sessions/last-sets?exercises=${exerciseIds.join(',')}`, { signal })
-    .then(answer => answer.data)
+  return requestData<LastSets[]>(`/api/sessions/last-sets?exercises=${exerciseIds.join(',')}`, { signal })
 }
 
 /**
@@ -194,7 +193,7 @@ export function lastSetsQuery(exerciseIds: number[]) {
  * @throws ApiError: status 0 offline, 410 when it was deleted elsewhere
  */
 export function sendSession(id: string, input: SessionInput, signal?: AbortSignal): Promise<WorkoutSession> {
-  return request<{ data: WorkoutSession }>(`/api/sessions/${id}`, { method: 'PUT', body: input, signal }).then(answer => answer.data)
+  return requestData<WorkoutSession>(`/api/sessions/${id}`, { method: 'PUT', body: input, signal })
 }
 
 /** History: finished workouts, newest first. No language in the key: no exercise names. */
@@ -214,7 +213,7 @@ export function useSessions(filter: DateFilter = { from: null, to: null }) {
     queryFn: ({ pageParam, signal }) =>
       request<SessionPage>(`/api/sessions?status=finished&page=${pageParam}&per_page=${SESSIONS_PER_PAGE}${spanQuery(filter)}`, { signal }),
     initialPageParam: 1,
-    getNextPageParam: last => (last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined),
+    getNextPageParam: nextPageOf,
   })
 }
 
@@ -225,7 +224,7 @@ export function useSessions(filter: DateFilter = { from: null, to: null }) {
 export function useCalendar(span: Span, enabled = true) {
   return useQuery({
     queryKey: sessionKeys.calendar(span),
-    queryFn: ({ signal }) => request<{ data: CalendarSession[] }>(`/api/sessions/calendar?${spanQuery(span).slice(1)}`, { signal }).then(answer => answer.data),
+    queryFn: ({ signal }) => requestData<CalendarSession[]>(`/api/sessions/calendar?${spanQuery(span).slice(1)}`, { signal }),
     enabled,
   })
 }
@@ -251,18 +250,27 @@ export function deleteSession(id: string): Promise<void> {
   return request<void>(`/api/sessions/${id}`, { method: 'DELETE' })
 }
 
-/** Home is read again too: the week and the suggested day depend on it. */
+/**
+ * After a workout was saved, changed or deleted: every list of workouts, and
+ * Home, whose week and suggested day depend on them.
+ */
+export function refreshWorkouts(queryClient: QueryClient): Promise<unknown> {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: sessionKeys.all }),
+    queryClient.invalidateQueries({ queryKey: homeKeys.all }),
+  ])
+}
+
+/** A deleted workout: its cached copies go, in every language. */
+export function forgetWorkout(queryClient: QueryClient, id: string): Promise<unknown> {
+  queryClient.removeQueries({ queryKey: ['sessions', 'detail', id] })
+  return refreshWorkouts(queryClient)
+}
+
 export function useDeleteSession(id: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () => deleteSession(id),
-    onSuccess: () => {
-      // A prefix of every cached copy, in any language
-      queryClient.removeQueries({ queryKey: ['sessions', 'detail', id] })
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: sessionKeys.all }),
-        queryClient.invalidateQueries({ queryKey: homeKeys.all }),
-      ])
-    },
+    onSuccess: () => forgetWorkout(queryClient, id),
   })
 }

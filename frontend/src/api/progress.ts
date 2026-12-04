@@ -9,7 +9,7 @@ import type { Exercise } from '@/api/exercises'
 import type { Muscle } from '@/api/muscles'
 import { sessionKeys, type LoggedSet } from '@/api/sessions'
 import type { Span } from '@/lib/calendar'
-import { request } from '@/lib/http'
+import { requestData } from '@/lib/http'
 
 export interface MuscleSets {
   muscle: Muscle
@@ -69,10 +69,10 @@ export const progressKeys = {
 export function useMuscleSets(span: Span, language: string) {
   return useQuery({
     queryKey: progressKeys.muscleSets(span, language),
-    queryFn: ({ signal }) => request<{ data: MuscleSets[] }>(
+    queryFn: ({ signal }) => requestData<MuscleSets[]>(
       `/api/progress/muscle-sets?from=${encodeURIComponent(span.from.toISOString())}&to=${encodeURIComponent(span.to.toISOString())}`,
       { signal },
-    ).then(answer => answer.data),
+    ),
   })
 }
 
@@ -80,7 +80,7 @@ export function useMuscleSets(span: Span, language: string) {
 export function useDoneExercises(language: string) {
   return useQuery({
     queryKey: progressKeys.exercises(language),
-    queryFn: ({ signal }) => request<{ data: DoneExercise[] }>('/api/progress/exercises', { signal }).then(answer => answer.data),
+    queryFn: ({ signal }) => requestData<DoneExercise[]>('/api/progress/exercises', { signal }),
   })
 }
 
@@ -91,16 +91,16 @@ export function useDoneExercises(language: string) {
 export function useExerciseSets(id: number, from: Date | null) {
   return useQuery({
     queryKey: progressKeys.exerciseSets(id, from),
-    queryFn: ({ signal }) => request<{ data: ExerciseWorkout[] }>(
+    queryFn: ({ signal }) => requestData<ExerciseWorkout[]>(
       `/api/exercises/${id}/sets${from ? `?from=${encodeURIComponent(from.toISOString())}` : ''}`,
       { signal },
-    ).then(answer => answer.data),
+    ),
   })
 }
 
 export function useRecords(language: string) {
   return useQuery({
     queryKey: progressKeys.records(language),
-    queryFn: ({ signal }) => request<{ data: Records }>('/api/progress/records', { signal }).then(answer => answer.data),
+    queryFn: ({ signal }) => requestData<Records>('/api/progress/records', { signal }),
   })
 }

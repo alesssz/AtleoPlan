@@ -8,7 +8,7 @@
 import { keepPreviousData, queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Equipment } from '@/api/equipment'
 import type { Muscle } from '@/api/muscles'
-import { request, upload } from '@/lib/http'
+import { nextPageOf, request, requestData, upload } from '@/lib/http'
 
 /** backend app/Enums/LoggingType.php */
 export type LoggingType = 'weight_reps' | 'reps' | 'time' | 'distance'
@@ -127,7 +127,7 @@ export function useExercises(filters: ExerciseFilters, language: string) {
     queryKey: exerciseKeys.list(filters, language),
     queryFn: ({ pageParam, signal }) => fetchExercisePage(filters, pageParam, signal),
     initialPageParam: 1,
-    getNextPageParam: last => (last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined),
+    getNextPageParam: nextPageOf,
     // The previous list stays (dimmed by the page) while the new filters
     // load, so the screen does not jump at each letter typed
     placeholderData: keepPreviousData,
@@ -138,7 +138,7 @@ export function useExercises(filters: ExerciseFilters, language: string) {
 export function exerciseQuery(id: number, language: string) {
   return queryOptions({
     queryKey: exerciseKeys.detail(id, language),
-    queryFn: ({ signal }) => request<{ data: Exercise }>(`/api/exercises/${id}`, { signal }).then(answer => answer.data),
+    queryFn: ({ signal }) => requestData<Exercise>(`/api/exercises/${id}`, { signal }),
   })
 }
 
@@ -151,7 +151,7 @@ export function useCreateExercise() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: ExerciseInput) =>
-      request<{ data: Exercise }>('/api/exercises', { method: 'POST', body: input }).then(answer => answer.data),
+      requestData<Exercise>('/api/exercises', { method: 'POST', body: input }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: exerciseKeys.all }),
   })
 }
@@ -161,7 +161,7 @@ export function useUpdateExercise(id: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: Partial<ExerciseInput>) =>
-      request<{ data: Exercise }>(`/api/exercises/${id}`, { method: 'PATCH', body: input }).then(answer => answer.data),
+      requestData<Exercise>(`/api/exercises/${id}`, { method: 'PATCH', body: input }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: exerciseKeys.all }),
   })
 }
@@ -186,7 +186,7 @@ export function useDuplicateExercise(id: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () =>
-      request<{ data: Exercise }>(`/api/exercises/${id}/duplicate`, { method: 'POST' }).then(answer => answer.data),
+      requestData<Exercise>(`/api/exercises/${id}/duplicate`, { method: 'POST' }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: exerciseKeys.all }),
   })
 }
@@ -223,7 +223,7 @@ export function useReorderExercisePhotos(id: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (ids: number[]) =>
-      request<{ data: ExercisePhoto[] }>(`/api/exercises/${id}/photos`, { method: 'PUT', body: { ids } }).then(answer => answer.data),
+      requestData<ExercisePhoto[]>(`/api/exercises/${id}/photos`, { method: 'PUT', body: { ids } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: exerciseKeys.all }),
   })
 }

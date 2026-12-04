@@ -5,13 +5,13 @@ import { Link, useSearchParams } from 'react-router'
 import { usePlans } from '@/api/plans'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHeader } from '@/components/PageHeader'
+import { SegmentedButtons } from '@/components/SegmentedButtons'
 import { ImportPlanButton } from '@/components/plans/ImportPlanButton'
 import { PlanCard } from '@/components/plans/PlanCard'
 import { Button } from '@/components/ui/button'
 import { LoadError } from '@/components/LoadError'
 import { SkeletonRows } from '@/components/Loading'
 import { shownData } from '@/lib/shown-data'
-import { cn } from '@/lib/utils'
 
 const SKELETON_CARDS = 3
 
@@ -49,23 +49,14 @@ export function PlansPage() {
         )}
       />
 
-      {/* As the library's Source filter: never colour alone */}
-      <div role="group" aria-label={t('plans.viewLabel')} className="mb-6 inline-flex overflow-hidden rounded-xl border bg-card/60">
-        {VIEWS.map(view => (
-          <button
-            key={view}
-            type="button"
-            aria-pressed={archived === (view === 'archived')}
-            onClick={() => showView(view)}
-            className={cn(
-              'min-h-[46px] px-5 text-sm font-semibold transition-colors',
-              archived === (view === 'archived') ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {t(`plans.view.${view}`)}
-          </button>
-        ))}
-      </div>
+      <SegmentedButtons
+        label={t('plans.viewLabel')}
+        options={VIEWS}
+        labelOf={view => t(`plans.view.${view}`)}
+        value={archived ? 'archived' : 'current'}
+        onChange={showView}
+        className="mb-6"
+      />
 
       <section aria-label={t(`plans.view.${archived ? 'archived' : 'current'}`)}>
         {plans.isPending && (

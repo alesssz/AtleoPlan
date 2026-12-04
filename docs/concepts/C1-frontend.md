@@ -151,8 +151,8 @@ frontend/
     │   ├── workout/          workout mode: workout-session.ts, session-storage.ts, the screen's pieces (C1.17);
     │   │                     useStartWorkout.ts, usePrepareWorkouts.ts and ResumeBanner, shared with Home (C1.18)
     │   └── *.tsx             shared across pages: PageHeader, EmptyState, LoadError, Loading, CardSection, BackLink,
-    │                         ConfirmDeleteDialog, ComingSoon, SettingRow, FormField, FormSection, FormActions, FillTabs,
-    │                         FormBanner…
+    │                         ConfirmDeleteDialog, SegmentedButtons, ShowMoreButton, ComingSoon, SettingRow, FormField,
+    │                         FormSection, FormActions, FillTabs, FormBanner…
     ├── pages/              one component per route; auth-schemas.ts
     ├── routes/             RequireAuth, RequireGuest, useAccountPreferences, useDeviceOwner (C1.13)
     ├── i18n/               setup, languages.ts, i18next.d.ts (typed keys), locales/{it,en,es,de}.json
@@ -236,13 +236,15 @@ The frame, the query cache and component state survive navigation between screen
 - retries once with a fresh cookie on a 419;
 - turns every failure into an `ApiError`: `status` 0 when there was no answer, otherwise the HTTP status; `fieldErrors` with Laravel's 422 messages per field.
 
+`requestData<T>()` gives what is inside the usual `{ data: … }` answer; `nextPageOf()` is the `getNextPageParam` of a Laravel paginated list.
+
 **TanStack Query.**
 
 - **Keys** come from each resource's `xxxKeys` object and include the language wherever the server translates the answer.
 - **`staleTime`** is 30 seconds (`query-client.ts`).
 - **Kept on the phone** for a week, in IndexedDB, and restored when the app starts ([C1.21](#c121-opening-with-no-network)); `gcTime` matches it.
 - **Retries:** twice, only for network and 5xx errors; a 4xx would fail the same way again.
-- **Mutations** invalidate broadly (`['plans']`, not one plan): the server's answer is the truth, and only the optimistic preferences patch the cache by hand ([C1.13.4](#c1134-preferences-on-the-account)).
+- **Mutations** invalidate broadly (`['plans']`, not one plan): the server's answer is the truth, and only the optimistic preferences patch the cache by hand ([C1.13.4](#c1134-preferences-on-the-account)). What a change also refreshes is written once per resource: `refreshPlans()` (`api/plans.ts`) and `refreshWorkouts()` (`api/sessions.ts`) mark Home stale with the plans or the workouts; `forgetWorkout()` drops a deleted workout's copies first.
 - **A 401 on any request** marks the user as signed out, and the guards go to `/login` ([C1.13.1](#c1131-the-one-idea-who-is-signed-in-is-server-data)).
 
 **The `src/api/` pattern.** One file per resource: the response types, the cache keys, plain `fetchX` functions (usable outside React), `xQuery()` options where a hook and code outside it share a key (`planQuery()`, `lastSetsQuery()`, used by Start and the reading ahead of [C1.18.2](#c1182-starting-from-home-one-hook-for-two-pages)), and the hooks. `health.ts` is the smallest.
@@ -269,7 +271,7 @@ The frame, the query cache and component state survive navigation between screen
 
 **Spanish and German** may be machine translated until someone checks them, as for the exercise library ([D2.3](../design/D2-decisions.md#d23-exercise-library)).
 
-**Numbers and dates** go through `Intl`, via `src/lib/format.ts`: `formatWeight(82.5, 'it')` is "82,5 kg", in English "82.5 kg"; `formatLongDate`, `formatDayParts`, `formatDuration`, `formatDaysAgo` likewise.
+**Numbers and dates** go through `Intl`, via `src/lib/format.ts`: `formatWeight(82.5, 'it')` is "82,5 kg", in English "82.5 kg"; `formatLongDate`, `formatShortDate` (a row's date, "5 ott 2026", the year left out where all is recent), `formatDayParts`, `formatDuration`, `formatDaysAgo` likewise.
 
 **Markup inside a translation** uses `<Trans>` with a tag of our own (`"Ready to <hl>train</hl>?"`), so each language places the highlight on its own word. **Plurals** use `_one` / `_other`.
 
@@ -317,6 +319,8 @@ The frame, the query cache and component state survive navigation between screen
 | `CardSection` | A card with its heading (a region, named by it), an optional hint and something beside the heading | Progress |
 | `BackLink` | The arrow and link above a page's title, back to where it is opened from | the pages of one exercise, plan or workout |
 | `ConfirmDeleteDialog` | Delete behind a question: open until the server answers, the failure inside, then the list with `replace: true` | an exercise, a plan, a workout |
+| `SegmentedButtons` | One choice among a few, all in view, the chosen one filled and `aria-pressed`; `fill` shares the width | the library's source, Plans' current or archived |
+| `ShowMoreButton` | "Show 12 more" under a list already loaded, shown 15 at a time with `useShownCount()` | Progress's exercises and records |
 | `ExerciseThumb` | An exercise's first photo in a row, or a dumbbell; five sizes, `lazy` in long lists | lists, the plan editor, workout mode, history |
 | `SettingRow` | Icon tile, label, hint, control, under the text on phones; `inline` keeps a small one (a switch) beside it | Profile |
 | `SettingGroup` | A short title over a card of `SettingRow`s; a `<section>` named by its title | Profile, every tab |
@@ -557,7 +561,7 @@ An admin sees an **Administration** group in Profile's About tab with **Open**: 
 
 ### C1.14.2 A list one page at a time
 
-The API sends 50 exercises per page ([C2.5.2](C2-backend.md#c252-lists-filters-and-pages)). `useExercises()` is a `useInfiniteQuery` whose next page comes from Laravel's pagination `meta`.
+The API sends 50 exercises per page ([C2.5.2](C2-backend.md#c252-lists-filters-and-pages)). `useExercises()` is a `useInfiniteQuery` whose next page comes from Laravel's pagination `meta` (`nextPageOf()`, history's list too).
 
 - **Show more,** not infinite scroll: the end of the page stays reachable for the keyboard and the tab bar.
 - **`placeholderData: keepPreviousData`** keeps the old list on screen while new filters load; the page dims it and shows a spinner in the search box ([C1.20](#c120-showing-that-something-is-loading)), instead of a skeleton per keystroke.
@@ -669,7 +673,7 @@ The open day has **Start Day A – Push**, beside the tabs ([C1.17](#c117-workou
 - **Plain functions** taking `t`; `plan-format.test.ts` covers every row above.
 - **Warm-ups never count** in the line or the day's set count ([D2.8](../design/D2-decisions.md#d28-workout-rules)): `workingSets()` drops them.
 - **Units from `Intl`:** `formatSeconds()` and `formatDistance()` use `style: 'unit'`, so each language writes its own ("90 s", "90 sec", "90 Sek."). A time target past a minute that is not whole minutes is a clock, "1 × 14:30" (`durationText()`, [C1.17.10](#c11710-times-up-next-how-to-do-it)); rests stay in seconds. Weights go through `weightIn()` (1 lb = 0.45359237 kg) and `formatWeight()`.
-- **User settings:** an exercise without its own rest shows `default_rest_seconds`; weights follow `weight_unit`; both from `useCurrentUser()`.
+- **User settings:** an exercise without its own rest shows `default_rest_seconds` (`useCurrentUser()`); weights follow `weight_unit` (`useWeightUnit()`, kilograms until the user is loaded).
 - **Supersets:** `groupSupersets()` splits a day into runs in order: neighbours with the same `superset_group` form one run. The backend guarantees neighbours ([C2.5.6](C2-backend.md#c256-validating-nested-data)), so a run is the whole superset. It renders as `<section aria-label="Superset">`: the label carries what the lime bar shows.
 
 ### C1.15.3 Tabs whose state is in the address
@@ -827,7 +831,7 @@ const openDay = searchParams.has('day') && Number.isInteger(requested) && reques
 - **The address is not trusted:** `?day=9`, or a day removed by Discard, shows step one.
 - **Each step starts at the top:** every `?day=` change is a history entry, and `<ScrollRestoration />` in `AppLayout` scrolls it.
 
-**The number of days** is a native select, 1–14 (`LIMITS.days`, the backend's limit). More dispatches `addDay` per new day, named with the next letters (`dayLetter()`: "Day C"); fewer dispatches `removeDay` from the last down, so each index still names the day it meant. When a day to remove has exercises, the change waits in `pendingCount` and an `AlertDialog` controlled by it (`open={pendingCount !== null}`) asks first. Removing only from the end keeps the control simple; the cost is that a middle day cannot be removed and days cannot be reordered.
+**The number of days** is a native select, 1–14 (`LIMITS.days`, the backend's limit). More dispatches `addDay` per new day, named with the next letters (`dayName()`: "Day C", also shown for a day whose name is still empty); fewer dispatches `removeDay` from the last down, so each index still names the day it meant. When a day to remove has exercises, the change waits in `pendingCount` and an `AlertDialog` controlled by it (`open={pendingCount !== null}`) asks first. Removing only from the end keeps the control simple; the cost is that a middle day cannot be removed and days cannot be reordered.
 
 **Back always returns to the details**, whichever Back (phone, mouse, browser):
 
@@ -1328,7 +1332,7 @@ HomePage                 route `/`, inside AppLayout
 | `api/home.ts` | `HomeData`, `HomeDay`, `homeKeys`, `useHome()` |
 | `components/home/ActivePlanCard.tsx` | The card: a tile per day with its numbers (`DayTile`), or from seven days `DayWindow`; Start |
 | `components/home/PlanEndingNotice.tsx` | A plan with a duration in its last week, or past it: `useExtendPlan()`, archive then `/plans`, `useDismissPlanEnding()` |
-| `lib/plan-schedule.ts` | `planSchedule()`: a plan's week and state (`upcoming`, `running`, `ending`, `ended`) on the device's calendar; `endingNoticeDue()`; `durationText()` ("8 weeks (2 months)"); no React |
+| `lib/plan-schedule.ts` | `planSchedule()`: a plan's week and state (`upcoming`, `running`, `ending`, `ended`) on the device's calendar; `endingNoticeDue()`; `planLengthText()` ("8 weeks (2 months)"); no React |
 | `components/plans/PlanScheduleLine.tsx` | "Week 3 of 8 · started on October 5", on the card and the plan's page |
 | `components/home/TrainingCalendar.tsx` | The calendar card: views, arrows, the month's table and the year's months |
 | `components/home/period-summary.ts` | `periodSummary()`: the span's workouts, time trained and workouts per day; no React |
@@ -1343,7 +1347,7 @@ HomePage                 route `/`, inside AppLayout
 
 **A long plan** (`DayWindow`, from `MANY_DAYS`, seven): an `AppSelect` of every day, its text marking the suggested and the last one done, and three `DayTile`s, the chosen one `large`, with its numbers, between the day before and the day after, taken around the cycle (`(index ± 1) mod length`); those two have `numbers={false}`, as their numbers would not fit beside it. Their height never changes: the mark's line is always kept, the chosen name is `truncate`, a neighbour's `line-clamp-2` in a box two lines tall (`h-[2lh]`), with `leading-snug`: clamped at `leading-tight`, the letters below the line were cut. A neighbour's tap chooses it, like any tile, so the window moves with it. The card then has one height whatever the number of days.
 
-**Invalidation.** `['home']` is marked stale after a workout is sent (`WorkoutScreen.finish()`, `usePendingSessions`) and after any plan change (`refreshPlans()` in `api/plans.ts`), since both change the card or the suggested day.
+**Invalidation.** `['home']` is marked stale after a workout is sent, changed or deleted (`refreshWorkouts()` in `api/sessions.ts`) and after any plan change (`refreshPlans()` in `api/plans.ts`), since both change the card or the suggested day.
 
 ### C1.18.2 Starting from Home: one hook for two pages
 
@@ -1579,8 +1583,9 @@ ProgressLayout           /progress/*: PageHeader, then the tabs (FillTabsList), 
 ├── ProgressExercisesPage /progress/exercises: GET /api/progress/exercises; a search looks through all of them
 │   ├── ActivePlanExercises the active plan's exercises day by day, each with lastVerdict(); "Other exercises done"
 │   └── DoneExercisesList every exercise done (?view=all, or no active plan): ?order=frequent|recent|name, ?muscle= (an AppSelect),
-│                        15 at a time; rows on a phone, a table's columns once the tab is @2xl wide
-├── ProgressRecordsPage  /progress/records: RecentRecords, then each exercise's records (record-text.ts), searched
+│                        15 at a time (useShownCount, ShowMoreButton); rows on a phone, a table's columns once the tab is @2xl wide
+├── ProgressRecordsPage  /progress/records: RecentRecords, then each exercise's records (record-text.ts), searched by name
+│                        or other name as the Exercises tab (matchesSearch), 15 at a time
 └── HistoryPage          /progress/history (C1.19.4)
 ExerciseProgressPage     /progress/exercises/:id, outside the tabs: the period in the address (?period=1m|3m|1y|all,
 │                        3 months when none), GET /api/exercises/{id}/sets from its start

@@ -40,6 +40,14 @@ export function formatDayMonth(date: Date, language: string): string {
   return new Intl.DateTimeFormat(language, { day: 'numeric', month: 'long' }).format(date)
 }
 
+/**
+ * A date in a row or a chart: "5 ott 2026" (it), "Oct 5, 2026" (en); without
+ * the year where everything shown is recent. An ISO text is read as a moment.
+ */
+export function formatShortDate(date: Date | string, language: string, { year = true }: { year?: boolean } = {}): string {
+  return new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', year: year ? 'numeric' : undefined }).format(new Date(date))
+}
+
 /** The time of day with seconds, "10:42:15", for the moment of an attempt. */
 export function formatClockTime(date: Date, language: string): string {
   return new Intl.DateTimeFormat(language, { timeStyle: 'medium' }).format(date)

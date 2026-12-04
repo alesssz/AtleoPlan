@@ -4,6 +4,7 @@
  * the user typed ("8-10", "82,5"). Positions are never stored: an entry's
  * place in its list is its position, as in the API.
  */
+import type { TFunction } from 'i18next'
 import type { Exercise, LoggingType } from '@/api/exercises'
 import type { Plan, PlanInput, PlanItem, PlanSetInput, SetType } from '@/api/plans'
 import { parseDayKey } from '@/lib/calendar'
@@ -206,13 +207,12 @@ export function newItem(exercise: Exercise): DraftItem {
 }
 
 /**
- * The letter of a day by its place, for the names the editor gives days
- * ("Day A", "Day B"…) and shows for a day whose name is still empty.
+ * A day's name, or the one the editor gives a day by its place when it has
+ * none: "Day A" for the first, "Day C" for the third. Pass '' for a new day.
  * @param index the day's index, from 0
- * @returns "A" for 0, "B" for 1…
  */
-export function dayLetter(index: number): string {
-  return String.fromCharCode(65 + index)
+export function dayName(name: string, index: number, t: TFunction): string {
+  return name.trim() || t('plans.editor.defaultDayName', { letter: String.fromCharCode(65 + index) })
 }
 
 /**

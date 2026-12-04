@@ -7,8 +7,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect } from 'react'
 import { useSyncState } from './useSyncState'
-import { homeKeys } from '@/api/home'
-import { sessionKeys } from '@/api/sessions'
+import { refreshWorkouts } from '@/api/sessions'
 import { sendPendingPreferences } from './pending-preferences'
 import { sendPendingSessions } from './pending-sessions'
 
@@ -23,10 +22,7 @@ export function useSendPending(): () => Promise<void> {
   return useCallback(async () => {
     await sendPendingPreferences()
     const report = await sendPendingSessions({ announce: true })
-    if (report.sent.length > 0) {
-      void queryClient.invalidateQueries({ queryKey: sessionKeys.all })
-      void queryClient.invalidateQueries({ queryKey: homeKeys.all })
-    }
+    if (report.sent.length > 0) void refreshWorkouts(queryClient)
   }, [queryClient])
 }
 

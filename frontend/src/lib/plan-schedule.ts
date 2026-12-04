@@ -77,7 +77,7 @@ export function wholeMonths(weeks: number): number | null {
 }
 
 /** "8 weeks (2 months)", or "3 weeks". */
-export function durationText(weeks: number, t: TFunction): string {
+export function planLengthText(weeks: number, t: TFunction): string {
   const months = wholeMonths(weeks)
   return months === null ? t('plans.duration.weeks', { count: weeks }) : t('plans.duration.withMonths', { weeks, count: months })
 }

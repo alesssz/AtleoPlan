@@ -11,8 +11,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useCurrentUser } from '@/api/auth'
-import { homeKeys } from '@/api/home'
-import { sessionKeys, useSession, type SessionDetail, type SessionWithLastSets } from '@/api/sessions'
+import { refreshWorkouts, sessionKeys, useSession, type SessionDetail, type SessionWithLastSets } from '@/api/sessions'
 import { FeelingPicker } from '@/components/history/FeelingPicker'
 import { addedSet, editedDetail, editFrom, editProblems, editToInput, MAX_SETS, withPending, type EditExercise, type WorkoutEdit } from '@/components/history/workout-edit'
 import { FormActions } from '@/components/FormActions'
@@ -28,7 +27,7 @@ import { fieldsFor } from '@/components/workout/set-fields'
 import { setNumbers, type SetField } from '@/components/workout/workout-session'
 import { LoadError } from '@/components/LoadError'
 import { formatWorkoutWhen, type WeightUnit } from '@/lib/format'
-import { sendPendingSessions } from '@/lib/pending-sessions'
+import { outcomeOf, sendPendingSessions } from '@/lib/pending-sessions'
 import { shownData } from '@/lib/shown-data'
 import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 import { Loading } from '@/components/Loading'
@@ -95,13 +94,9 @@ function WorkoutEditor({ session, unit }: WorkoutEditorProps) {
     // Shown at once, the network or not
     queryClient.setQueryData<SessionWithLastSets>(sessionKeys.detail(session.id, language), old => old && { ...old, session: editedDetail(old.session, input) })
     const report = await sendPendingSessions()
-    const sent = report.sent.includes(session.id)
+    const edited = outcomeOf(report, session.id)
     // Only once the server has it: read sooner, it would answer the old workout
-    if (sent) {
-      void queryClient.invalidateQueries({ queryKey: sessionKeys.all })
-      void queryClient.invalidateQueries({ queryKey: homeKeys.all })
-    }
-    const edited = sent ? 'saved' : report.refused.some(entry => entry.id === session.id) ? 'refused' : 'queued'
+    if (edited === 'saved') void refreshWorkouts(queryClient)
     void navigate(back, { replace: true, state: { edited } satisfies WorkoutEditedState })
   }
 

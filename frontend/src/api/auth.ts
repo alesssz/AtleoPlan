@@ -137,6 +137,11 @@ export function useCurrentUser() {
   })
 }
 
+/** Kilograms, a new account's unit, until the user is loaded. */
+export function useWeightUnit(): User['weight_unit'] {
+  return useCurrentUser().data?.weight_unit ?? 'kg'
+}
+
 /**
  * Whether the guards must still wait for the answer. Offline, TanStack Query
  * pauses the request instead of failing it, so the query stays pending until

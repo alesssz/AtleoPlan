@@ -7,7 +7,7 @@ import { onlineManager, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { useCurrentUser } from '@/api/auth'
+import { useCurrentUser, useWeightUnit } from '@/api/auth'
 import { planQuery, type Plan, type PlanDay } from '@/api/plans'
 import { lastSetsQuery, type LastSets } from '@/api/sessions'
 import { storeActiveSession } from './session-storage'
@@ -41,7 +41,7 @@ export function useStartWorkout(): StartWorkout {
   const { data: user } = useCurrentUser()
   const [starting, setStarting] = useState(false)
   const [failed, setFailed] = useState(false)
-  const unit = user?.weight_unit ?? 'kg'
+  const unit = useWeightUnit()
   const defaultRestSeconds = user?.default_rest_seconds ?? FALLBACK_REST_SECONDS
 
   function open(session: ActiveSession) {

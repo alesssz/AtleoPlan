@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatClockTime, formatDayParts, formatDaysAgo, formatDuration, formatLongDate, formatNumber, formatTimeRange, formatWeight, formatWorkoutWhen } from './format'
+import { formatClockTime, formatDayParts, formatDaysAgo, formatDuration, formatLongDate, formatNumber, formatShortDate, formatTimeRange, formatWeight, formatWorkoutWhen } from './format'
 
 describe('formatWeight', () => {
   // [language, what 82.5 kg must look like]
@@ -108,5 +108,22 @@ describe('formatTimeRange', () => {
 describe('formatWorkoutWhen', () => {
   it('writes the date, then the times', () => {
     expect(formatWorkoutWhen(new Date(2026, 10, 19, 11, 1), new Date(2026, 10, 19, 12, 7), 'it')).toBe('giovedì 19 novembre 2026 · 11:01–12:07')
+  })
+})
+
+describe('formatShortDate', () => {
+  const date = new Date(2026, 9, 5, 18, 30)
+
+  it('writes the day, the short month and the year', () => {
+    expect(formatShortDate(date, 'en')).toBe('Oct 5, 2026')
+    expect(formatShortDate(date, 'it')).toBe('5 ott 2026')
+  })
+
+  it('leaves the year out when asked', () => {
+    expect(formatShortDate(date, 'en', { year: false })).toBe('Oct 5')
+  })
+
+  it('reads an ISO text as a moment', () => {
+    expect(formatShortDate(date.toISOString(), 'en')).toBe('Oct 5, 2026')
   })
 })

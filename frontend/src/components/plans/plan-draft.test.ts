@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { testExercise } from '@/test/exercise-helpers'
 import { testPlan } from '@/test/plan-helpers'
-import { draftField, draftFromPlan, draftReducer, emptyDraft, newId, newItem, parseDecimal, parseReps, randomUuid, toPlanInput, validateDraft, type DraftAction, type PlanDraft } from './plan-draft'
+import i18n from '@/i18n'
+import { dayName, draftField, draftFromPlan, draftReducer, emptyDraft, newId, newItem, parseDecimal, parseReps, randomUuid, toPlanInput, validateDraft, type DraftAction, type PlanDraft } from './plan-draft'
 
 /** The test plan as a draft, for an English reader in kilograms. */
 function draft(): PlanDraft {
@@ -252,5 +253,15 @@ describe('newId', () => {
     finally {
       Object.defineProperty(crypto, 'randomUUID', { value: original, configurable: true })
     }
+  })
+})
+
+describe('dayName', () => {
+  it('keeps a day\'s own name', () => {
+    expect(dayName(' Push ', 0, i18n.t)).toBe('Push')
+  })
+
+  it('names a day without one by its place', () => {
+    expect(dayName('', 2, i18n.getFixedT('en'))).toBe('Day C')
   })
 })

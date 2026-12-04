@@ -168,6 +168,16 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   return data as T
 }
 
+/** request() for the usual answer, `{ data: … }`: what is in data. */
+export async function requestData<T>(path: string, options?: RequestOptions): Promise<T> {
+  return (await request<{ data: T }>(path, options)).data
+}
+
+/** getNextPageParam of a Laravel paginated list: none after the last page. */
+export function nextPageOf(last: { meta: { current_page: number, last_page: number } }): number | undefined {
+  return last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined
+}
+
 /**
  * A multipart upload that reports the share sent, for exercise photos: 10 MB on
  * a phone's connection takes seconds. fetch() cannot report a request's

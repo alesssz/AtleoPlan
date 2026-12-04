@@ -9,7 +9,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { exerciseKeys, type Exercise } from '@/api/exercises'
 import { homeKeys } from '@/api/home'
-import { request } from '@/lib/http'
+import { request, requestData } from '@/lib/http'
 
 /** backend app/Enums/SetType.php: shown as W, D and F beside the set's number. */
 export type SetType = 'normal' | 'warm_up' | 'drop' | 'failure'
@@ -99,7 +99,7 @@ export function usePlans(archived: boolean) {
   return useQuery({
     queryKey: planKeys.list(archived),
     queryFn: ({ signal }) =>
-      request<{ data: PlanSummary[] }>(archived ? '/api/plans?archived=1' : '/api/plans', { signal }).then(answer => answer.data),
+      requestData<PlanSummary[]>(archived ? '/api/plans?archived=1' : '/api/plans', { signal }),
   })
 }
 
@@ -117,7 +117,7 @@ export function usePlan(id: string, language: string) {
 
 /** Also used on its own by Home's Start, which needs the plan only when tapped. */
 export function fetchPlan(id: string, signal?: AbortSignal): Promise<Plan> {
-  return request<{ data: Plan }>(`/api/plans/${id}`, { signal }).then(answer => answer.data)
+  return requestData<Plan>(`/api/plans/${id}`, { signal })
 }
 
 /** Home too: its card and suggested day depend on the plans. */
@@ -242,7 +242,7 @@ export function usePlanAction(id: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (action: PlanAction) =>
-      request<{ data: PlanSummary }>(`/api/plans/${id}/${action}`, { method: 'POST' }).then(answer => answer.data),
+      requestData<PlanSummary>(`/api/plans/${id}/${action}`, { method: 'POST' }),
     onSuccess: () => refreshPlans(queryClient),
   })
 }
@@ -255,7 +255,7 @@ export function useStartPlanAgain(id: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (startsOn: string) =>
-      request<{ data: PlanSummary }>(`/api/plans/${id}/activate`, { method: 'POST', body: { starts_on: startsOn } }).then(answer => answer.data),
+      requestData<PlanSummary>(`/api/plans/${id}/activate`, { method: 'POST', body: { starts_on: startsOn } }),
     onSuccess: () => refreshPlans(queryClient),
   })
 }
@@ -265,7 +265,7 @@ export function useExtendPlan(id: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (weeks: number) =>
-      request<{ data: PlanSummary }>(`/api/plans/${id}/extend`, { method: 'POST', body: { weeks } }).then(answer => answer.data),
+      requestData<PlanSummary>(`/api/plans/${id}/extend`, { method: 'POST', body: { weeks } }),
     onSuccess: () => refreshPlans(queryClient),
   })
 }
@@ -275,7 +275,7 @@ export function useDismissPlanEnding(id: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () =>
-      request<{ data: PlanSummary }>(`/api/plans/${id}/dismiss-ending`, { method: 'POST' }).then(answer => answer.data),
+      requestData<PlanSummary>(`/api/plans/${id}/dismiss-ending`, { method: 'POST' }),
     onSuccess: () => refreshPlans(queryClient),
   })
 }

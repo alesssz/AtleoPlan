@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { DayTabs } from '@/components/plans/DayTabs'
 import { Button } from '@/components/ui/button'
 import type { WeightUnit } from '@/lib/format'
-import { dayLetter, LIMITS, type DraftAction, type PlanDraft } from '../plan-draft'
+import { dayName, LIMITS, type DraftAction, type PlanDraft } from '../plan-draft'
 import { EditorDay } from './EditorDay'
 import { ExercisePicker } from './ExercisePicker'
 
@@ -45,7 +45,7 @@ export function EditorDays(props: EditorDaysProps) {
   // Only the exercises' errors: one in the day's name shows in the first step
   const days = draft.days.map((day, index) => ({
     id: day.id,
-    name: day.name.trim() || t('plans.editor.defaultDayName', { letter: dayLetter(index) }),
+    name: dayName(day.name, index, t),
     invalid: hasErrors(`days.${index}.items.`),
   }))
 

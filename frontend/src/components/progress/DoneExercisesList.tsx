@@ -4,17 +4,16 @@
  * time. A list of rows on a phone; a table with its columns once the tab is
  * wide enough (its own width, as the sidebar takes a share).
  */
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { DoneExercise } from '@/api/progress'
 import { AppSelect } from '@/components/AppSelect'
-import { Button } from '@/components/ui/button'
+import { ShowMoreButton } from '@/components/ShowMoreButton'
+import { formatShortDate } from '@/lib/format'
+import { useShownCount } from '@/lib/useShownCount'
 import { cn } from '@/lib/utils'
 import { DONE_ORDERS, lastVerdict, sortDone, type DoneOrder } from './exercise-progress'
 import { VerdictMark } from './VerdictMark'
-
-const PAGE = 15
 
 interface DoneExercisesListProps {
   entries: DoneExercise[]
@@ -33,8 +32,7 @@ function mainMuscle(entry: DoneExercise) {
 
 export function DoneExercisesList({ entries, order, onOrder, muscle, onMuscle, controls = true }: DoneExercisesListProps) {
   const { t, i18n } = useTranslation()
-  const [shown, setShown] = useState(PAGE)
-  const date = new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' })
+  const { shown, showMore, reset } = useShownCount()
 
   // The muscles there are, the most exercises first
   const muscles = [...entries.reduce((count, entry) => {
@@ -47,12 +45,12 @@ export function DoneExercisesList({ entries, order, onOrder, muscle, onMuscle, c
   // A new choice starts from the first page
   function chooseOrder(value: DoneOrder) {
     onOrder(value)
-    setShown(PAGE)
+    reset()
   }
 
   function chooseMuscle(slug: string | null) {
     onMuscle(slug)
-    setShown(PAGE)
+    reset()
   }
 
   const chip = (pressed: boolean) => cn('min-h-9 shrink-0 rounded-full border px-3.5 text-sm transition-colors', pressed ? 'border-primary bg-primary font-bold text-primary-foreground' : 'text-muted-foreground hover:bg-muted/60')
@@ -99,7 +97,7 @@ export function DoneExercisesList({ entries, order, onOrder, muscle, onMuscle, c
           </div>
           <ul className="divide-y divide-border">
             {filtered.slice(0, shown).map((entry) => {
-              const lastDone = date.format(new Date(entry.last_done_at))
+              const lastDone = formatShortDate(entry.last_done_at, i18n.language)
               const workouts = t('progress.workoutsCount', { count: entry.workouts })
               return (
                 <li key={entry.exercise.id}>
@@ -120,11 +118,7 @@ export function DoneExercisesList({ entries, order, onOrder, muscle, onMuscle, c
         </div>
       )}
 
-      {filtered.length > shown && (
-        <Button variant="outline" size="xl" className="self-center" onClick={() => setShown(count => count + PAGE)}>
-          {t('progress.exercises.showMore', { count: filtered.length - shown })}
-        </Button>
-      )}
+      <ShowMoreButton total={filtered.length} shown={shown} onClick={showMore} />
     </div>
   )
 }
