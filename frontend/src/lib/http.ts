@@ -38,6 +38,14 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * The server said the thing is not there (404) or not the user's (403): to the
+ * user both mean "not here", and retrying would change nothing.
+ */
+export function isNotHere(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 403 || error.status === 404)
+}
+
 const UNSAFE_METHODS: ReadonlySet<HttpMethod> = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
 /**

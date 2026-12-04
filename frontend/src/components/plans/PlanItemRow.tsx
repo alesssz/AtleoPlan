@@ -1,9 +1,9 @@
-import { Dumbbell } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { PlanItem } from '@/api/plans'
 import { itemSummary, warmUpCount } from '@/components/plans/plan-format'
 import type { WeightUnit } from '@/lib/format'
+import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 
 interface PlanItemRowProps {
   /** The exercise of the plan, with its sets. */
@@ -21,13 +21,7 @@ export function PlanItemRow({ item, weightUnit, defaultRestSeconds }: PlanItemRo
 
   return (
     <div className="flex gap-4 py-3">
-      {cover
-        ? <img src={cover.thumb_url} alt="" loading="lazy" className="size-12 shrink-0 rounded-xl bg-muted object-cover" />
-        : (
-            <div aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-xl bg-muted">
-              <Dumbbell className="size-5 text-muted-foreground" />
-            </div>
-          )}
+      <ExerciseThumb photo={cover} size="md" lazy />
 
       <div className="min-w-0 flex-1">
         <Link to={`/exercises/${item.exercise_id}`} className="font-semibold hover:text-primary">

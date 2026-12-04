@@ -4,7 +4,7 @@
  * uses the Exercises page's query, so the two share the cache, and can create
  * a missing exercise without leaving the plan.
  */
-import { ArrowLeft, Dumbbell, Plus, X } from 'lucide-react'
+import { ArrowLeft, Plus, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCreateExercise, useExercises, type Exercise } from '@/api/exercises'
@@ -14,10 +14,11 @@ import { emptyFormValues } from '@/components/exercises/exercise-form'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Skeleton } from '@/components/ui/skeleton'
 import { shownData } from '@/lib/shown-data'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { cn } from '@/lib/utils'
+import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
+import { SkeletonRows } from '@/components/Loading'
 
 const SEARCH_DELAY_MS = 300
 
@@ -162,10 +163,7 @@ function PickerBody({ replacing, creating, onCreatingChange, onAdd }: PickerBody
 
       <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
         {list.isPending && (
-          <div role="status" className="flex flex-col gap-2">
-            {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-14 w-full rounded-xl" />)}
-            <span className="sr-only">{t('exercises.loading')}</span>
-          </div>
+          <SkeletonRows label={t('exercises.loading')} count={4} rowClassName="h-14 rounded-xl" className="gap-2" />
         )}
         {!list.isPending && pages === undefined && <p role="alert">{t('exercises.loadError')}</p>}
         {pages !== undefined && exercises.length === 0 && <p className="text-muted-foreground">{t('exercises.noResultsText')}</p>}
@@ -179,9 +177,7 @@ function PickerBody({ replacing, creating, onCreatingChange, onAdd }: PickerBody
                 {/* Swapping: the row is a button, and a tap picks it */}
                 {replacing && (
                   <button type="button" onClick={() => onAdd([exercise])} className="flex min-h-14 w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-muted">
-                    {cover
-                      ? <img src={cover.thumb_url} alt="" loading="lazy" className="size-10 shrink-0 rounded-lg bg-muted object-cover" />
-                      : <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted"><Dumbbell className="size-4 text-muted-foreground" /></span>}
+                    <ExerciseThumb photo={cover} size="sm" lazy />
                     <span className="min-w-0 flex-1 truncate font-semibold">{exercise.name}</span>
                   </button>
                 )}
@@ -189,9 +185,7 @@ function PickerBody({ replacing, creating, onCreatingChange, onAdd }: PickerBody
                 {!replacing && (
                   <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl p-2 hover:bg-muted">
                     <Checkbox checked={ticked} onCheckedChange={value => toggle(exercise, value === true)} aria-label={t('plans.editor.picker.choose', { name: exercise.name })} className="size-5" />
-                    {cover
-                      ? <img src={cover.thumb_url} alt="" loading="lazy" className="size-10 shrink-0 rounded-lg bg-muted object-cover" />
-                      : <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted"><Dumbbell className="size-4 text-muted-foreground" /></span>}
+                    <ExerciseThumb photo={cover} size="sm" lazy />
                     <span className="min-w-0 flex-1 truncate font-semibold">{exercise.name}</span>
                   </label>
                 )}

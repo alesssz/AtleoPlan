@@ -5,12 +5,13 @@
  * sets by round (SupersetRounds). The panels they open (stepper, How to do
  * it, Swap) belong to the screen, which keeps one of each.
  */
-import { Dumbbell, Info, Plus } from 'lucide-react'
+import { Info, Plus } from 'lucide-react'
 import { useId, type Dispatch } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import type { WeightUnit } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 import { ExerciseMenu } from './ExerciseMenu'
 import { SetHeader, SetRow } from './SetRow'
 import { canRemoveExercise, isForTime, setNumbers, type SetField, type WorkoutAction, type WorkoutExercise } from './workout-session'
@@ -56,9 +57,7 @@ export function ExerciseHeader({ item, index, headingId, summary, compact = fals
           onClick={onOpenInfo}
           className={cn('relative shrink-0 rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50', compact ? 'size-14' : 'size-20')}
         >
-          {cover
-            ? <img src={cover.thumb_url} alt="" className="size-full rounded-2xl bg-muted object-cover" />
-            : <span aria-hidden="true" className="grid size-full place-items-center rounded-2xl bg-muted"><Dumbbell className="size-7 text-muted-foreground" /></span>}
+          <ExerciseThumb photo={cover} size="fill" />
           <span aria-hidden="true" className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full border bg-background">
             <Info className="size-4 text-primary" />
           </span>

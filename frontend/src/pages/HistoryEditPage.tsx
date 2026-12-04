@@ -6,7 +6,7 @@
  * returns to shows it at once.
  */
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Dumbbell, Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -26,10 +26,13 @@ import { Textarea } from '@/components/ui/textarea'
 import { addPending } from '@/components/workout/session-storage'
 import { fieldsFor } from '@/components/workout/set-fields'
 import { setNumbers, type SetField } from '@/components/workout/workout-session'
+import { LoadError } from '@/components/LoadError'
 import { formatWorkoutWhen, type WeightUnit } from '@/lib/format'
-import { ApiError } from '@/lib/http'
 import { sendPendingSessions } from '@/lib/pending-sessions'
 import { shownData } from '@/lib/shown-data'
+import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
+import { Loading } from '@/components/Loading'
+import { BackLink } from '@/components/BackLink'
 
 /** What the workout's page is told after a save, in the navigation state. */
 export interface WorkoutEditedState {
@@ -45,24 +48,15 @@ export function HistoryEditPage() {
 
   if (workout.isPending || !user) {
     return (
-      <div role="status" className="flex flex-col gap-4">
+      <Loading label={t('history.loadingOne')}>
         <Skeleton className="h-8 w-2/3" />
         <Skeleton className="h-48 w-full rounded-2xl" />
-        <span className="sr-only">{t('history.loadingOne')}</span>
-      </div>
+      </Loading>
     )
   }
 
   if (shown === undefined) {
-    const missing = workout.error instanceof ApiError && [403, 404].includes(workout.error.status)
-    return (
-      <div role="alert" className="flex flex-col items-start gap-4">
-        <p>{missing ? t('history.notFound') : t('history.loadError')}</p>
-        {missing
-          ? <Link to="/progress/history" className="font-semibold text-primary">{t('history.back')}</Link>
-          : <Button variant="outline" size="xl" onClick={() => void workout.refetch()}>{t('server.retry')}</Button>}
-      </div>
-    )
+    return <LoadError message={t('history.loadError')} query={workout} notFound={{ message: t('history.notFound'), to: '/progress/history', label: t('history.back') }} />
   }
 
   // Keyed: another workout's page starts from its own values
@@ -113,10 +107,7 @@ function WorkoutEditor({ session, unit }: WorkoutEditorProps) {
 
   return (
     <form onSubmit={event => void save(event)} noValidate>
-      <Link to={back} className="mb-4 inline-flex min-h-12 items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground">
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {session.day_name ?? t('workout.free')}
-      </Link>
+      <BackLink to={back}>{session.day_name ?? t('workout.free')}</BackLink>
       <PageHeader eyebrow={when} title={t('history.edit.title')} description={session.day_name ?? t('workout.free')} />
 
       <div className="flex flex-col gap-8">
@@ -193,9 +184,7 @@ function ExerciseSets({ item, unit, problems, onChange, onAdd }: ExerciseSetsPro
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-3 rounded-3xl border bg-card/60 p-4 sm:p-5">
       <div className="flex items-center gap-4">
-        {cover
-          ? <img src={cover.thumb_url} alt="" className="size-14 shrink-0 rounded-2xl bg-muted object-cover" />
-          : <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl bg-muted"><Dumbbell className="size-6 text-muted-foreground" /></span>}
+        <ExerciseThumb photo={cover} size="lg" />
         <div className="min-w-0">
           <h3 id={titleId} className="font-heading text-lg font-extrabold">{item.exercise.name}</h3>
           <p className="text-sm text-muted-foreground">

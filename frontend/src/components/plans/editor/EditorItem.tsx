@@ -5,7 +5,7 @@
  */
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { ChevronDown, Dumbbell, GripVertical, Plus, Timer, Trash2, Unlink } from 'lucide-react'
+import { ChevronDown, GripVertical, Plus, Timer, Trash2, Unlink } from 'lucide-react'
 import { useId, useState, type Dispatch } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppSelect } from '@/components/AppSelect'
@@ -17,6 +17,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import type { WeightUnit } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 import { LIMITS, canBeForTime, draftItemAsPlanItem, type DraftAction, type DraftDay, type DraftItem } from '../plan-draft'
 import { formatSeconds, itemSummary, warmUpCount } from '../plan-format'
 import { EditorSet } from './EditorSet'
@@ -116,13 +117,7 @@ export function EditorItem(props: EditorItemProps) {
           aria-controls={panelId}
           className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl p-1 text-left hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
-          {cover
-            ? <img src={cover.thumb_url} alt="" loading="lazy" className="size-10 shrink-0 rounded-lg bg-muted object-cover" />
-            : (
-                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted">
-                  <Dumbbell className="size-4 text-muted-foreground" />
-                </span>
-              )}
+          <ExerciseThumb photo={cover} size="sm" lazy />
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">{item.exercise.name}</span>
             <span className="block truncate text-sm text-muted-foreground tabular-nums">

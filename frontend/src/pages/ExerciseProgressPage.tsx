@@ -3,7 +3,6 @@
  * Exercises tab or from the exercise's own page: its name, the period in the
  * address (`?period=3m`, three months when none), then ExerciseProgressView.
  */
-import { ArrowLeft } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router'
@@ -17,7 +16,10 @@ import { PERIODS, periodStart, type Period } from '@/components/progress/exercis
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs } from '@/components/ui/tabs'
-import { ApiError } from '@/lib/http'
+import { LoadError } from '@/components/LoadError'
+import { Loading } from '@/components/Loading'
+import { BackLink } from '@/components/BackLink'
+import { isNotHere } from '@/lib/http'
 import { shownData } from '@/lib/shown-data'
 
 const DEFAULT_PERIOD: Period = '3m'
@@ -46,14 +48,11 @@ export function ExerciseProgressPage() {
     setSearchParams(next === DEFAULT_PERIOD ? {} : { period: next }, { replace: true })
   }
 
-  const missing = exercise.error instanceof ApiError && [403, 404].includes(exercise.error.status)
+  const missing = isNotHere(exercise.error)
 
   return (
     <>
-      <Link to="/progress/exercises" className="mb-4 inline-flex min-h-12 items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground">
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {t('progress.exercises.back')}
-      </Link>
+      <BackLink to="/progress/exercises">{t('progress.exercises.back')}</BackLink>
 
       {exercise.isPending && <Skeleton className="mb-6 h-9 w-2/3" />}
       {shownExercise && (
@@ -78,18 +77,17 @@ export function ExerciseProgressPage() {
           </Tabs>
 
           {(sets.isPending || exercise.isPending) && (
-            <div role="status" className="flex flex-col gap-6">
+            <Loading label={t('progress.loading')} className="gap-6">
               <Skeleton className="h-28 w-full rounded-3xl" />
               <Skeleton className="h-64 w-full rounded-3xl" />
-              <span className="sr-only">{t('progress.loading')}</span>
-            </div>
+            </Loading>
           )}
 
           {!sets.isPending && !exercise.isPending && (workouts === undefined || shownExercise === undefined) && (
-            <div role="alert" className="flex flex-col items-start gap-4">
-              <p>{t('progress.loadError')}</p>
-              <Button variant="outline" size="xl" onClick={() => void Promise.all([sets.refetch(), exercise.refetch()])}>{t('server.retry')}</Button>
-            </div>
+            <LoadError
+              message={t('progress.loadError')}
+              query={{ error: sets.error ?? exercise.error, isFetching: sets.isFetching || exercise.isFetching, refetch: () => Promise.all([sets.refetch(), exercise.refetch()]) }}
+            />
           )}
 
           {workouts && shownExercise && (

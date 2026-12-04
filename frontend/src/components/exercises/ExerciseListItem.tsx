@@ -1,8 +1,8 @@
-import { Dumbbell } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { Exercise } from '@/api/exercises'
 import { Badge } from '@/components/ui/badge'
+import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 
 interface ExerciseListItemProps {
   exercise: Exercise
@@ -19,15 +19,7 @@ export function ExerciseListItem({ exercise }: ExerciseListItemProps) {
       to={`/exercises/${exercise.id}`}
       className="flex items-center gap-4 rounded-2xl border bg-card/60 p-3 transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
     >
-      {/* Decorative: the name says the same. Lazy, so a long list does not
-          download every photo at once */}
-      {cover
-        ? <img src={cover.thumb_url} alt="" loading="lazy" className="size-14 shrink-0 rounded-xl bg-muted object-cover" />
-        : (
-            <div aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-xl bg-muted">
-              <Dumbbell className="size-6 text-muted-foreground" />
-            </div>
-          )}
+      <ExerciseThumb photo={cover} size="lg" lazy />
 
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{exercise.name}</p>

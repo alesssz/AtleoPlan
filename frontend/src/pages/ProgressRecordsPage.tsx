@@ -16,7 +16,8 @@ import { EstimatedMaxInfo } from '@/components/progress/EstimatedMaxInfo'
 import { recordName, recordText } from '@/components/progress/record-text'
 import { RecentRecords } from '@/components/progress/RecentRecords'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/LoadError'
+import { SkeletonRows } from '@/components/Loading'
 import { folded } from '@/lib/folded'
 import { twoSpan } from '@/lib/last-row'
 import { shownData } from '@/lib/shown-data'
@@ -36,20 +37,12 @@ export function ProgressRecordsPage() {
 
   if (query.isPending) {
     return (
-      <div role="status" className="flex flex-col gap-3">
-        {[0, 1, 2].map(row => <Skeleton key={row} className="h-28 w-full rounded-2xl" />)}
-        <span className="sr-only">{t('progress.loading')}</span>
-      </div>
+      <SkeletonRows label={t('progress.loading')} rowClassName="h-28 rounded-2xl" />
     )
   }
 
   if (records === undefined) {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-4">
-        <p>{t('progress.loadError')}</p>
-        <Button variant="outline" size="xl" onClick={() => void query.refetch()}>{t('server.retry')}</Button>
-      </div>
-    )
+    return <LoadError message={t('progress.loadError')} query={query} />
   }
 
   if (records.exercises.length === 0) {

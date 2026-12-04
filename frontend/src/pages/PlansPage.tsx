@@ -8,7 +8,8 @@ import { PageHeader } from '@/components/PageHeader'
 import { ImportPlanButton } from '@/components/plans/ImportPlanButton'
 import { PlanCard } from '@/components/plans/PlanCard'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/LoadError'
+import { SkeletonRows } from '@/components/Loading'
 import { shownData } from '@/lib/shown-data'
 import { cn } from '@/lib/utils'
 
@@ -68,17 +69,11 @@ export function PlansPage() {
 
       <section aria-label={t(`plans.view.${archived ? 'archived' : 'current'}`)}>
         {plans.isPending && (
-          <div role="status" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {Array.from({ length: SKELETON_CARDS }, (_, index) => <Skeleton key={index} className="h-28 w-full rounded-3xl" />)}
-            <span className="sr-only">{t('plans.loading')}</span>
-          </div>
+          <SkeletonRows label={t('plans.loading')} count={SKELETON_CARDS} rowClassName="h-28 rounded-3xl" className="grid grid-cols-1 sm:grid-cols-2" />
         )}
 
         {!plans.isPending && list === undefined && (
-          <div role="alert" className="flex flex-col items-start gap-3">
-            <p>{t('plans.loadError')}</p>
-            <Button variant="outline" onClick={() => void plans.refetch()} pending={plans.isFetching}>{t('server.retry')}</Button>
-          </div>
+          <LoadError message={t('plans.loadError')} query={plans} />
         )}
 
         {list?.length === 0 && (

@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs } from '@/components/ui/tabs'
 import { formatNumber, formatWeight, type WeightUnit } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { CardSection } from '@/components/CardSection'
 import { EstimatedMaxInfo } from './EstimatedMaxInfo'
 import { bestOf, kindsOf, lowerIsBetter, progressOf, repsAtEachWeight, type ProgressKind, type WorkoutProgress } from './exercise-progress'
 
@@ -94,24 +95,19 @@ export function ExerciseProgressView({ loggingType, workouts, unit }: ExercisePr
       )}
 
       {progress.length > 1 && (
-        <section aria-labelledby="chart-title" className="flex flex-col gap-4 rounded-3xl border bg-card/60 p-5 sm:p-6">
-          <div>
-            {/* The "i" beside the title, not in it: it would join the section's name */}
-            <div className="flex items-center gap-2">
-              <h2 id="chart-title" className="font-heading text-lg font-extrabold tracking-tight">{measureName}</h2>
-              {estimated && <EstimatedMaxInfo />}
-            </div>
-            <p className="text-sm text-muted-foreground">{lowerIsBetter(kind) ? t('progress.exercise.lowerIsBetter') : t('progress.exercise.chartHint')}</p>
-          </div>
+        <CardSection
+          title={measureName}
+          hint={lowerIsBetter(kind) ? t('progress.exercise.lowerIsBetter') : t('progress.exercise.chartHint')}
+          titleExtra={estimated && <EstimatedMaxInfo />}
+        >
           <Suspense fallback={<Skeleton className="h-52 w-full rounded-2xl" />}>
             <ExerciseChart points={points} />
           </Suspense>
-        </section>
+        </CardSection>
       )}
 
       {repsAtWeight.length > 0 && (
-        <section aria-labelledby="reps-at-weight-title" className="flex flex-col gap-3 rounded-3xl border bg-card/60 p-5 sm:p-6">
-          <h2 id="reps-at-weight-title" className="font-heading text-lg font-extrabold tracking-tight">{t('progress.exercise.repsAtWeight')}</h2>
+        <CardSection title={t('progress.exercise.repsAtWeight')} className="gap-3">
           <table className="w-full text-sm tabular-nums">
             <thead>
               <tr className="text-left text-xs font-bold tracking-wider text-muted-foreground uppercase">
@@ -130,7 +126,7 @@ export function ExerciseProgressView({ loggingType, workouts, unit }: ExercisePr
               ))}
             </tbody>
           </table>
-        </section>
+        </CardSection>
       )}
 
       {progress.length > 0 && (

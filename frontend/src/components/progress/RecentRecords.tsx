@@ -11,6 +11,7 @@ import { useCurrentUser } from '@/api/auth'
 import { useRecords } from '@/api/progress'
 import { shownData } from '@/lib/shown-data'
 import { cn } from '@/lib/utils'
+import { CardSection } from '@/components/CardSection'
 import { EstimatedMaxInfo } from './EstimatedMaxInfo'
 import { recordName, recordText } from './record-text'
 
@@ -27,8 +28,7 @@ export function RecentRecords({ className }: { className?: string }) {
   if (recent.length === 0) return null
 
   return (
-    <section aria-labelledby="recent-records-title" className={cn('flex flex-col gap-3 rounded-3xl border bg-card/60 p-5 sm:p-6', className)}>
-      <h2 id="recent-records-title" className="font-heading text-lg font-extrabold tracking-tight">{t('progress.records.recentTitle')}</h2>
+    <CardSection title={t('progress.records.recentTitle')} className={cn('gap-3', className)}>
       <ul className="flex flex-col divide-y divide-border">
         {recent.map((record) => {
           const loggingType = record.exercise.logging_type
@@ -51,6 +51,6 @@ export function RecentRecords({ className }: { className?: string }) {
           )
         })}
       </ul>
-    </section>
+    </CardSection>
   )
 }

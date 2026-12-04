@@ -17,6 +17,8 @@ import { WeeksSection } from '@/components/progress/WeeksSection'
 import { lastWeeks, streakOf, weekTotals } from '@/components/progress/weeks'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/LoadError'
+import { Loading } from '@/components/Loading'
 import { shownData } from '@/lib/shown-data'
 
 const WEEKS_SHOWN = 12
@@ -35,21 +37,15 @@ export function ProgressPage() {
 
   if (calendar.isPending) {
     return (
-      <div role="status" className="flex flex-col gap-6">
+      <Loading label={t('progress.loading')} className="gap-6">
         <Skeleton className="h-44 w-full rounded-3xl" />
         <Skeleton className="h-64 w-full rounded-3xl" />
-        <span className="sr-only">{t('progress.loading')}</span>
-      </div>
+      </Loading>
     )
   }
 
   if (sessions === undefined) {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-4">
-        <p>{t('progress.loadError')}</p>
-        <Button variant="outline" size="xl" onClick={() => void calendar.refetch()}>{t('server.retry')}</Button>
-      </div>
-    )
+    return <LoadError message={t('progress.loadError')} query={calendar} />
   }
 
   if (sessions.length === 0) {

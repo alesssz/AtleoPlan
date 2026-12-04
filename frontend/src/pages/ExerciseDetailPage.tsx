@@ -2,7 +2,7 @@
  * One exercise (`/exercises/:id`): Add to plan on every one, Edit and Delete
  * on the user's own, Duplicate as mine on a public one.
  */
-import { ArrowLeft, Copy, ExternalLink, Pencil, Trash2 } from 'lucide-react'
+import { Copy, ExternalLink, Pencil, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useDeleteExercise, useDuplicateExercise, useExercise, type Exercise } from '@/api/exercises'
@@ -12,21 +12,13 @@ import { ExerciseHistorySection } from '@/components/progress/ExerciseHistorySec
 import { MuscleChips } from '@/components/exercises/MuscleChips'
 import { FormBanner } from '@/components/FormBanner'
 import { PageHeader } from '@/components/PageHeader'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ApiError } from '@/lib/http'
+import { LoadError } from '@/components/LoadError'
+import { Loading } from '@/components/Loading'
+import { BackLink } from '@/components/BackLink'
+import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog'
 import { shownData } from '@/lib/shown-data'
 
 export function ExerciseDetailPage() {
@@ -37,25 +29,15 @@ export function ExerciseDetailPage() {
 
   if (exercise.isPending) {
     return (
-      <div role="status" className="flex flex-col gap-4">
+      <Loading label={t('exercises.loading')}>
         <Skeleton className="h-8 w-2/3" />
         <Skeleton className="aspect-8/3 w-full rounded-2xl" />
-        <span className="sr-only">{t('exercises.loading')}</span>
-      </div>
+      </Loading>
     )
   }
 
   if (shown === undefined) {
-    // 404 and 403 alike: for the user both mean "not here"
-    const missing = exercise.error instanceof ApiError && [403, 404].includes(exercise.error.status)
-    return (
-      <div role="alert" className="flex flex-col items-start gap-4">
-        <p>{missing ? t('exercises.detail.notFound') : t('exercises.loadError')}</p>
-        {missing
-          ? <Link to="/exercises" className="font-semibold text-primary">{t('exercises.detail.back')}</Link>
-          : <Button variant="outline" onClick={() => void exercise.refetch()}>{t('server.retry')}</Button>}
-      </div>
-    )
+    return <LoadError message={t('exercises.loadError')} query={exercise} notFound={{ message: t('exercises.detail.notFound'), to: '/exercises', label: t('exercises.detail.back') }} />
   }
 
   return <ExerciseDetail exercise={shown} />
@@ -73,10 +55,7 @@ function ExerciseDetail({ exercise }: ExerciseDetailProps) {
   return (
     <>
       {/* The plain list; the browser's Back returns to it with its filters */}
-      <Link to="/exercises" className="mb-4 inline-flex min-h-12 items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground">
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {t('exercises.detail.back')}
-      </Link>
+      <BackLink to="/exercises">{t('exercises.detail.back')}</BackLink>
 
       {/* No eyebrow: the navigation already names the section */}
       <PageHeader title={exercise.name} />
@@ -196,39 +175,23 @@ interface DeleteExerciseButtonProps {
 /** Delete, behind a confirmation: it cannot be undone from the app. */
 function DeleteExerciseButton({ exercise }: DeleteExerciseButtonProps) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const remove = useDeleteExercise(exercise.id)
 
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
+    <ConfirmDeleteDialog
+      trigger={(
         <Button variant="destructive" size="xl">
           <Trash2 aria-hidden="true" />
           {t('exercises.detail.delete')}
         </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t('exercises.detail.deleteTitle', { name: exercise.name })}</AlertDialogTitle>
-          <AlertDialogDescription>{t('exercises.detail.deleteText')}</AlertDialogDescription>
-        </AlertDialogHeader>
-        {remove.isError && <FormBanner variant="error">{t('exercises.detail.deleteError')}</FormBanner>}
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t('exercises.detail.cancel')}</AlertDialogCancel>
-          {/* Open until the request is done: Radix's Action would close it
-              at once. Back must not return to the deleted exercise */}
-          <AlertDialogAction
-            variant="destructive"
-            pending={remove.isPending}
-            onClick={(event) => {
-              event.preventDefault()
-              remove.mutate(undefined, { onSuccess: () => void navigate('/exercises', { replace: true }) })
-            }}
-          >
-            {t('exercises.detail.delete')}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      )}
+      title={t('exercises.detail.deleteTitle', { name: exercise.name })}
+      description={t('exercises.detail.deleteText')}
+      errorText={t('exercises.detail.deleteError')}
+      cancelLabel={t('exercises.detail.cancel')}
+      confirmLabel={t('exercises.detail.delete')}
+      mutation={remove}
+      leaveTo="/exercises"
+    />
   )
 }

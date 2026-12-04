@@ -3,10 +3,10 @@
  * may come from another phone; each exercise against the last time it was
  * done before this workout. Edit on the title's row, Delete behind ⋯ (D1.5).
  */
-import { ArrowLeft, Ellipsis, Pencil, Trash2 } from 'lucide-react'
+import { Ellipsis, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { useCurrentUser } from '@/api/auth'
 import { useDeleteSession, useSession, type SessionWithLastSets } from '@/api/sessions'
 import { FormBanner } from '@/components/FormBanner'
@@ -19,21 +19,14 @@ import { sessionTotals } from '@/components/history/totals'
 import { withPending } from '@/components/history/workout-edit'
 import { WorkoutStats } from '@/components/history/WorkoutStats'
 import { PageHeader } from '@/components/PageHeader'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/LoadError'
+import { Loading } from '@/components/Loading'
+import { BackLink } from '@/components/BackLink'
+import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog'
 import { formatWorkoutWhen } from '@/lib/format'
-import { ApiError } from '@/lib/http'
 import { shownData } from '@/lib/shown-data'
 import type { WorkoutEditedState } from '@/pages/HistoryEditPage'
 
@@ -45,26 +38,17 @@ export function HistoryDetailPage() {
 
   if (workout.isPending) {
     return (
-      <div role="status" className="flex flex-col gap-4">
+      <Loading label={t('history.loadingOne')}>
         <Skeleton className="h-8 w-2/3" />
         <Skeleton className="h-24 w-full rounded-2xl" />
         <Skeleton className="h-48 w-full rounded-2xl" />
-        <span className="sr-only">{t('history.loadingOne')}</span>
-      </div>
+      </Loading>
     )
   }
 
   if (shown === undefined) {
-    // Deleted, never sent, or someone else's (403): all "not here" to the user
-    const missing = workout.error instanceof ApiError && [403, 404].includes(workout.error.status)
-    return (
-      <div role="alert" className="flex flex-col items-start gap-4">
-        <p>{missing ? t('history.notFound') : t('history.loadError')}</p>
-        {missing
-          ? <Link to="/progress/history" className="font-semibold text-primary">{t('history.back')}</Link>
-          : <Button variant="outline" size="xl" onClick={() => void workout.refetch()}>{t('server.retry')}</Button>}
-      </div>
-    )
+    // Deleted, never sent, or someone else's: all "not here" to the user
+    return <LoadError message={t('history.loadError')} query={workout} notFound={{ message: t('history.notFound'), to: '/progress/history', label: t('history.back') }} />
   }
 
   return <WorkoutDetail data={shown} />
@@ -76,7 +60,6 @@ interface WorkoutDetailProps {
 
 function WorkoutDetail({ data }: WorkoutDetailProps) {
   const { t, i18n } = useTranslation()
-  const navigate = useNavigate()
   const { data: user } = useCurrentUser()
   const unit = user?.weight_unit ?? 'kg'
   const { lastSets } = data
@@ -91,10 +74,7 @@ function WorkoutDetail({ data }: WorkoutDetailProps) {
 
   return (
     <>
-      <Link to="/progress/history" className="mb-4 inline-flex min-h-12 items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground">
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {t('history.back')}
-      </Link>
+      <BackLink to="/progress/history">{t('history.back')}</BackLink>
       {/* The date and the times: what the title, the day's name, does not say */}
       <PageHeader
         eyebrow={when}
@@ -159,30 +139,17 @@ function WorkoutDetail({ data }: WorkoutDetailProps) {
           <SessionExercises exercises={session.exercises} comparisons={comparisons} unit={unit} />
         </section>
 
-        <AlertDialog open={deleting} onOpenChange={setDeleting}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{t('summary.deleteTitle')}</AlertDialogTitle>
-              <AlertDialogDescription>{t('summary.deleteText')}</AlertDialogDescription>
-            </AlertDialogHeader>
-            {remove.isError && <FormBanner variant="error">{t('summary.deleteError')}</FormBanner>}
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t('summary.keep')}</AlertDialogCancel>
-              {/* Open until the request is done; Back must not return to a
-                  deleted workout */}
-              <AlertDialogAction
-                variant="destructive"
-                pending={remove.isPending}
-                onClick={(event) => {
-                  event.preventDefault()
-                  remove.mutate(undefined, { onSuccess: () => void navigate('/progress/history', { replace: true }) })
-                }}
-              >
-                {t('summary.delete')}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDeleteDialog
+          open={deleting}
+          onOpenChange={setDeleting}
+          title={t('summary.deleteTitle')}
+          description={t('summary.deleteText')}
+          errorText={t('summary.deleteError')}
+          cancelLabel={t('summary.keep')}
+          confirmLabel={t('summary.delete')}
+          mutation={remove}
+          leaveTo="/progress/history"
+        />
       </div>
     </>
   )
