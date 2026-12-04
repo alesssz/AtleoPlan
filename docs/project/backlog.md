@@ -28,7 +28,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FE-6 Helpers of the frontend's tests](#fe-6-helpers-of-the-frontends-tests)
 - [BE](#be)
   - [BE-7 Sign-up says that an address is taken](#be-7-sign-up-says-that-an-address-is-taken)
-  - [BE-9 One base query for the workout history](#be-9-one-base-query-for-the-workout-history)
   - [BE-10 Validation rules written once](#be-10-validation-rules-written-once)
   - [BE-11 Exercise relations, plan changes and shapes written once](#be-11-exercise-relations-plan-changes-and-shapes-written-once)
   - [BE-12 Small helpers of the backend](#be-12-small-helpers-of-the-backend)
@@ -70,7 +69,7 @@ Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
-Code clean-up, a branch at a time between features, in this order: [BE-9](#be-9-one-base-query-for-the-workout-history); [BE-10](#be-10-validation-rules-written-once); [FE-4](#fe-4-what-a-changed-workout-refreshes) with [FE-5](#fe-5-small-helpers-of-the-frontend); [BE-13](#be-13-builders-and-factory-states-for-the-tests) with [FE-6](#fe-6-helpers-of-the-frontends-tests); then [BE-11](#be-11-exercise-relations-plan-changes-and-shapes-written-once), [BE-12](#be-12-small-helpers-of-the-backend) and [OPS-11](#ops-11-backend-tests-in-parallel).
+Code clean-up, a branch at a time between features, in this order: [BE-10](#be-10-validation-rules-written-once); [FE-4](#fe-4-what-a-changed-workout-refreshes) with [FE-5](#fe-5-small-helpers-of-the-frontend); [BE-13](#be-13-builders-and-factory-states-for-the-tests) with [FE-6](#fe-6-helpers-of-the-frontends-tests); then [BE-11](#be-11-exercise-relations-plan-changes-and-shapes-written-once), [BE-12](#be-12-small-helpers-of-the-backend) and [OPS-11](#ops-11-backend-tests-in-parallel).
 
 ## OPS
 
@@ -263,16 +262,6 @@ Two functions named `durationText`, one for seconds and one for weeks, invite th
 - B) Leave it: the limit per address slows a list down, and many apps answer the same way.
 
 **Recommended.** A before opening the app to other users (phase 2); until then it is not deployed, so nothing is exposed. Done when signing up with a known address and with a new one give the same answer, the owner gets the email, and no session or account is made for the known one.
-
-### BE-9 One base query for the workout history
-
-**Priority:** medium · **Kind:** refactoring, safety · **Found:** 2026-12-04
-
-**What is missing.** "The user's, finished, not deleted, with a set" is written by hand four times with `DB::table`, where `SoftDeletes` does not apply: one filter forgotten in a new query would show deleted workouts. Warm-ups are left out three ways. Dates read from the database are turned to JSON five times, twice without saying they are UTC (right only because the app runs in UTC).
-
-**Where.** `ProgressController.php` (64–71, 101–106, 139–145), `FindLastSets.php` (55–66), `WorkoutSession.php` (123, 130–131), `FindRecords.php` (59, 173), `PlanResource.php` (66).
-
-**Recommended.** `SessionExercise::doneBy(int $userId, bool $withSets = true)` returning the base query; `FindRecords::SCORED` fills `SetType::WarmUp->value` as it fills `{exercises}`; `App\Support\DbMoment::toJson(?string)`, always UTC. Done when no query repeats the filters and the tests pass unchanged.
 
 ### BE-10 Validation rules written once
 

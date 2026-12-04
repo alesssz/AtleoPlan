@@ -727,7 +727,7 @@ Each comes with a new migration when its phase arrives ([D1.8](D1-ui.md#d18-rele
 
 **A relation to a soft-deleted row gives `null`.** A plain `belongsTo(Exercise::class)` hides soft-deleted exercises, so history would have a session exercise with no exercise and crash on `$row->exercise->name`. The relations from `plan_items` and `session_exercises` use `->withTrashed()` ([D3.5.5](#d355-the-relations-in-code)).
 
-**`SoftDeletes` hides rows only in queries on its own model.** `SessionExercise::where('exercise_id', $id)->count()` still counts the exercises of deleted sessions. Queries about history start from `WorkoutSession`; one that cannot (a join, a `DB::table()` query such as `FindLastSets`) filters `workout_sessions.deleted_at` itself, and has a test for it.
+**`SoftDeletes` hides rows only in queries on its own model.** `SessionExercise::where('exercise_id', $id)->count()` still counts the exercises of deleted sessions. Queries about history start from `WorkoutSession`; one that cannot (a join, a `DB::table()` query that counts or ranks, such as `FindLastSets`) starts from `SessionExercise::doneBy()`, which joins the workouts and keeps the user's finished ones not deleted, and has a test for it. `FindRecords`, one SQL statement, writes the same filters itself.
 
 **A `decimal` column is a string in PHP.** With the cast `'weight_kg' => 'decimal:3'` the value is `"80.000"`, to stay exact. Adding them in PHP turns them into floats, so sums run in the database ([D3.8](#d38-computed-never-stored)).
 

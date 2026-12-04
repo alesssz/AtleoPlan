@@ -14,10 +14,10 @@ use App\Models\Exercise;
 use App\Models\LoggedSet;
 use App\Models\Muscle;
 use App\Models\SessionExercise;
+use App\Support\DbMoment;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -61,17 +61,15 @@ class ProgressController extends Controller
     {
         [$from, $to] = $request->span();
 
-        $counts = DB::table('logged_sets')
-            ->join('session_exercises', 'session_exercises.id', '=', 'logged_sets.session_exercise_id')
-            ->join('workout_sessions', 'workout_sessions.id', '=', 'session_exercises.workout_session_id')
+        // Joined to its sets, it counts them: the sets' join leaves the
+        // skipped exercises out by itself
+        $counts = SessionExercise::doneBy($request->user()->id, withSets: false)
+            ->join('logged_sets', 'logged_sets.session_exercise_id', '=', 'session_exercises.id')
             ->join('exercise_muscle', 'exercise_muscle.exercise_id', '=', 'session_exercises.exercise_id')
-            ->where('workout_sessions.user_id', $request->user()->id)
-            ->whereNull('workout_sessions.deleted_at')
-            ->whereNotNull('workout_sessions.finished_at')
             ->where('workout_sessions.started_at', '>=', $from)
             ->where('workout_sessions.started_at', '<', $to)
             ->where('exercise_muscle.role', MuscleRole::Primary)
-            ->where('logged_sets.set_type', '!=', SetType::WarmUp)
+            ->where('logged_sets.set_type', '!=', SetType::WarmUp->value)
             ->groupBy('exercise_muscle.muscle_id')
             ->selectRaw('exercise_muscle.muscle_id, count(*) as sets')
             ->pluck('sets', 'muscle_id');
@@ -98,12 +96,7 @@ class ProgressController extends Controller
      */
     public function exercises(Request $request): JsonResponse
     {
-        $done = DB::table('session_exercises')
-            ->join('workout_sessions', 'workout_sessions.id', '=', 'session_exercises.workout_session_id')
-            ->where('workout_sessions.user_id', $request->user()->id)
-            ->whereNull('workout_sessions.deleted_at')
-            ->whereNotNull('workout_sessions.finished_at')
-            ->whereExists(fn ($query) => $query->from('logged_sets')->whereColumn('logged_sets.session_exercise_id', 'session_exercises.id'))
+        $done = SessionExercise::doneBy($request->user()->id)
             ->groupBy('session_exercises.exercise_id')
             ->selectRaw('session_exercises.exercise_id, max(workout_sessions.started_at) as last_done_at, count(distinct workout_sessions.id) as workouts')
             ->get()
@@ -119,8 +112,7 @@ class ProgressController extends Controller
 
         return response()->json(['data' => $exercises->map(fn (Exercise $exercise) => [
             'exercise' => new ExerciseResource($exercise),
-            // Written without its zone by the database, which keeps UTC
-            'last_done_at' => Carbon::parse($done[$exercise->id]->last_done_at, 'UTC')->toJSON(),
+            'last_done_at' => DbMoment::toJson($done[$exercise->id]->last_done_at),
             'workouts' => (int) $done[$exercise->id]->workouts,
             'recent' => $recent[$exercise->id] ?? [],
         ])]);
@@ -136,13 +128,8 @@ class ProgressController extends Controller
      */
     private function recentWorkouts(int $userId, array $exerciseIds): array
     {
-        $ranked = DB::table('session_exercises')
-            ->join('workout_sessions', 'workout_sessions.id', '=', 'session_exercises.workout_session_id')
-            ->where('workout_sessions.user_id', $userId)
-            ->whereNull('workout_sessions.deleted_at')
-            ->whereNotNull('workout_sessions.finished_at')
+        $ranked = SessionExercise::doneBy($userId)
             ->whereIn('session_exercises.exercise_id', $exerciseIds)
-            ->whereExists(fn ($query) => $query->from('logged_sets')->whereColumn('logged_sets.session_exercise_id', 'session_exercises.id'))
             ->selectRaw('session_exercises.id, session_exercises.exercise_id, session_exercises.position, workout_sessions.id as session_id, workout_sessions.started_at, workout_sessions.plan_name, workout_sessions.day_name')
             ->selectRaw('dense_rank() over (partition by session_exercises.exercise_id order by workout_sessions.started_at desc, workout_sessions.id) as recency');
         $rows = DB::query()->fromSub($ranked, 'ranked')
@@ -155,7 +142,7 @@ class ProgressController extends Controller
         return $rows->groupBy('exercise_id')->map(fn (Collection $workouts) => $workouts->groupBy('session_id')->map(fn (Collection $group) => [
             'session' => [
                 'id' => $group->first()->session_id,
-                'started_at' => Carbon::parse($group->first()->started_at, 'UTC')->toJSON(),
+                'started_at' => DbMoment::toJson($group->first()->started_at),
                 'plan_name' => $group->first()->plan_name,
                 'day_name' => $group->first()->day_name,
             ],

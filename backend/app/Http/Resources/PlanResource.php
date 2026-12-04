@@ -3,9 +3,9 @@
 namespace App\Http\Resources;
 
 use App\Models\Plan;
+use App\Support\DbMoment;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Carbon;
 
 /**
  * The JSON shape of a plan. The same class serves the list and the whole
@@ -63,7 +63,7 @@ class PlanResource extends JsonResource
             'updated_at' => $this->updated_at,
             'days_count' => $this->whenCounted('days'),
             // A subquery's value is the database's text, not a cast date
-            'last_used_at' => $this->whenHas('last_used_at', fn (?string $value) => $value === null ? null : Carbon::parse($value)->toJSON()),
+            'last_used_at' => $this->whenHas('last_used_at', fn (?string $value) => DbMoment::toJson($value)),
             'days' => PlanDayResource::collection($this->whenLoaded('days')),
         ];
     }

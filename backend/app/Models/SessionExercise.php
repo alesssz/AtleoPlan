@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * An exercise as done in one session. A skipped exercise is a row with no sets;
@@ -67,5 +69,25 @@ class SessionExercise extends Model
     public function sets(): HasMany
     {
         return $this->hasMany(LoggedSet::class)->orderBy('position');
+    }
+
+    /**
+     * The workout history's rows, for queries that count and rank: the
+     * exercises of a user's finished workouts not deleted, joined to their
+     * workout (`workout_sessions.*` can be selected). A plain query, where
+     * SoftDeletes does not apply: every such query starts here, so none
+     * forgets a deleted workout.
+     *
+     * @param  bool  $withSets  only exercises with at least one set, as done; false keeps the skipped ones
+     */
+    public static function doneBy(int $userId, bool $withSets = true): Builder
+    {
+        return DB::table('session_exercises')
+            ->join('workout_sessions', 'workout_sessions.id', '=', 'session_exercises.workout_session_id')
+            ->where('workout_sessions.user_id', $userId)
+            ->whereNull('workout_sessions.deleted_at')
+            ->whereNotNull('workout_sessions.finished_at')
+            ->when($withSets, fn (Builder $query) => $query->whereExists(fn (Builder $sets) => $sets->from('logged_sets')
+                ->whereColumn('logged_sets.session_exercise_id', 'session_exercises.id')));
     }
 }

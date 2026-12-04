@@ -2,9 +2,10 @@
 
 namespace App\Actions\Workouts;
 
+use App\Enums\SetType;
 use App\Models\User;
 use App\Models\WorkoutSession;
-use Illuminate\Support\Carbon;
+use App\Support\DbMoment;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -38,7 +39,7 @@ class FindRecords
     /**
      * Every set's value for each kind, with the best value of the workouts
      * before its own (`before`): null in the first one. `{exercises}` narrows
-     * it to some exercises (scored()).
+     * it to some exercises, `{warmUp}` is SetType::WarmUp (scored()).
      */
     private const SCORED = <<<'SQL'
         with working as (
@@ -56,7 +57,7 @@ class FindRecords
                 and workout_sessions.deleted_at is null
                 and workout_sessions.finished_at is not null
                 and exercises.deleted_at is null
-                and logged_sets.set_type <> 'warm_up'
+                and logged_sets.set_type <> '{warmUp}'
         ),
         plain as (
             select * from working
@@ -169,8 +170,7 @@ class FindRecords
             ],
             'session' => [
                 'id' => $row->session_id,
-                // Written without its zone by the database, which keeps UTC
-                'started_at' => Carbon::parse($row->started_at, 'UTC')->toJSON(),
+                'started_at' => DbMoment::toJson($row->started_at),
             ],
         ];
     }
@@ -185,6 +185,6 @@ class FindRecords
     {
         $filter = $exerciseIds === null ? '' : 'and session_exercises.exercise_id in ('.implode(', ', array_map('intval', $exerciseIds)).')';
 
-        return str_replace('{exercises}', $filter, self::SCORED);
+        return str_replace(['{exercises}', '{warmUp}'], [$filter, SetType::WarmUp->value], self::SCORED);
     }
 }
