@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { Exercise } from '@/api/exercises'
 import { usePlan, usePlans, type PlanSummary } from '@/api/plans'
-import { dayLetter, LIMITS } from '@/components/plans/plan-draft'
+import { dayName, LIMITS } from '@/components/plans/plan-draft'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -155,7 +155,7 @@ function DayChoice({ exercise, plan, onBack }: DayChoiceProps) {
       {shown && (
         <ul className="flex flex-col gap-2">
           {shown.days.map((day, index) => {
-            const name = day.name.trim() || t('plans.editor.defaultDayName', { letter: dayLetter(index) })
+            const name = dayName(day.name, index, t)
             const full = day.items.length >= LIMITS.items
             const already = day.items.some(item => item.exercise_id === exercise.id)
             const details = [

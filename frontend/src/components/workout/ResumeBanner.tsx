@@ -7,7 +7,7 @@ import { Play } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
-import { useCurrentUser } from '@/api/auth'
+import { useWeightUnit } from '@/api/auth'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { finishWorkout } from './finish-workout'
@@ -29,12 +29,12 @@ export function ResumeBanner({ session, className, onDiscarded }: ResumeBannerPr
   const { t } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { data: user } = useCurrentUser()
+  const unit = useWeightUnit()
   const [finishing, setFinishing] = useState(false)
 
   async function finish() {
     setFinishing(true)
-    const id = await finishWorkout(session, user?.weight_unit ?? 'kg', queryClient)
+    const id = await finishWorkout(session, unit, queryClient)
     void navigate(`/session/${id}/summary`)
   }
 

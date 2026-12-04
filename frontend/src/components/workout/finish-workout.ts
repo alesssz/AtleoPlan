@@ -3,11 +3,10 @@
  * then opens `/session/<id>/summary`.
  */
 import type { QueryClient } from '@tanstack/react-query'
-import { homeKeys } from '@/api/home'
-import { sessionKeys } from '@/api/sessions'
+import { refreshWorkouts } from '@/api/sessions'
 import type { WeightUnit } from '@/lib/format'
-import { sendPendingSessions } from '@/lib/pending-sessions'
-import { addPending, storeActiveSession, storeFinished, type WorkoutOutcome } from './session-storage'
+import { outcomeOf, sendPendingSessions } from '@/lib/pending-sessions'
+import { addPending, storeActiveSession, storeFinished } from './session-storage'
 import { toSessionInput, workoutReducer, type ActiveSession } from './workout-session'
 
 /**
@@ -22,13 +21,8 @@ export async function finishWorkout(session: ActiveSession, unit: WeightUnit, qu
   addPending(finished.id, input)
   storeActiveSession(null)
   const report = await sendPendingSessions()
-  // Home too: the week and the suggested day
-  void queryClient.invalidateQueries({ queryKey: sessionKeys.all })
-  void queryClient.invalidateQueries({ queryKey: homeKeys.all })
-  const outcome: WorkoutOutcome = report.sent.includes(finished.id)
-    ? 'saved'
-    : report.refused.some(entry => entry.id === finished.id) ? 'refused' : 'queued'
+  void refreshWorkouts(queryClient)
   // Kept on the device: the summary needs no request, offline too
-  storeFinished({ id: finished.id, session: finished, input, outcome })
+  storeFinished({ id: finished.id, session: finished, input, outcome: outcomeOf(report, finished.id) })
   return finished.id
 }

@@ -7,12 +7,13 @@
 import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { useCurrentUser } from '@/api/auth'
+import { useWeightUnit } from '@/api/auth'
 import type { Exercise } from '@/api/exercises'
 import { useExerciseSets } from '@/api/progress'
 import { VERDICT_LOOK } from '@/components/history/verdict-look'
 import { Skeleton } from '@/components/ui/skeleton'
 import { loggedSetText } from '@/components/workout/set-text'
+import { formatShortDate } from '@/lib/format'
 import { shownData } from '@/lib/shown-data'
 import { cn } from '@/lib/utils'
 import { bestOf, kindsOf, progressOf } from './exercise-progress'
@@ -24,9 +25,8 @@ export function ExerciseHistorySection({ exercise }: { exercise: Exercise }) {
   const language = i18n.language
   const query = useExerciseSets(exercise.id, null)
   const workouts = shownData(query)
-  const unit = useCurrentUser().data?.weight_unit ?? 'kg'
+  const unit = useWeightUnit()
   const loggingType = exercise.logging_type
-  const date = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', year: 'numeric' })
   // The first kind: reps done for time have their own line on the progress page
   const progress = workouts ? progressOf(workouts, loggingType, kindsOf(workouts, loggingType)[0] ?? 'plain') : []
   const best = bestOf(progress, loggingType)
@@ -44,7 +44,7 @@ export function ExerciseHistorySection({ exercise }: { exercise: Exercise }) {
           <p>
             <span className="block text-xs font-bold tracking-wider text-muted-foreground uppercase">{t('progress.exercise.bestEver')}</span>
             <span className="font-heading text-xl font-black tabular-nums">{loggedSetText(best.comparison.best, loggingType, unit, language)}</span>
-            <span className="ml-2 text-sm text-muted-foreground">{date.format(new Date(best.workout.session.started_at))}</span>
+            <span className="ml-2 text-sm text-muted-foreground">{formatShortDate(best.workout.session.started_at, language)}</span>
           </p>
           <ul className="flex flex-col divide-y divide-border">
             {progress.slice(0, LATEST).map((entry) => {
@@ -52,7 +52,7 @@ export function ExerciseHistorySection({ exercise }: { exercise: Exercise }) {
               return (
                 <li key={entry.workout.session.id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 text-sm">
                   <span className="tabular-nums">
-                    <span className="font-semibold">{date.format(new Date(entry.workout.session.started_at))}</span>
+                    <span className="font-semibold">{formatShortDate(entry.workout.session.started_at, language)}</span>
                     {` · ${loggedSetText(entry.comparison.best, loggingType, unit, language)}`}
                   </span>
                   <span className={cn('flex items-center gap-1.5 font-semibold', look.className)}>

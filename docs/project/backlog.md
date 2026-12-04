@@ -23,8 +23,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
   - [FEAT-22 The active plan's days on Progress](#feat-22-the-active-plans-days-on-progress)
 - [FE](#fe)
-  - [FE-4 What a changed workout refreshes](#fe-4-what-a-changed-workout-refreshes)
-  - [FE-5 Small helpers of the frontend](#fe-5-small-helpers-of-the-frontend)
   - [FE-6 Helpers of the frontend's tests](#fe-6-helpers-of-the-frontends-tests)
 - [BE](#be)
   - [BE-7 Sign-up says that an address is taken](#be-7-sign-up-says-that-an-address-is-taken)
@@ -68,7 +66,7 @@ Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
-Code clean-up, a branch at a time between features, in this order: [FE-4](#fe-4-what-a-changed-workout-refreshes) with [FE-5](#fe-5-small-helpers-of-the-frontend); [BE-13](#be-13-builders-and-factory-states-for-the-tests) with [FE-6](#fe-6-helpers-of-the-frontends-tests); then [BE-11](#be-11-exercise-relations-plan-changes-and-shapes-written-once), [BE-12](#be-12-small-helpers-of-the-backend) and [OPS-11](#ops-11-backend-tests-in-parallel).
+Code clean-up, a branch at a time between features, in this order: [BE-13](#be-13-builders-and-factory-states-for-the-tests) with [FE-6](#fe-6-helpers-of-the-frontends-tests); then [BE-11](#be-11-exercise-relations-plan-changes-and-shapes-written-once), [BE-12](#be-12-small-helpers-of-the-backend) and [OPS-11](#ops-11-backend-tests-in-parallel).
 
 ## OPS
 
@@ -208,35 +206,6 @@ Code clean-up, a branch at a time between features, in this order: [FE-4](#fe-4-
 **Recommended.** At the bottom of the Overview, after the records. Done when each day of the active plan shows its count, last time and durations, a day never done says so, and no active plan shows nothing.
 
 ## FE
-
-### FE-4 What a changed workout refreshes
-
-**Priority:** medium · **Kind:** refactoring, consistency · **Found:** 2026-12-04
-
-**What is missing.** After a workout is saved, edited or deleted, history and Home are refreshed by the same two lines in five places, and "saved, refused or waiting" is worked out in three: a new place that forgets Home would show it stale.
-
-**Where.** `api/sessions.ts` (261–263), `finish-workout.ts` (26–30), `usePendingSessions.ts` (27), `HistoryEditPage.tsx` (107–110), `SummaryPage.tsx` (125–170).
-
-**Recommended.** `refreshWorkouts(queryClient)` and `forgetWorkout(queryClient, id)` in `api/sessions.ts`, as `refreshPlans` in `api/plans.ts`; `outcomeOf(report, id)` in `lib/pending-sessions.ts`.
-
-### FE-5 Small helpers of the frontend
-
-**Priority:** low · **Kind:** refactoring · **Found:** 2026-12-04
-
-**What is missing.**
-- Short dates built by hand in seven places;
-- the name and alias search twice;
-- "15 more" twice;
-- `request(…).then(answer => answer.data)` 20 times, and the next page of a list twice;
-- `weight_unit ?? 'kg'` 12 times;
-- a day's default name three times;
-- the two segmented button groups.
-
-Two functions named `durationText`, one for seconds and one for weeks, invite the wrong import.
-
-**Where.** `lib/format.ts`, `lib/folded.ts`, `lib/http.ts`, `api/*.ts`, `lib/plan-schedule.ts`, `components/plans/plan-format.ts`, and the pages that use them.
-
-**Recommended.** `formatShortDate`, `matchesSearch`, `useShownCount`, `requestData` and `nextPageOf`, `useWeightUnit`, `dayName`; the weeks' `durationText` renamed. When touching those files, not as one big branch.
 
 ### FE-6 Helpers of the frontend's tests
 

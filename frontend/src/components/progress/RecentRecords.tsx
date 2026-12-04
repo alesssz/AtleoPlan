@@ -7,8 +7,9 @@
 import { Trophy } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { useCurrentUser } from '@/api/auth'
+import { useWeightUnit } from '@/api/auth'
 import { useRecords } from '@/api/progress'
+import { formatShortDate } from '@/lib/format'
 import { shownData } from '@/lib/shown-data'
 import { cn } from '@/lib/utils'
 import { CardSection } from '@/components/CardSection'
@@ -21,8 +22,7 @@ export function RecentRecords({ className }: { className?: string }) {
   const { t, i18n } = useTranslation()
   const language = i18n.language
   const records = shownData(useRecords(language))
-  const unit = useCurrentUser().data?.weight_unit ?? 'kg'
-  const date = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' })
+  const unit = useWeightUnit()
   const recent = records?.recent.slice(0, SHOWN) ?? []
 
   if (recent.length === 0) return null
@@ -46,7 +46,7 @@ export function RecentRecords({ className }: { className?: string }) {
                   {record.kind === 'e1rm' && <EstimatedMaxInfo />}
                 </span>
               </span>
-              <span className="shrink-0 text-sm text-muted-foreground">{date.format(new Date(record.session.started_at))}</span>
+              <span className="shrink-0 text-sm text-muted-foreground">{formatShortDate(record.session.started_at, language, { year: false })}</span>
             </li>
           )
         })}

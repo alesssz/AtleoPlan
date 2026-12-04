@@ -7,13 +7,13 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
-import { useCurrentUser } from '@/api/auth'
+import { useCurrentUser, useWeightUnit } from '@/api/auth'
 import { exerciseQuery, type Exercise } from '@/api/exercises'
 import { useCreatePlan, usePlan, useUpdatePlan, type Plan, type PlanSaved } from '@/api/plans'
 import { PageHeader } from '@/components/PageHeader'
 import { draftKey } from '@/components/plans/draft-storage'
 import { PlanEditor } from '@/components/plans/editor/PlanEditor'
-import { draftFromPlan, emptyDraft } from '@/components/plans/plan-draft'
+import { dayName, draftFromPlan, emptyDraft } from '@/components/plans/plan-draft'
 import { Skeleton } from '@/components/ui/skeleton'
 import { LoadError } from '@/components/LoadError'
 import { Loading } from '@/components/Loading'
@@ -73,7 +73,7 @@ function NewPlan() {
   const goToPlan = useGoToPlan()
   // Made once: its ids are random, and a new one at every render would make
   // the draft look changed
-  const [initial] = useState(() => emptyDraft(t('plans.editor.defaultDayName', { letter: 'A' })))
+  const [initial] = useState(() => emptyDraft(dayName('', 0, t)))
   const adding = useExerciseToAdd()
 
   if (adding.pending) return <EditorSkeleton />
@@ -105,6 +105,7 @@ function EditPlan({ id }: EditPlanProps) {
   const plan = usePlan(id, i18n.language)
   const shown = shownData(plan)
   const { data: user } = useCurrentUser()
+  const unit = useWeightUnit()
   const adding = useExerciseToAdd()
 
   if (plan.isPending || user === undefined || adding.pending) return <EditorSkeleton />
@@ -114,7 +115,7 @@ function EditPlan({ id }: EditPlanProps) {
   }
 
   // A different plan, or a new version of it, starts a fresh editor
-  return <EditPlanForm key={`${shown.id}-${shown.version}`} plan={shown} unit={user?.weight_unit ?? 'kg'} adding={adding.exercise} />
+  return <EditPlanForm key={`${shown.id}-${shown.version}`} plan={shown} unit={unit} adding={adding.exercise} />
 }
 
 interface EditPlanFormProps {

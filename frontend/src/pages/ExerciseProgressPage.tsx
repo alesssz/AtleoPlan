@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { useCurrentUser } from '@/api/auth'
+import { useWeightUnit } from '@/api/auth'
 import { useExercise } from '@/api/exercises'
 import { useExerciseSets } from '@/api/progress'
 import { FillTabsList, FillTabsTrigger } from '@/components/FillTabs'
@@ -40,7 +40,7 @@ export function ExerciseProgressPage() {
   const shownExercise = shownData(exercise)
   const sets = useExerciseSets(id, from)
   const workouts = shownData(sets)
-  const unit = useCurrentUser().data?.weight_unit ?? 'kg'
+  const unit = useWeightUnit()
 
   /** Replaces the address: Back leaves the page rather than the periods tried. */
   function choosePeriod(value: string) {

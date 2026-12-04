@@ -3,7 +3,7 @@ import type { SessionInput } from '@/api/sessions'
 import { addPending, loadPending } from '@/components/workout/session-storage'
 import { setDeviceOwner } from '@/lib/device-owner'
 import { fakeApi, testUser } from '@/test/auth-helpers'
-import { sendPendingSessions, sendProgress } from './pending-sessions'
+import { outcomeOf, sendPendingSessions, sendProgress } from './pending-sessions'
 
 /** A body to queue; its content does not matter to the queue. */
 const body = { exercises: [] } as unknown as SessionInput
@@ -98,5 +98,19 @@ describe('sendPendingSessions', () => {
     addPending('w-1', body)
     await sendPendingSessions({ announce: true })
     expect(sendProgress().announced).toEqual({ round: before + 1, sent: 1 })
+  })
+})
+
+describe('outcomeOf', () => {
+  const report = { sent: ['a'], waiting: ['b'], refused: [{ id: 'c', status: 422 }] }
+
+  it.each([
+    ['a', 'saved'],
+    ['b', 'queued'],
+    ['c', 'refused'],
+    // Not in the round: still waiting, as far as it knows
+    ['d', 'queued'],
+  ])('says %s was %s', (id, expected) => {
+    expect(outcomeOf(report, id)).toBe(expected)
   })
 })

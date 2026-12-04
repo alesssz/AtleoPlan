@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import i18n from '@/i18n'
 import { fakeApi } from '@/test/auth-helpers'
-import { ApiError, isServerReachable, request } from './http'
+import { ApiError, isServerReachable, nextPageOf, request, requestData } from './http'
 
 /** @param index which call, from 0 */
 function headersOf(fake: ReturnType<typeof fakeApi>, index: number) {
@@ -98,5 +98,20 @@ describe('request', () => {
     expect(isServerReachable()).toBe(true)
     await request('/api/gateway').catch(() => {})
     expect(isServerReachable()).toBe(false)
+  })
+})
+
+describe('requestData', () => {
+  it('answers what is in data', async () => {
+    fakeApi({ 'GET /api/things': { status: 200, body: { data: [1, 2], meta: { total: 2 } } } })
+
+    expect(await requestData<number[]>('/api/things')).toEqual([1, 2])
+  })
+})
+
+describe('nextPageOf', () => {
+  it('answers the next page, none after the last', () => {
+    expect(nextPageOf({ meta: { current_page: 1, last_page: 2 } })).toBe(2)
+    expect(nextPageOf({ meta: { current_page: 2, last_page: 2 } })).toBeUndefined()
   })
 })

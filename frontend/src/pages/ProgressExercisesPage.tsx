@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { useHome } from '@/api/home'
 import { planQuery } from '@/api/plans'
-import { useDoneExercises, type DoneExercise } from '@/api/progress'
+import { useDoneExercises } from '@/api/progress'
 import { EmptyState } from '@/components/EmptyState'
 import { ExerciseSearchBox } from '@/components/exercises/ExerciseSearchBox'
 import { ActivePlanExercises } from '@/components/progress/ActivePlanExercises'
@@ -23,13 +23,8 @@ import { DONE_ORDERS, type DoneOrder } from '@/components/progress/exercise-prog
 import { Button } from '@/components/ui/button'
 import { LoadError } from '@/components/LoadError'
 import { SkeletonRows } from '@/components/Loading'
-import { folded } from '@/lib/folded'
+import { matchesSearch } from '@/lib/folded'
 import { shownData } from '@/lib/shown-data'
-
-function matches(entry: DoneExercise, search: string): boolean {
-  const wanted = folded(search.trim())
-  return [entry.exercise.name, ...entry.exercise.aliases].some(name => folded(name).includes(wanted))
-}
 
 export function ProgressExercisesPage() {
   const { t, i18n } = useTranslation()
@@ -88,7 +83,7 @@ export function ProgressExercisesPage() {
   const planView = !searching && plan && searchParams.get('view') !== 'all'
   const list = (
     <DoneExercisesList
-      entries={searching ? done.filter(entry => matches(entry, search)) : done}
+      entries={searching ? done.filter(entry => matchesSearch(entry.exercise, search)) : done}
       order={order}
       onOrder={value => setParam('order', value === 'frequent' ? null : value)}
       muscle={searching ? null : muscle}

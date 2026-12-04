@@ -5,7 +5,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { PlanSummary } from '@/api/plans'
 import type { WorkoutSession } from '@/api/sessions'
-import { request } from '@/lib/http'
+import { requestData } from '@/lib/http'
 
 export interface HomeDay {
   id: string
@@ -48,6 +48,6 @@ export const homeKeys = {
 export function useHome() {
   return useQuery({
     queryKey: homeKeys.all,
-    queryFn: ({ signal }) => request<{ data: HomeData }>('/api/home', { signal }).then(answer => answer.data),
+    queryFn: ({ signal }) => requestData<HomeData>('/api/home', { signal }),
   })
 }

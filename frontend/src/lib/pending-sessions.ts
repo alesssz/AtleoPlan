@@ -10,7 +10,7 @@
  *   it is reported for a person to look at.
  */
 import { sendSession } from '@/api/sessions'
-import { loadPending, removePending } from '@/components/workout/session-storage'
+import { loadPending, removePending, type WorkoutOutcome } from '@/components/workout/session-storage'
 import { deviceOwner } from '@/lib/device-owner'
 import { ApiError, TOO_MANY_REQUESTS } from '@/lib/http'
 
@@ -18,6 +18,12 @@ export interface SendReport {
   sent: string[]
   waiting: string[]
   refused: { id: string, status: number }[]
+}
+
+/** What a round did with one workout; one not in the queue counts as waiting. */
+export function outcomeOf(report: SendReport, id: string): WorkoutOutcome {
+  if (report.sent.includes(id)) return 'saved'
+  return report.refused.some(entry => entry.id === id) ? 'refused' : 'queued'
 }
 
 /**

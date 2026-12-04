@@ -14,7 +14,7 @@ import { FillTabsList, FillTabsTrigger } from '@/components/FillTabs'
 import { loggedSetText } from '@/components/workout/set-text'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs } from '@/components/ui/tabs'
-import { formatNumber, formatWeight, type WeightUnit } from '@/lib/format'
+import { formatNumber, formatShortDate, formatWeight, type WeightUnit } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { CardSection } from '@/components/CardSection'
 import { EstimatedMaxInfo } from './EstimatedMaxInfo'
@@ -37,8 +37,6 @@ export function ExerciseProgressView({ loggingType, workouts, unit }: ExercisePr
   const kind = kinds.includes(chosen) ? chosen : kinds[0] ?? 'plain'
   const progress = progressOf(workouts, loggingType, kind)
   const best = bestOf(progress, loggingType)
-  const day = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' })
-  const date = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', year: 'numeric' })
 
   /** The measure as words: "~96 kg", "12 reps", "1:05", "2 km". */
   function measureText(entry: WorkoutProgress): string {
@@ -55,7 +53,7 @@ export function ExerciseProgressView({ loggingType, workouts, unit }: ExercisePr
   const estimated = loggingType === 'weight_reps' && kind === 'plain'
   const fullText = (entry: WorkoutProgress) => (estimated ? `${setText(entry)} · ${measureText(entry)}` : setText(entry))
   const points = [...progress].reverse().map(entry => ({
-    label: day.format(new Date(entry.workout.session.started_at)),
+    label: formatShortDate(entry.workout.session.started_at, language, { year: false }),
     value: estimated ? Math.round(weightIn(entry.measure, unit)) : entry.measure,
     summary: fullText(entry),
   }))
@@ -89,7 +87,7 @@ export function ExerciseProgressView({ loggingType, workouts, unit }: ExercisePr
                 {' · '}
               </>
             )}
-            {date.format(new Date(best.workout.session.started_at))}
+            {formatShortDate(best.workout.session.started_at, language)}
           </p>
         </section>
       )}
@@ -121,7 +119,7 @@ export function ExerciseProgressView({ loggingType, workouts, unit }: ExercisePr
                 <tr key={row.weightKg}>
                   <td className="py-2 font-semibold">{formatWeight(weightIn(row.weightKg, unit), language, unit)}</td>
                   <td className="py-2">{row.reps}</td>
-                  <td className="py-2 text-right text-muted-foreground">{date.format(new Date(row.startedAt))}</td>
+                  <td className="py-2 text-right text-muted-foreground">{formatShortDate(row.startedAt, language)}</td>
                 </tr>
               ))}
             </tbody>
@@ -140,7 +138,7 @@ export function ExerciseProgressView({ loggingType, workouts, unit }: ExercisePr
                 <li key={session.id}>
                   <Link to={`/progress/history/${session.id}`} className="flex flex-col gap-0.5 rounded-2xl border bg-card/60 p-4 transition-colors hover:bg-muted/60">
                     <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                      <span className="font-semibold">{date.format(new Date(session.started_at))}</span>
+                      <span className="font-semibold">{formatShortDate(session.started_at, language)}</span>
                       <span className={cn('flex items-center gap-1.5 text-sm font-semibold', look.className)}>
                         <look.icon aria-hidden="true" className="size-4 shrink-0" />
                         {t(look.key)}

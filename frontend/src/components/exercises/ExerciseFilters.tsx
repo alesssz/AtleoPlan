@@ -11,10 +11,10 @@ import type { ExerciseSource } from '@/api/exercises'
 import { useMuscles } from '@/api/muscles'
 import { ExerciseSearchBox } from '@/components/exercises/ExerciseSearchBox'
 import { AppSelect } from '@/components/AppSelect'
+import { SegmentedButtons } from '@/components/SegmentedButtons'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { cn } from '@/lib/utils'
 
 /** The values of the filters; an empty string means "no filter". */
 export interface ExerciseFilterValues {
@@ -118,23 +118,15 @@ export function ExerciseFilters({ values, onChange, searching }: ExerciseFilters
         </Sheet>
       </div>
 
-      {/* 46 px plus the borders: 48 px, the search box's height */}
-      <div role="group" aria-label={t('exercises.sourceFilter')} className="flex shrink-0 overflow-hidden rounded-xl border bg-card/60 max-sm:mt-1 max-sm:w-full">
-        {SOURCES.map(source => (
-          <button
-            key={source}
-            type="button"
-            aria-pressed={values.source === source}
-            onClick={() => onChange({ source })}
-            className={cn(
-              'min-h-[46px] flex-1 px-4 text-sm font-semibold transition-colors',
-              values.source === source ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {t(`exercises.source.${source}`)}
-          </button>
-        ))}
-      </div>
+      <SegmentedButtons
+        label={t('exercises.sourceFilter')}
+        options={SOURCES}
+        labelOf={source => t(`exercises.source.${source}`)}
+        value={values.source}
+        onChange={source => onChange({ source })}
+        fill
+        className="shrink-0 max-sm:mt-1 max-sm:w-full"
+      />
     </div>
   )
 }

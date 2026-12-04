@@ -5,7 +5,7 @@
 import { lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatDuration } from '@/lib/format'
+import { formatDuration, formatShortDate } from '@/lib/format'
 import { CardSection } from '@/components/CardSection'
 import type { WeekTotals } from './weeks'
 
@@ -13,9 +13,8 @@ const WeeksChart = lazy(() => import('./WeeksChart'))
 
 export function WeeksSection({ weeks }: { weeks: WeekTotals[] }) {
   const { t, i18n } = useTranslation()
-  const label = new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short' })
   const bars = weeks.map((week, index) => ({
-    label: label.format(week.from),
+    label: formatShortDate(week.from, i18n.language, { year: false }),
     workouts: week.workouts,
     summary: [t('progress.workoutsCount', { count: week.workouts }), ...(week.seconds > 0 ? [formatDuration(week.seconds, i18n.language)] : [])].join(' · '),
     current: index === weeks.length - 1,

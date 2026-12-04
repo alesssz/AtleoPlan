@@ -14,7 +14,7 @@ import { Save, Undo2 } from 'lucide-react'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { useCurrentUser } from '@/api/auth'
+import { useCurrentUser, useWeightUnit } from '@/api/auth'
 import type { Exercise } from '@/api/exercises'
 import type { PlanInput, PlanSaved } from '@/api/plans'
 import { FormActions } from '@/components/FormActions'
@@ -23,7 +23,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ApiError, TOO_MANY_REQUESTS } from '@/lib/http'
 import { clearDraft, loadDraft, storeDraft } from '../draft-storage'
-import { dayLetter, draftField, draftReducer, toPlanInput, validateDraft, type DraftErrors, type PlanDraft } from '../plan-draft'
+import { dayName, draftField, draftReducer, toPlanInput, validateDraft, type DraftErrors, type PlanDraft } from '../plan-draft'
 import { EditorDays } from './EditorDays'
 import { EditorOverview } from './EditorOverview'
 
@@ -93,7 +93,7 @@ export function PlanEditor({ initial, storageKey, adding, save, onSaved, submitL
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
-  const unit = user?.weight_unit ?? 'kg'
+  const unit = useWeightUnit()
   const defaultRestSeconds = user?.default_rest_seconds ?? FALLBACK_REST_SECONDS
   // Whether the sets show the RPE field: a preference of Profile, off by default
   const showRpe = user?.show_rpe ?? false
@@ -115,7 +115,7 @@ export function PlanEditor({ initial, storageKey, adding, save, onSaved, submitL
         // The reducer adds nothing to a full day
         kind: draft.days[day]!.items.length > before.items.length ? 'added' : 'full',
         exercise: adding.name,
-        day: before.name.trim() || t('plans.editor.defaultDayName', { letter: dayLetter(day) }),
+        day: dayName(before.name, day, t),
       },
     }
   })

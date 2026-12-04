@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
-import { LIMITS, MAX_DURATION_WEEKS, dayLetter, type DraftAction, type PlanDraft } from '../plan-draft'
+import { LIMITS, MAX_DURATION_WEEKS, dayName, type DraftAction, type PlanDraft } from '../plan-draft'
 
 interface EditorOverviewProps {
   /** The whole draft: this step shows the plan's fields and its days' names. */
@@ -60,7 +60,7 @@ export function EditorOverview({ draft, dispatch, errorOf }: EditorOverviewProps
    */
   function applyCount(count: number) {
     for (let index = draft.days.length; index < count; index++) {
-      dispatch({ type: 'addDay', name: t('plans.editor.defaultDayName', { letter: dayLetter(index) }) })
+      dispatch({ type: 'addDay', name: dayName('', index, t) })
     }
     // From the last one down, so each index still names its day
     for (let index = draft.days.length - 1; index >= count; index--) {

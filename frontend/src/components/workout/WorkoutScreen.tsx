@@ -13,7 +13,7 @@ import { ChevronLeft, ChevronRight, ListPlus, Pause, Play, Plus, X } from 'lucid
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { useCurrentUser } from '@/api/auth'
+import { useCurrentUser, useWeightUnit } from '@/api/auth'
 import type { Exercise } from '@/api/exercises'
 import { fetchLastSets } from '@/api/sessions'
 import { ExercisePicker } from '@/components/plans/editor/ExercisePicker'
@@ -47,7 +47,7 @@ export function WorkoutScreen({ initial }: WorkoutScreenProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { data: user } = useCurrentUser()
-  const unit = user?.weight_unit ?? 'kg'
+  const unit = useWeightUnit()
   const [session, dispatch] = useReducer(workoutReducer, initial)
   const now = useNow(1000)
   // Announced through aria-live when a rest ends

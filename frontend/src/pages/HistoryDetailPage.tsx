@@ -7,7 +7,7 @@ import { Ellipsis, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams } from 'react-router'
-import { useCurrentUser } from '@/api/auth'
+import { useWeightUnit } from '@/api/auth'
 import { useDeleteSession, useSession, type SessionWithLastSets } from '@/api/sessions'
 import { FormBanner } from '@/components/FormBanner'
 import { feelingName } from '@/components/history/feeling'
@@ -60,8 +60,7 @@ interface WorkoutDetailProps {
 
 function WorkoutDetail({ data }: WorkoutDetailProps) {
   const { t, i18n } = useTranslation()
-  const { data: user } = useCurrentUser()
-  const unit = user?.weight_unit ?? 'kg'
+  const unit = useWeightUnit()
   const { lastSets } = data
   const session = withPending(data.session)
   const remove = useDeleteSession(session.id)

@@ -6,7 +6,7 @@ import { CalendarClock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { PlanSummary } from '@/api/plans'
 import { formatDayMonth } from '@/lib/format'
-import { durationText, planSchedule } from '@/lib/plan-schedule'
+import { planLengthText, planSchedule } from '@/lib/plan-schedule'
 import { cn } from '@/lib/utils'
 
 interface PlanScheduleLineProps {
@@ -21,7 +21,7 @@ export function PlanScheduleLine({ plan, today = new Date(), className }: PlanSc
   if (plan.duration_weeks === null) return null
 
   const schedule = planSchedule(plan, today)
-  const length = durationText(plan.duration_weeks, t)
+  const length = planLengthText(plan.duration_weeks, t)
   let text: string
   if (schedule === null) text = t('plans.schedule.notStarted', { length })
   else if (schedule.state === 'upcoming') text = t('plans.schedule.upcoming', { length, date: formatDayMonth(schedule.start, i18n.language) })

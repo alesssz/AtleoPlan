@@ -9,9 +9,8 @@ import { ChevronDown, Save, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useNavigate, useParams } from 'react-router'
-import { useCurrentUser } from '@/api/auth'
-import { homeKeys } from '@/api/home'
-import { deleteSession, sessionKeys, type LastSets, type SessionExercise } from '@/api/sessions'
+import { useWeightUnit } from '@/api/auth'
+import { deleteSession, forgetWorkout, refreshWorkouts, type LastSets, type SessionExercise } from '@/api/sessions'
 import { FormBanner } from '@/components/FormBanner'
 import { compareWorkout, countVerdicts } from '@/components/history/compare'
 import { BrokenRecords } from '@/components/history/BrokenRecords'
@@ -41,7 +40,7 @@ import { addPending, loadFinished, loadPending, removePending, storeFinished, ty
 import { doneSets } from '@/components/workout/workout-session'
 import { formatWorkoutWhen } from '@/lib/format'
 import { ApiError } from '@/lib/http'
-import { sendPendingSessions } from '@/lib/pending-sessions'
+import { outcomeOf, sendPendingSessions } from '@/lib/pending-sessions'
 
 /** The longest notes the backend takes (SaveSessionRequest: max:2000). */
 const NOTES_MAX = 2000
@@ -103,8 +102,7 @@ function Summary({ finished }: SummaryProps) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { data: user } = useCurrentUser()
-  const unit = user?.weight_unit ?? 'kg'
+  const unit = useWeightUnit()
   const { id, input, outcome } = finished
   // No request, here and below: it works offline
   const totals = inputTotals(input)
@@ -118,12 +116,12 @@ function Summary({ finished }: SummaryProps) {
 
   /**
    * Leaves the summary for Home, saying what happened to the workout.
-   * Every list of workouts, and Home, are read again first.
+   * Every list of workouts, and Home, are read again first; a deleted
+   * workout's cached copies are dropped.
    */
   function leave(workout: WorkoutEndState['workout']) {
     storeFinished(null)
-    void queryClient.invalidateQueries({ queryKey: sessionKeys.all })
-    void queryClient.invalidateQueries({ queryKey: homeKeys.all })
+    void (workout === 'deleted' ? forgetWorkout(queryClient, id) : refreshWorkouts(queryClient))
     void navigate('/', { replace: true, state: { workout } satisfies WorkoutEndState })
   }
 
@@ -141,7 +139,7 @@ function Summary({ finished }: SummaryProps) {
     setBusy('save')
     addPending(id, { ...input, feeling, notes: written })
     const report = await sendPendingSessions()
-    leave(report.sent.includes(id) ? 'saved' : report.refused.some(entry => entry.id === id) ? 'refused' : 'queued')
+    leave(outcomeOf(report, id))
   }
 
   /**
@@ -167,7 +165,6 @@ function Summary({ finished }: SummaryProps) {
         return
       }
     }
-    queryClient.removeQueries({ queryKey: ['sessions', 'detail', id] })
     leave('deleted')
   }
 
