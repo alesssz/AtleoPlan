@@ -663,6 +663,10 @@
       "recentTitle": "Record recenti",
       "emptyTitle": "Ancora nessun record",
       "emptyText": "Fai un esercizio due volte e superati: i tuoi record compaiono qui.",
+      "estimatedInfo": {
+        "label": "Cos'è il massimale stimato?",
+        "text": "Se fai 100 kg × 8, potresti fare circa 127 kg × 1 come massimale."
+      },
       "kind": {
         "e1rm": "Massimale stimato",
         "most_reps": "Più ripetizioni",
@@ -913,7 +917,8 @@
       "goal_one": "{{count}} ripetizione",
       "goal_other": "{{count}} ripetizioni"
     },
-    "repsInTime": "{{reps}} in {{time}}"
+    "repsInTime": "{{reps}} in {{time}}",
+    "newRecord": "Nuovo record · {{records}}"
   },
   "summary": {
     "eyebrow": "Allenamento concluso",
@@ -931,7 +936,9 @@
     "deleteTitle": "Eliminare questo allenamento?",
     "deleteText": "Le sue serie spariranno dallo storico e dai progressi. Non si può annullare.",
     "keep": "Tienilo",
-    "deleteError": "Non è stato possibile eliminare l'allenamento. Controlla la connessione e riprova."
+    "deleteError": "Non è stato possibile eliminare l'allenamento. Controlla la connessione e riprova.",
+    "records_one": "{{count}} record battuto",
+    "records_other": "{{count}} record battuti"
   },
   "history": {
     "statDuration": "Tempo",

@@ -174,3 +174,47 @@ it('lists the exercise with the latest record first', function () {
 it('answers 401 to a visitor', function () {
     $this->getJson('/api/progress/records')->assertUnauthorized();
 });
+
+it('breaks nothing in the first workout, a heavier second set included', function () {
+    $user = User::factory()->create();
+    $bench = Exercise::factory()->create(['name' => 'Bench']);
+    recordsWorkout($user, $bench, 1, [['weight_kg' => 80, 'reps' => 8], ['weight_kg' => 90, 'reps' => 8]]);
+
+    expect(brokenOf($this->actingAs($user)->getJson('/api/progress/records')))->toBe([]);
+});
+
+// --- Records with last time, and those a workout broke ---------------------------------
+
+it('sends with last time the bests a set must beat, each kind with its own last time', function () {
+    $user = User::factory()->create();
+    $burpees = Exercise::factory()->create(['name' => 'Burpees', 'logging_type' => LoggingType::Reps]);
+    $bench = Exercise::factory()->create(['name' => 'Bench']);
+    $never = Exercise::factory()->create();
+    recordsWorkout($user, $burpees, 1, [['weight_kg' => null, 'reps' => 20]]);
+    recordsWorkout($user, $burpees, 3, [['weight_kg' => null, 'reps' => 50, 'duration_seconds' => 140]]);
+    recordsWorkout($user, $bench, 2, [['weight_kg' => 80, 'reps' => 8]]);
+
+    $entries = collect($this->actingAs($user)->getJson("/api/sessions/last-sets?exercises={$burpees->id},{$bench->id},{$never->id}")->assertOk()->json('data'));
+
+    $kinds = fn (int $id, bool $timed) => $entries->first(fn (array $entry) => $entry['exercise_id'] === $id && collect($entry['sets'])->contains(fn (array $set) => $set['duration_seconds'] !== null) === $timed)['bests'];
+    expect(collect($kinds($burpees->id, false))->pluck('kind')->all())->toBe(['most_reps'])
+        ->and(collect($kinds($burpees->id, true))->pluck('kind')->all())->toBe(['fastest'])
+        ->and(collect($kinds($bench->id, false))->pluck('kind')->sort()->values()->all())->toBe(['e1rm', 'heaviest'])
+        ->and($kinds($bench->id, false)[0]['set']['reps'])->toBe(8)
+        ->and($entries->pluck('exercise_id')->contains($never->id))->toBeFalse();
+});
+
+it('gives a workout the records it broke, none the first time', function () {
+    $user = User::factory()->create();
+    $bench = Exercise::factory()->create();
+    $first = recordsWorkout($user, $bench, 1, [['weight_kg' => 80, 'reps' => 8]]);
+    $better = recordsWorkout($user, $bench, 3, [['weight_kg' => 85, 'reps' => 8], ['weight_kg' => 90, 'reps' => 2]]);
+
+    $this->actingAs($user)->getJson("/api/sessions/{$first->id}")->assertOk()->assertJsonPath('meta.records', []);
+    $records = collect($this->actingAs($user)->getJson("/api/sessions/{$better->id}")->json('meta.records'))->keyBy('kind');
+
+    expect($records->keys()->sort()->values()->all())->toBe(['e1rm', 'heaviest'])
+        ->and($records['e1rm']['exercise_id'])->toBe($bench->id)
+        ->and((float) $records['e1rm']['set']['weight_kg'])->toBe(85.0)
+        ->and((float) $records['heaviest']['set']['weight_kg'])->toBe(90.0);
+});

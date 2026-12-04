@@ -162,6 +162,9 @@ describe('ExerciseProgressPage', () => {
     expect(best).toHaveTextContent('100×2')
     // An estimate, whole: 100 × (1 + 2/30) = 106.67
     expect(best).toHaveTextContent('Estimated one-rep max ~107 kg')
+    // Beside the best's estimate and the chart's title, which keeps its name
+    expect(within(best).getByRole('button', { name: 'What is the estimated one-rep max?' })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Estimated one-rep max' })).getByRole('button', { name: 'What is the estimated one-rep max?' })).toBeInTheDocument()
 
     const table = within(screen.getByRole('region', { name: 'Most reps at each weight' })).getByRole('table')
     expect(within(table).getAllByRole('row').slice(1).map(row => row.textContent)).toEqual(['100 kg2Nov 25, 2026', '82.5 kg8Nov 25, 2026', '80 kg8Nov 20, 2026'])

@@ -23,6 +23,7 @@ import { SetRow } from './SetRow'
 import { workoutSetText } from './set-text'
 import { closeRounds, roundBlocks, type OpenedRounds } from './superset-rounds'
 import { isForTime, setNumbers, type ActiveSession, type SetField, type WorkoutAction, type WorkoutExercise } from './workout-session'
+import { recordsBySet } from './live-records'
 
 /** From this many exercises, a phone shows their headers as one line that opens. */
 const GROUP_HEADERS_FROM = 3
@@ -109,6 +110,7 @@ export function SupersetRounds({ session, group, unit, summaryOf, stopwatchFor, 
           stopwatch={stopwatchFor(set.id)}
           upcoming={set.id === upcomingId}
           units
+          records={recordsBySet(item, unit).get(set.id)}
         />
       </MemberSet>
     )

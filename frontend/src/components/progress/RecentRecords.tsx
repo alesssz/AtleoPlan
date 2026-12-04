@@ -11,6 +11,7 @@ import { useCurrentUser } from '@/api/auth'
 import { useRecords } from '@/api/progress'
 import { shownData } from '@/lib/shown-data'
 import { cn } from '@/lib/utils'
+import { EstimatedMaxInfo } from './EstimatedMaxInfo'
 import { recordName, recordText } from './record-text'
 
 const SHOWN = 3
@@ -33,16 +34,19 @@ export function RecentRecords({ className }: { className?: string }) {
           const loggingType = record.exercise.logging_type
           const text = recordText(record, loggingType, unit, language, t)
           return (
-            <li key={`${record.exercise.id}-${record.kind}-${record.session.id}`}>
-              <Link to={`/progress/history/${record.session.id}`} className="flex min-h-12 items-center gap-3 py-2.5">
-                {/* Never colour alone: the record's name says it too */}
-                <Trophy aria-hidden="true" className="size-5 shrink-0 text-success" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{record.exercise.name}</span>
-                  <span className="block truncate text-sm text-muted-foreground">{`${recordName(record, loggingType, t)} · ${text.value}`}</span>
+            // The name's link stretched over the row, so the whole row opens the
+            // workout and the ⓘ, above it, stays a button of its own
+            <li key={`${record.exercise.id}-${record.kind}-${record.session.id}`} className="relative flex min-h-12 items-center gap-3 py-2.5">
+              {/* Never colour alone: the record's name says it too */}
+              <Trophy aria-hidden="true" className="size-5 shrink-0 text-success" />
+              <span className="min-w-0 flex-1">
+                <Link to={`/progress/history/${record.session.id}`} className="block truncate font-semibold after:absolute after:inset-0">{record.exercise.name}</Link>
+                <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <span className="truncate">{`${recordName(record, loggingType, t)} · ${text.value}`}</span>
+                  {record.kind === 'e1rm' && <EstimatedMaxInfo />}
                 </span>
-                <span className="shrink-0 text-sm text-muted-foreground">{date.format(new Date(record.session.started_at))}</span>
-              </Link>
+              </span>
+              <span className="shrink-0 text-sm text-muted-foreground">{date.format(new Date(record.session.started_at))}</span>
             </li>
           )
         })}

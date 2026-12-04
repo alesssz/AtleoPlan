@@ -18,7 +18,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [UI-11 The sidebar with labels leaves a tablet in landscape too little room](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room)
 - [FEAT](#feat)
   - [FEAT-3 Workout mode and Home](#feat-3-workout-mode-and-home)
-  - [FEAT-5 New records during a workout](#feat-5-new-records-during-a-workout)
   - [FEAT-8 Write a plan in a spreadsheet, and import it](#feat-8-write-a-plan-in-a-spreadsheet-and-import-it)
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
   - [FEAT-22 The active plan's days on Progress](#feat-22-the-active-plans-days-on-progress)
@@ -57,7 +56,7 @@ This page is not a numbered section of the docs: it changes all the time, and it
 
 Phase 1 ([D1.8](../design/D1-ui.md#d18-release-phases-and-open-questions)) is built: the exercise library, sign-in (Google included), the admin panel, the plans, workout mode, Home, the summary and history, and offline the app, its screens already seen, the workouts and the preferences; the tables are in [D3. Data model](../design/D3-data-model.md). What remains of working offline is postponed: [FEAT-3](#feat-3-workout-mode-and-home).
 
-Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan), [UI-11](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room). Phase 2: **Progress**, one branch each, in this order: [FEAT-5](#feat-5-new-records-during-a-workout), [FEAT-22](#feat-22-the-active-plans-days-on-progress); then [FEAT-11](#feat-11-videos-of-an-exercise), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
+Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan), [UI-11](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room). Phase 2: the last of **Progress**, [FEAT-22](#feat-22-the-active-plans-days-on-progress); then [FEAT-11](#feat-11-videos-of-an-exercise), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
@@ -135,7 +134,7 @@ Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-
 
 **Priority:** low, postponed · **Kind:** feature · **Found:** 2026-11-05
 
-**Done.** The workout tables and API ([C2.5.7](../concepts/C2-backend.md#c257-the-workouts-endpoints)), workout mode ([C1.17](../concepts/C1-frontend.md#c117-workout-mode)) and Home ([C1.18](../concepts/C1-frontend.md#c118-home)); finished workouts are already queued on the phone and retried when the app opens and when the network returns, and preferences changed offline wait beside them ([C1.13.4](../concepts/C1-frontend.md#c1134-preferences-on-the-account)); the service worker opens the app with no network, and the query cache kept in IndexedDB for a week opens the screens already seen, and Start works from the active plan, its last sets and its photos read ahead; `SyncIndicator` shows what waits and what the server refused ([C1.21](../concepts/C1-frontend.md#c121-opening-with-no-network)). Live records are tracked in [FEAT-5](#feat-5-new-records-during-a-workout); Home's recent records wait for Progress (phase 2).
+**Done.** The workout tables and API ([C2.5.7](../concepts/C2-backend.md#c257-the-workouts-endpoints)), workout mode ([C1.17](../concepts/C1-frontend.md#c117-workout-mode)) and Home ([C1.18](../concepts/C1-frontend.md#c118-home)); finished workouts are already queued on the phone and retried when the app opens and when the network returns, and preferences changed offline wait beside them ([C1.13.4](../concepts/C1-frontend.md#c1134-preferences-on-the-account)); the service worker opens the app with no network, and the query cache kept in IndexedDB for a week opens the screens already seen, and Start works from the active plan, its last sets and its photos read ahead; `SyncIndicator` shows what waits and what the server refused ([C1.21](../concepts/C1-frontend.md#c121-opening-with-no-network)).
 
 **What is missing**, of working offline ([D2.7](../design/D2-decisions.md#d27-offline-and-sync)):
 - **The other changes made offline** (plans, exercises), counted by `SyncIndicator` ([D1.6](../design/D1-ui.md#d16-states-and-edge-cases)) with the workouts and the preferences.
@@ -148,20 +147,6 @@ Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-
 - **The notification:** a timer in a page in the background is throttled, and the scheduled local notifications browsers once tried are gone. Reliable, iPhones included, it is a Web Push from the server at the rest's end (VAPID keys, a subscription per device, a scheduled job).
 
 **Recommended.** Take them up when the app has users on Android who lose workouts left in the queue (Background Sync), or when the rest's end is missed in use (the notification); the other changes offline when someone edits plans with no network.
-
-### FEAT-5 New records during a workout
-
-**Priority:** low · **Kind:** feature, phase 2 · **Found:** 2026-11-07
-
-**What is missing.** [D1.4.9](../design/D1-ui.md#d149-workout-mode) asks for a **New record** badge on a set that beats a personal record, as soon as it is ticked, and [D1.4.10](../design/D1-ui.md#d1410-workout-summary) for the records broken, highlighted in the summary ([C1.19](../concepts/C1-frontend.md#c119-the-summary-and-history)). The kinds of record are in [D2.8](../design/D2-decisions.md#d28-workout-rules); the bests are `FindRecords`'s ([C2.5.7](../concepts/C2-backend.md#c257-the-workouts-endpoints)).
-
-**Options.**
-- A) The bests of the day's exercises read at Start with `last-sets`, and kept for offline; the comparison in the browser, during the workout and in the summary; a past workout's records broken in `meta` of `GET /api/sessions/{id}`, against the bests before it, as `meta.last_sets` is.
-- B) The records only in the summary and history, worked out by the backend.
-
-**Recommended.** A: the badge mid-workout is the motivating moment, and offline is where it happens. Done when a ticked set that beats a record shows the badge with no network, the summary lists the records broken, and a past workout shows those it broke.
-
-**Two kinds of best with a time.** A hold (a dead hang, a plank, logged by time) is better longer. Reps done as fast as possible (a plan item's `for_time`, [C1.17.9](../concepts/C1-frontend.md#c1179-exercises-done-as-fast-as-possible)) are better with the same reps in less time, and the set says so itself: it has both `reps` and `duration_seconds`. The comparison with last time already keeps the two apart (`compare.ts`); the records must too.
 
 ### FEAT-8 Write a plan in a spreadsheet, and import it
 

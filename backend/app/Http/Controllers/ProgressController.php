@@ -238,7 +238,7 @@ class ProgressController extends Controller
             ->map(fn (Collection $rows, int $id) => [
                 'exercise' => new ExerciseResource($exercises[$id]),
                 'records' => $rows->sortBy(fn (object $row) => array_search($row->kind, self::KIND_ORDER, true))
-                    ->map(fn (object $row) => $this->record($row))
+                    ->map(fn (object $row) => FindRecords::toArray($row))
                     ->values(),
             ])
             ->values();
@@ -246,29 +246,8 @@ class ProgressController extends Controller
         return response()->json(['data' => [
             'exercises' => $byExercise,
             'recent' => $recent->filter(fn (object $row) => $exercises->has($row->exercise_id))
-                ->map(fn (object $row) => ['exercise' => new ExerciseResource($exercises[$row->exercise_id]), ...$this->record($row)])
+                ->map(fn (object $row) => ['exercise' => new ExerciseResource($exercises[$row->exercise_id]), ...FindRecords::toArray($row)])
                 ->values(),
         ]]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function record(object $row): array
-    {
-        return [
-            'kind' => $row->kind,
-            'set' => [
-                'weight_kg' => $row->weight_kg,
-                'reps' => $row->reps,
-                'duration_seconds' => $row->duration_seconds,
-                'distance_meters' => $row->distance_meters,
-            ],
-            'session' => [
-                'id' => $row->session_id,
-                // Written without its zone by the database, which keeps UTC
-                'started_at' => Carbon::parse($row->started_at, 'UTC')->toJSON(),
-            ],
-        ];
     }
 }

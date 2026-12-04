@@ -663,6 +663,10 @@
       "recentTitle": "Neue Rekorde",
       "emptyTitle": "Noch keine Rekorde",
       "emptyText": "Mach eine Übung zweimal und übertriff dich: Deine Rekorde erscheinen hier.",
+      "estimatedInfo": {
+        "label": "Was ist das geschätzte Maximum?",
+        "text": "Schaffst du 100 kg × 8, schaffst du etwa 127 kg × 1 als Maximum."
+      },
       "kind": {
         "e1rm": "Geschätztes Maximum",
         "most_reps": "Meiste Wiederholungen",
@@ -913,7 +917,8 @@
       "goal_one": "{{count}} Wiederholung",
       "goal_other": "{{count}} Wiederholungen"
     },
-    "repsInTime": "{{reps}} in {{time}}"
+    "repsInTime": "{{reps}} in {{time}}",
+    "newRecord": "Neuer Rekord · {{records}}"
   },
   "summary": {
     "eyebrow": "Training beendet",
@@ -931,7 +936,9 @@
     "deleteTitle": "Dieses Training löschen?",
     "deleteText": "Seine Sätze verschwinden aus dem Verlauf und den Fortschritten. Das kann nicht rückgängig gemacht werden.",
     "keep": "Behalten",
-    "deleteError": "Das Training konnte nicht gelöscht werden. Prüfe die Verbindung und versuche es erneut."
+    "deleteError": "Das Training konnte nicht gelöscht werden. Prüfe die Verbindung und versuche es erneut.",
+    "records_one": "{{count}} Rekord gebrochen",
+    "records_other": "{{count}} Rekorde gebrochen"
   },
   "history": {
     "statDuration": "Zeit",

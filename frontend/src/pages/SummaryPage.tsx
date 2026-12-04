@@ -14,7 +14,9 @@ import { homeKeys } from '@/api/home'
 import { deleteSession, sessionKeys, type LastSets, type SessionExercise } from '@/api/sessions'
 import { FormBanner } from '@/components/FormBanner'
 import { compareWorkout, countVerdicts } from '@/components/history/compare'
+import { BrokenRecords } from '@/components/history/BrokenRecords'
 import { ComparisonSummary } from '@/components/history/ComparisonSummary'
+import { recordsBroken } from '@/components/workout/live-records'
 import { FeelingPicker } from '@/components/history/FeelingPicker'
 import { SessionExercises } from '@/components/history/SessionExercises'
 import { inputTotals } from '@/components/history/totals'
@@ -36,6 +38,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { addPending, loadFinished, loadPending, removePending, storeFinished, type FinishedWorkout, type WorkoutOutcome } from '@/components/workout/session-storage'
+import { doneSets } from '@/components/workout/workout-session'
 import { formatWorkoutWhen } from '@/lib/format'
 import { ApiError } from '@/lib/http'
 import { sendPendingSessions } from '@/lib/pending-sessions'
@@ -188,6 +191,11 @@ function Summary({ finished }: SummaryProps) {
           <div className="border-glow flex flex-col gap-4 rounded-3xl p-4 sm:p-6">
             <WorkoutStats totals={totals} />
             <ComparisonSummary count={countVerdicts(comparisons)} />
+            <BrokenRecords
+              unit={unit}
+              records={finished.session.exercises.flatMap(item => recordsBroken(doneSets(item, unit), item.bests ?? [], item.exercise.logging_type)
+                .map(record => ({ ...record, exercise: item.exercise })))}
+            />
           </div>
           {/* Closed at first: the line above says how it went, and the
               detail must not push the questions and Save down the page */}

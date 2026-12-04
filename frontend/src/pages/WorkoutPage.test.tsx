@@ -66,6 +66,37 @@ describe('WorkoutPage', () => {
     expect(screen.queryByRole('region', { name: 'Rest' })).not.toBeInTheDocument()
   })
 
+  it('marks a ticked set that beats a record, and the next only if it beats it again', async () => {
+    const plan = testPlan()
+    const record = (kind: 'e1rm' | 'heaviest', weight: string, reps: number) => ({ kind, set: { weight_kg: weight, reps, duration_seconds: null, distance_meters: null }, session: { id: 'before', started_at: '2026-11-02T18:00:00Z' } })
+    // Last time 80 × 8, the plan's target; the records from an older workout, lower
+    const lastBench = {
+      exercise_id: 12,
+      session_id: 'before',
+      started_at: '2026-11-09T18:00:00Z',
+      sets: [{ id: 'old', set_type: 'normal' as const, weight_kg: '80.000', reps: 8, duration_seconds: null, distance_meters: null, completed_at: '2026-11-09T18:05:00Z' }],
+      bests: [record('e1rm', '75.000', 8), record('heaviest', '78.000', 5)],
+    }
+    const session = startSession(plan, plan.days[0]!, { unit: 'kg', defaultRestSeconds: 90, lastSets: [lastBench], language: 'en', now: new Date() })
+    storeActiveSession(session)
+    fakeApi({ 'GET /api/user': signedInAs() })
+    renderRoutes(routes, `/session/${session.id}`)
+
+    // A warm-up never counts
+    await userEvent.click(await screen.findByRole('button', { name: 'Tick: Warm-up 1' }))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Tick: Set 1' }))
+    expect(screen.getByRole('status')).toHaveTextContent('New record · Estimated one-rep max · Heaviest weight')
+    expect(screen.getByRole('button', { name: 'What is the estimated one-rep max?' })).toBeInTheDocument()
+    // The same again breaks nothing more
+    await userEvent.click(screen.getByRole('button', { name: 'Tick: Set 2' }))
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    // Unticked, it is no record
+    await userEvent.click(screen.getByRole('button', { name: 'Untick: Set 1' }))
+    expect(screen.getByRole('status').closest('li')).toHaveAttribute('id', `set-${session.exercises[0]!.sets[3]!.id}`)
+  })
+
   it('goes to the next screen, and to any one through its dot; a superset is one screen, read round by round', async () => {
     const session = startDayA()
     fakeApi({ 'GET /api/user': signedInAs() })

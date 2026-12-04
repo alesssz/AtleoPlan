@@ -8,6 +8,7 @@
  */
 import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Exercise } from '@/api/exercises'
+import type { PersonalRecord } from '@/api/progress'
 import { homeKeys } from '@/api/home'
 import type { SetType } from '@/api/plans'
 import type { DateFilter, Span } from '@/lib/calendar'
@@ -114,6 +115,9 @@ export interface SessionDetail extends WorkoutSession {
   exercises: SessionExercise[]
 }
 
+/** A record a workout broke, by exercise. */
+export type BrokenRecord = PersonalRecord & { exercise_id: number }
+
 export interface SessionWithLastSets {
   session: SessionDetail
   /**
@@ -121,6 +125,8 @@ export interface SessionWithLastSets {
    * the others left out (backend FindLastSets).
    */
   lastSets: LastSets[]
+  /** The personal records it broke (backend FindRecords::brokenIn()). */
+  records: BrokenRecord[]
 }
 
 export interface SessionPage {
@@ -145,6 +151,11 @@ export interface LastSets {
   session_id: string
   started_at: string
   sets: LoggedSet[]
+  /**
+   * From GET /api/sessions/last-sets only: the records a set of this kind
+   * must beat. Missing from an answer cached before they came.
+   */
+  bests?: PersonalRecord[]
 }
 
 export const sessionKeys = {
@@ -220,8 +231,9 @@ export function useCalendar(span: Span, enabled = true) {
 }
 
 export function fetchSession(id: string, signal?: AbortSignal): Promise<SessionWithLastSets> {
-  return request<{ data: SessionDetail, meta: { last_sets: LastSets[] } }>(`/api/sessions/${id}`, { signal })
-    .then(answer => ({ session: answer.data, lastSets: answer.meta.last_sets }))
+  return request<{ data: SessionDetail, meta: { last_sets: LastSets[], records?: BrokenRecord[] } }>(`/api/sessions/${id}`, { signal })
+    // records: missing from an answer cached before they came
+    .then(answer => ({ session: answer.data, lastSets: answer.meta.last_sets, records: answer.meta.records ?? [] }))
 }
 
 export function useSession(id: string, language: string) {

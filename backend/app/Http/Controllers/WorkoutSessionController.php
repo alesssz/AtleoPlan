@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Workouts\FindLastSets;
+use App\Actions\Workouts\FindRecords;
 use App\Actions\Workouts\SaveWorkoutSession;
+use App\Enums\LoggingType;
 use App\Http\Requests\LastSetsRequest;
 use App\Http\Requests\ListSessionsRequest;
 use App\Http\Requests\SaveSessionRequest;
 use App\Http\Requests\SessionCalendarRequest;
 use App\Http\Resources\WorkoutSessionResource;
+use App\Models\Exercise;
 use App\Models\WorkoutSession;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -57,14 +60,16 @@ class WorkoutSessionController extends Controller
     }
 
     /**
-     * GET /api/sessions/{session}: a whole workout with its totals, and in
+     * GET /api/sessions/{session}: a whole workout with its totals; in
      * `meta.last_sets` the previous time each exercise was done, in any plan,
-     * for history's comparison (FindLastSets):
+     * for history's comparison (FindLastSets); in `meta.records` the
+     * personal records it broke (FindRecords::brokenIn()):
      *
      *     { "data": { …the session… },
-     *       "meta": { "last_sets": [ { "exercise_id": 12, "session_id": "0192…", "started_at": "…", "sets": [ … ] } ] } }
+     *       "meta": { "last_sets": [ { "exercise_id": 12, "session_id": "0192…", "started_at": "…", "sets": [ … ] } ],
+     *                 "records": [ { "exercise_id": 12, "kind": "e1rm", "set": { … }, "session": { … } } ] } }
      */
-    public function show(WorkoutSession $session, FindLastSets $lastSets): WorkoutSessionResource
+    public function show(WorkoutSession $session, FindLastSets $lastSets, FindRecords $records): WorkoutSessionResource
     {
         Gate::authorize('view', $session);
 
@@ -73,7 +78,10 @@ class WorkoutSessionController extends Controller
         $exerciseIds = $withTotals->sessionExercises->pluck('exercise_id')->unique()->values()->all();
 
         return (new WorkoutSessionResource($withTotals))
-            ->additional(['meta' => ['last_sets' => $lastSets->for($session->user, $exerciseIds, $withTotals)]]);
+            ->additional(['meta' => [
+                'last_sets' => $lastSets->for($session->user, $exerciseIds, $withTotals),
+                'records' => array_map(fn (object $row) => ['exercise_id' => $row->exercise_id, ...FindRecords::toArray($row)], $records->brokenIn($withTotals)),
+            ]]);
     }
 
     /**
@@ -132,10 +140,31 @@ class WorkoutSessionController extends Controller
 
     /**
      * GET /api/sessions/last-sets?exercises=12,40: workout mode's "Last"
-     * column. The rules and the answer's shape are in FindLastSets.
+     * column (FindLastSets), each entry with `bests`, the records a set of
+     * that kind must beat for workout mode's "New record" badge
+     * (FindRecords): the timed entry of an exercise counted in reps has its
+     * fastest, the other entries the other kinds. Read at Start with last
+     * time, and kept with it for a workout with no network.
      */
-    public function lastSets(LastSetsRequest $request, FindLastSets $lastSets): JsonResponse
+    public function lastSets(LastSetsRequest $request, FindLastSets $lastSets, FindRecords $records): JsonResponse
     {
-        return response()->json(['data' => $lastSets->for($request->user(), $request->exerciseIds())]);
+        $ids = $request->exerciseIds();
+        $bests = collect($records->current($request->user(), $ids))->groupBy('exercise_id');
+        $countedInReps = Exercise::query()->whereKey($ids)
+            ->whereIn('logging_type', [LoggingType::WeightReps, LoggingType::Reps])
+            ->pluck('id')
+            ->all();
+
+        $entries = array_map(function (array $entry) use ($bests, $countedInReps) {
+            $timed = $entry['sets']->resource->contains(fn ($set) => $set->duration_seconds !== null);
+            $forTime = $timed && in_array($entry['exercise_id'], $countedInReps, true);
+
+            return [...$entry, 'bests' => $bests->get($entry['exercise_id'], collect())
+                ->filter(fn (object $row) => ($row->kind === 'fastest') === $forTime)
+                ->map(fn (object $row) => FindRecords::toArray($row))
+                ->values()];
+        }, $lastSets->for($request->user(), $ids));
+
+        return response()->json(['data' => $entries]);
     }
 }

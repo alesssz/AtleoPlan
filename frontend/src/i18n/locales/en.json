@@ -663,6 +663,10 @@
       "recentTitle": "Recent records",
       "emptyTitle": "No records yet",
       "emptyText": "Do an exercise twice and beat yourself: your records show here.",
+      "estimatedInfo": {
+        "label": "What is the estimated one-rep max?",
+        "text": "If you do 100 kg × 8, you could do about 127 kg × 1 as your max."
+      },
       "kind": {
         "e1rm": "Estimated one-rep max",
         "most_reps": "Most reps",
@@ -913,7 +917,8 @@
       "goal_one": "{{count}} rep",
       "goal_other": "{{count}} reps"
     },
-    "repsInTime": "{{reps}} in {{time}}"
+    "repsInTime": "{{reps}} in {{time}}",
+    "newRecord": "New record · {{records}}"
   },
   "summary": {
     "eyebrow": "Workout finished",
@@ -931,7 +936,9 @@
     "deleteTitle": "Delete this workout?",
     "deleteText": "Its sets will be gone from your history and your progress. This cannot be undone.",
     "keep": "Keep it",
-    "deleteError": "The workout could not be deleted. Check the connection and try again."
+    "deleteError": "The workout could not be deleted. Check the connection and try again.",
+    "records_one": "{{count}} record broken",
+    "records_other": "{{count}} records broken"
   },
   "history": {
     "statDuration": "Time",
