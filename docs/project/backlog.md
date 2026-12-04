@@ -28,7 +28,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FE-6 Helpers of the frontend's tests](#fe-6-helpers-of-the-frontends-tests)
 - [BE](#be)
   - [BE-7 Sign-up says that an address is taken](#be-7-sign-up-says-that-an-address-is-taken)
-  - [BE-10 Validation rules written once](#be-10-validation-rules-written-once)
   - [BE-11 Exercise relations, plan changes and shapes written once](#be-11-exercise-relations-plan-changes-and-shapes-written-once)
   - [BE-12 Small helpers of the backend](#be-12-small-helpers-of-the-backend)
   - [BE-13 Builders and factory states for the tests](#be-13-builders-and-factory-states-for-the-tests)
@@ -69,7 +68,7 @@ Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
-Code clean-up, a branch at a time between features, in this order: [BE-10](#be-10-validation-rules-written-once); [FE-4](#fe-4-what-a-changed-workout-refreshes) with [FE-5](#fe-5-small-helpers-of-the-frontend); [BE-13](#be-13-builders-and-factory-states-for-the-tests) with [FE-6](#fe-6-helpers-of-the-frontends-tests); then [BE-11](#be-11-exercise-relations-plan-changes-and-shapes-written-once), [BE-12](#be-12-small-helpers-of-the-backend) and [OPS-11](#ops-11-backend-tests-in-parallel).
+Code clean-up, a branch at a time between features, in this order: [FE-4](#fe-4-what-a-changed-workout-refreshes) with [FE-5](#fe-5-small-helpers-of-the-frontend); [BE-13](#be-13-builders-and-factory-states-for-the-tests) with [FE-6](#fe-6-helpers-of-the-frontends-tests); then [BE-11](#be-11-exercise-relations-plan-changes-and-shapes-written-once), [BE-12](#be-12-small-helpers-of-the-backend) and [OPS-11](#ops-11-backend-tests-in-parallel).
 
 ## OPS
 
@@ -262,16 +261,6 @@ Two functions named `durationText`, one for seconds and one for weeks, invite th
 - B) Leave it: the limit per address slows a list down, and many apps answer the same way.
 
 **Recommended.** A before opening the app to other users (phase 2); until then it is not deployed, so nothing is exposed. Done when signing up with a known address and with a new one give the same answer, the owner gets the email, and no session or account is made for the known one.
-
-### BE-10 Validation rules written once
-
-**Priority:** medium · **Kind:** refactoring, consistency · **Found:** 2026-12-04
-
-**What is missing.** The limits of a plan (name, goal, notes, 14 days, 30 items, supersets) are written in the editor's request and again in the file import's; an exercise's (name, description, steps, muscles, YouTube link) in its request and the import's; "public or the user's own exercise" twice. One changed alone lets the editor and the import disagree. The admin panel's YouTube field accepts any address, where the app accepts YouTube's only.
-
-**Where.** `PlanRequest.php` (86–109), `ImportPlanRequest.php` (43–67), `StoreExerciseRequest.php` (38–52), `SaveSessionRequest.php` (126–129), `ExerciseForm.php` (70–73).
-
-**Recommended.** `PlanRequest::planRules(string $prefix = '')`, `StoreExerciseRequest::textRules(string $prefix)`, `Exercise::YOUTUBE_URL_PATTERN`, `Exercise::existsRuleFor(User)`; the panel's field gets the pattern too.
 
 ### BE-11 Exercise relations, plan changes and shapes written once
 

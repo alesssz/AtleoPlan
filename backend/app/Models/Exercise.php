@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -62,6 +65,12 @@ class Exercise extends Model implements HasMedia
             'machine_translated' => 'array',
         ];
     }
+
+    /**
+     * A link to a video on YouTube, the only site whose preview the app
+     * embeds: checked by the app's requests, the plan file's and the panel.
+     */
+    public const YOUTUBE_URL_PATTERN = '#^https://(www\.|m\.)?(youtube\.com|youtu\.be)/#i';
 
     /**
      * The shortest word search() also matches written as two (rule C):
@@ -144,6 +153,18 @@ class Exercise extends Model implements HasMedia
     {
         // Grouped, so the OR does not mix with the conditions added after
         $query->where(fn (Builder $q) => $q
+            ->whereNull('owner_id')
+            ->orWhere('owner_id', $user->id));
+    }
+
+    /**
+     * visibleTo() as a validation rule, for an exercise a plan or a workout
+     * names: public or the user's own. A deleted one is accepted, so a plan
+     * or a workout that already has it can still be saved.
+     */
+    public static function existsRuleFor(User $user): Exists
+    {
+        return Rule::exists('exercises', 'id')->where(fn (QueryBuilder $query) => $query
             ->whereNull('owner_id')
             ->orWhere('owner_id', $user->id));
     }

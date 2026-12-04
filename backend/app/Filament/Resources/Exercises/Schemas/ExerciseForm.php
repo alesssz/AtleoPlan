@@ -70,6 +70,7 @@ class ExerciseForm
                         TextInput::make('youtube_url')
                             ->label(__('admin.exercises.youtube_url'))
                             ->url()
+                            ->regex(Exercise::YOUTUBE_URL_PATTERN)
                             ->maxLength(255),
                     ])
                     ->columns(2)
