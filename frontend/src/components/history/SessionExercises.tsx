@@ -3,7 +3,6 @@
  * in history: each with its verdict against last time, its sets numbered as in
  * workout mode (W1 W2 1 2 3), and its own volume when weighted.
  */
-import { Dumbbell } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { SessionExercise } from '@/api/sessions'
 import { loggedSetText } from '@/components/workout/set-text'
@@ -11,6 +10,7 @@ import { setNumbers } from '@/components/workout/workout-session'
 import { weightIn } from '@/components/plans/plan-format'
 import { formatWeight, type WeightUnit } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 import { exerciseVolume, type Comparison } from './compare'
 import { VERDICT_LOOK } from './verdict-look'
 
@@ -38,9 +38,7 @@ export function SessionExercises({ exercises, comparisons, unit }: SessionExerci
         const volume = loggingType === 'weight_reps' ? exerciseVolume(item.sets) : 0
         return (
           <li key={item.id} className="flex gap-4 rounded-2xl border bg-card/60 p-4">
-            {cover
-              ? <img src={cover.thumb_url} alt="" className="size-14 shrink-0 rounded-xl bg-muted object-cover" />
-              : <div aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-xl bg-muted"><Dumbbell className="size-6 text-muted-foreground" /></div>}
+            <ExerciseThumb photo={cover} size="lg" />
             <div className="min-w-0 flex-1">
               <h3 className="font-semibold">{item.exercise.name}</h3>
               {/* Two lines at every width: on one line, the second part wraps

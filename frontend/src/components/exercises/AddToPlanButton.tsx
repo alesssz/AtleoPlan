@@ -14,7 +14,8 @@ import { dayLetter, LIMITS } from '@/components/plans/plan-draft'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Skeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/LoadError'
+import { SkeletonRows } from '@/components/Loading'
 import { shownData } from '@/lib/shown-data'
 
 interface AddToPlanButtonProps {
@@ -92,12 +93,7 @@ function PlanChoice({ exercise, onChoose }: PlanChoiceProps) {
   if (plans.isPending) return <ChoiceSkeleton label={t('plans.loading')} />
 
   if (shown === undefined) {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-3">
-        <p>{t('plans.loadError')}</p>
-        <Button variant="outline" size="xl" onClick={() => void plans.refetch()}>{t('server.retry')}</Button>
-      </div>
-    )
+    return <LoadError message={t('plans.loadError')} query={plans} />
   }
 
   if (shown.length === 0) {
@@ -153,10 +149,7 @@ function DayChoice({ exercise, plan, onBack }: DayChoiceProps) {
       {whole.isPending && <ChoiceSkeleton label={t('plans.detail.loading')} />}
 
       {!whole.isPending && shown === undefined && (
-        <div role="alert" className="flex flex-col items-start gap-3">
-          <p>{t('plans.detail.loadError')}</p>
-          <Button variant="outline" size="xl" onClick={() => void whole.refetch()}>{t('server.retry')}</Button>
-        </div>
+        <LoadError message={t('plans.detail.loadError')} query={whole} />
       )}
 
       {shown && (
@@ -196,9 +189,6 @@ function DayChoice({ exercise, plan, onBack }: DayChoiceProps) {
 /** Three rows while the list is read. */
 function ChoiceSkeleton({ label }: { label: string }) {
   return (
-    <div role="status" className="flex flex-col gap-2">
-      {[0, 1, 2].map(row => <Skeleton key={row} className="h-14 w-full rounded-2xl" />)}
-      <span className="sr-only">{label}</span>
-    </div>
+    <SkeletonRows label={label} rowClassName="h-14 rounded-2xl" className="gap-2" />
   )
 }

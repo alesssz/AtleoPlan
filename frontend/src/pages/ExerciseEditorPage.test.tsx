@@ -150,4 +150,16 @@ describe('ExerciseEditorPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Only your own exercises can be edited.')
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
   })
+
+  it('tells an exercise not there from one that could not be read', async () => {
+    fakeApi({ ...fixedLists, 'GET /api/exercises/12': { status: 404, body: { message: 'Not found.' } }, 'GET /api/exercises/13': { status: 500 } })
+    const { router } = renderRoutes(routes, '/exercises/12/edit')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This exercise does not exist, or it is not yours.')
+    expect(screen.getByRole('link', { name: 'All exercises' })).toHaveAttribute('href', '/exercises')
+
+    await router.navigate('/exercises/13/edit')
+    expect(await screen.findByText('The exercises could not be loaded.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
 })

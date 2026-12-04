@@ -150,8 +150,9 @@ frontend/
     │   │   └── editor/         the plan editor (C1.16)
     │   ├── workout/          workout mode: workout-session.ts, session-storage.ts, the screen's pieces (C1.17);
     │   │                     useStartWorkout.ts, usePrepareWorkouts.ts and ResumeBanner, shared with Home (C1.18)
-    │   └── *.tsx             shared across pages: PageHeader, EmptyState, ComingSoon, SettingRow, FormField, FormSection,
-    │                         FormActions, FillTabs, FormBanner…
+    │   └── *.tsx             shared across pages: PageHeader, EmptyState, LoadError, Loading, CardSection, BackLink,
+    │                         ConfirmDeleteDialog, ComingSoon, SettingRow, FormField, FormSection, FormActions, FillTabs,
+    │                         FormBanner…
     ├── pages/              one component per route; auth-schemas.ts
     ├── routes/             RequireAuth, RequireGuest, useAccountPreferences, useDeviceOwner (C1.13)
     ├── i18n/               setup, languages.ts, i18next.d.ts (typed keys), locales/{it,en,es,de}.json
@@ -246,7 +247,7 @@ The frame, the query cache and component state survive navigation between screen
 
 **The `src/api/` pattern.** One file per resource: the response types, the cache keys, plain `fetchX` functions (usable outside React), `xQuery()` options where a hook and code outside it share a key (`planQuery()`, `lastSetsQuery()`, used by Start and the reading ahead of [C1.18.2](#c1182-starting-from-home-one-hook-for-two-pages)), and the hooks. `health.ts` is the smallest.
 
-**Every component that reads server data handles three states:** loading (a skeleton, never a full-page spinner), error (a message and **Retry**), and success ([D1.6](../design/D1-ui.md#d16-states-and-edge-cases)). **The data wins over the error:** a refresh that fails leaves the query in `error` with its last answer, which `shownData()` (`lib/shown-data.ts`) still gives, so a screen shows a message only with nothing to show. Not after a 4xx: a 404 or a 403 says the thing is gone or not the user's, and showing it would lead to changes that fail. A 429 is not one of them: the server's rate limit ([C2.5.10](C2-backend.md#c2510-rate-limits)) says only "not now". A request that runs while content is already on screen shows a smaller sign: [C1.20](#c120-showing-that-something-is-loading).
+**Every component that reads server data handles three states:** loading (a skeleton, never a full-page spinner: `Loading` and `SkeletonRows`), error (a message and **Retry**: `LoadError`), and success ([D1.6](../design/D1-ui.md#d16-states-and-edge-cases)). **The data wins over the error:** a refresh that fails leaves the query in `error` with its last answer, which `shownData()` (`lib/shown-data.ts`) still gives, so a screen shows a message only with nothing to show. Not after a 4xx: a 404 or a 403 says the thing is gone or not the user's, and showing it would lead to changes that fail; `LoadError` with `notFound` says so and leads back instead of Retry (`isNotHere()`, `lib/http.ts`). A 429 is not one of them: the server's rate limit ([C2.5.10](C2-backend.md#c2510-rate-limits)) says only "not now". A request that runs while content is already on screen shows a smaller sign: [C1.20](#c120-showing-that-something-is-loading).
 
 ---
 
@@ -311,6 +312,12 @@ The frame, the query cache and component state survive navigation between screen
 | `Button size="xl"` | The 48 px main action, glowing when enabled | every call to action |
 | `PageHeader` | Title, main actions on the right (`actions`), description; `eyebrow` only where it adds information ([D1.5](../design/D1-ui.md#d15-design-system) "Page header") | every page but Home |
 | `EmptyState` | Illustration, title, sentence, actions; `comingSoon` adds the badge | Plans, Exercises, Progress, Home |
+| `LoadError`, `NotHere` | What could not be read and **Retry**; with `notFound`, on a 403 or 404, "not here" and the way back | every page that reads data |
+| `Loading`, `SkeletonRows` | The skeletons while a screen or a list is read, and what is read for a screen reader | every page that reads data |
+| `CardSection` | A card with its heading (a region, named by it), an optional hint and something beside the heading | Progress |
+| `BackLink` | The arrow and link above a page's title, back to where it is opened from | the pages of one exercise, plan or workout |
+| `ConfirmDeleteDialog` | Delete behind a question: open until the server answers, the failure inside, then the list with `replace: true` | an exercise, a plan, a workout |
+| `ExerciseThumb` | An exercise's first photo in a row, or a dumbbell; five sizes, `lazy` in long lists | lists, the plan editor, workout mode, history |
 | `SettingRow` | Icon tile, label, hint, control, under the text on phones; `inline` keeps a small one (a switch) beside it | Profile |
 | `SettingGroup` | A short title over a card of `SettingRow`s; a `<section>` named by its title | Profile, every tab |
 | `WorkoutPreferences` | Profile's Workout tab ([C1.13.4](#c1134-preferences-on-the-account)) | Profile |
@@ -543,7 +550,7 @@ An admin sees an **Administration** group in Profile's About tab with **Open**: 
 | Route | Page | Made of |
 |---|---|---|
 | `/exercises` | `ExercisesPage` | `ExerciseFilters` (with `ExerciseSearchBox`, shared with the plan editor's picker), `ExerciseListItem`, `EmptyState`; `useExercises()` |
-| `/exercises/:id` | `ExerciseDetailPage` | `AddToPlanButton` ([C1.16.10](#c11610-adding-from-an-exercises-page)), `ExercisePhotos`, `MuscleChips`, a description list, `AlertDialog` for delete; `useExercise()`, `useDeleteExercise()` |
+| `/exercises/:id` | `ExerciseDetailPage` | `AddToPlanButton` ([C1.16.10](#c11610-adding-from-an-exercises-page)), `ExercisePhotos`, `MuscleChips`, a description list, `ConfirmDeleteDialog`; `useExercise()`, `useDeleteExercise()` |
 | `/exercises/new`, `/exercises/:id/edit` | `ExerciseEditorPage` | `ExerciseForm` with `exercise-form.ts`; `ExercisePhotoManager` on edit; `useCreateExercise()`, `useUpdateExercise()` |
 
 **Not built yet:** videos ([FEAT-11](../project/backlog.md#feat-11-videos-of-an-exercise)), offline-disabled buttons ([FEAT-3](../project/backlog.md#feat-3-workout-mode-and-home)).
@@ -630,7 +637,7 @@ The plan list and a plan's page ([D1.4.6](../design/D1-ui.md#d146-plan-list), [D
 | Route | Page | Made of |
 |---|---|---|
 | `/plans`, `/plans?archived=1` | `PlansPage` | `PlanCard`, `EmptyState`, `ComingSoon`, `ImportPlanButton`; `usePlans()`, `useImportPlan()` |
-| `/plans/:id`, `/plans/:id?day=2` | `PlanDetailPage` | `DayTabs` (a tab per day, or from seven days a menu between ‹ and ›) and Start on one row, `PlanDayView` → `PlanItemRow`, `PlanMenu` (⋯: archive, export, delete with its `AlertDialog`); `usePlan()`, `usePlanAction()`, `useExportPlan()`, `useDeletePlan()`, `useCurrentUser()` |
+| `/plans/:id`, `/plans/:id?day=2` | `PlanDetailPage` | `DayTabs` (a tab per day, or from seven days a menu between ‹ and ›) and Start on one row, `PlanDayView` → `PlanItemRow`, `PlanMenu` (⋯: archive, export, delete with `ConfirmDeleteDialog`); `usePlan()`, `usePlanAction()`, `useExportPlan()`, `useDeletePlan()`, `useCurrentUser()` |
 
 ```
 PlanDetailPage                 the card: title, badges, week, Set as active, Edit, ⋯ (PlanMenu), notes
@@ -687,7 +694,7 @@ Activate, Archive and Restore are each a `POST` to the plan's address plus a ver
 - **Every plan is refetched afterwards** (`['plans']`): activating one deactivates another, archiving moves it between lists. The page keeps no state of its own to reconcile.
 - **Buttons follow the plan's state:** an archived plan offers Restore, not Set as active (`PlanPolicy::activate` refuses it).
 - **A plan past its end** ([D3.5.1](../design/D3-data-model.md#d351-plans)) asks before Set as active: **Start again from today** sends `useStartPlanAgain()`, the same `POST …/activate` with `starts_on`, today on the device (`dayKey()`); **Keep the dates** is the plain activate. Home's notice adds `useExtendPlan()` and `useDismissPlanEnding()`; all refetch plans and Home.
-- **Delete** is confirmed in an `AlertDialog`; the plan's cached copies are removed and the list opens with `replace: true`, so Back does not return to a deleted plan.
+- **Delete** is confirmed in `ConfirmDeleteDialog`; the plan's cached copies are removed and the list opens with `replace: true`, so Back does not return to a deleted plan.
 - **A failed action** shows a `role="alert"` banner under the buttons; the plan stays as it was.
 
 ### C1.15.5 Testing it

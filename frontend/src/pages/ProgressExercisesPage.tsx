@@ -21,7 +21,8 @@ import { ActivePlanExercises } from '@/components/progress/ActivePlanExercises'
 import { DoneExercisesList } from '@/components/progress/DoneExercisesList'
 import { DONE_ORDERS, type DoneOrder } from '@/components/progress/exercise-progress'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/LoadError'
+import { SkeletonRows } from '@/components/Loading'
 import { folded } from '@/lib/folded'
 import { shownData } from '@/lib/shown-data'
 
@@ -56,20 +57,12 @@ export function ProgressExercisesPage() {
   const waiting = query.isPending || home.isPending || (activeId !== null && planAnswer.isPending)
   if (waiting) {
     return (
-      <div role="status" className="flex flex-col gap-3">
-        {[0, 1, 2].map(row => <Skeleton key={row} className="h-16 w-full rounded-2xl" />)}
-        <span className="sr-only">{t('progress.loading')}</span>
-      </div>
+      <SkeletonRows label={t('progress.loading')} rowClassName="h-16 rounded-2xl" />
     )
   }
 
   if (done === undefined) {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-4">
-        <p>{t('progress.loadError')}</p>
-        <Button variant="outline" size="xl" onClick={() => void query.refetch()}>{t('server.retry')}</Button>
-      </div>
-    )
+    return <LoadError message={t('progress.loadError')} query={query} />
   }
 
   if (done.length === 0) {

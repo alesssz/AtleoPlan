@@ -18,6 +18,8 @@ import { ResumeBanner } from '@/components/workout/ResumeBanner'
 import { loadActiveSession } from '@/components/workout/session-storage'
 import { usePrepareWorkouts } from '@/components/workout/usePrepareWorkouts'
 import { useStartWorkout } from '@/components/workout/useStartWorkout'
+import { LoadError } from '@/components/LoadError'
+import { Loading } from '@/components/Loading'
 import { formatLongDate } from '@/lib/format'
 import { shownData } from '@/lib/shown-data'
 import type { WorkoutEndState } from '@/pages/SummaryPage'
@@ -63,18 +65,14 @@ export function HomePage() {
         <div className="grid gap-6 @4xl/home:grid-cols-5">
           <div className="flex flex-col gap-6 @4xl/home:col-span-3">
             {home.isPending && (
-              <div role="status" className="flex flex-col gap-4 rounded-3xl border p-6 @4xl/home:flex-1">
+              <Loading label={t('home.loading')} className="rounded-3xl border p-6 @4xl/home:flex-1">
                 <Skeleton className="h-4 w-32" />
                 <Skeleton className="h-10 w-2/3" />
                 <Skeleton className="h-12 w-40" />
-                <span className="sr-only">{t('home.loading')}</span>
-              </div>
+              </Loading>
             )}
             {!home.isPending && data === undefined && (
-              <div role="alert" className="flex flex-col items-start gap-4 rounded-3xl border p-6 @4xl/home:flex-1">
-                <p>{t('home.loadError')}</p>
-                <Button variant="outline" size="xl" onClick={() => void home.refetch()}>{t('server.retry')}</Button>
-              </div>
+              <LoadError message={t('home.loadError')} query={home} className="rounded-3xl border p-6 @4xl/home:flex-1" />
             )}
             {data?.active_plan && (
               <ActivePlanCard

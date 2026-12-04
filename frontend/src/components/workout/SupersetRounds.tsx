@@ -11,13 +11,14 @@
  * one compact block with all its rows. What is not needed now is a line that
  * opens, so the screen stays short with six rounds of four exercises.
  */
-import { Check, ChevronDown, ChevronUp, Dumbbell, Link2, Plus } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, Link2, Plus } from 'lucide-react'
 import { useId, useState, type Dispatch, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatSeconds } from '@/components/plans/plan-format'
 import { Button } from '@/components/ui/button'
 import type { WeightUnit } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 import { ADD_ICON, ExerciseHeader } from './ExerciseBlock'
 import { SetRow } from './SetRow'
 import { workoutSetText } from './set-text'
@@ -135,10 +136,7 @@ export function SupersetRounds({ session, group, unit, summaryOf, stopwatchFor, 
         >
           <span aria-hidden="true" className="flex shrink-0">
             {members.slice(0, 4).map(({ item }, index) => {
-              const cover = item.exercise.photos[0]
-              return cover
-                ? <img key={item.id} src={cover.thumb_url} alt="" className={cn('size-8 rounded-lg border-2 border-background bg-muted object-cover', index > 0 && '-ml-3')} />
-                : <span key={item.id} className={cn('grid size-8 place-items-center rounded-lg border-2 border-background bg-muted', index > 0 && '-ml-3')}><Dumbbell className="size-4 text-muted-foreground" /></span>
+              return <ExerciseThumb key={item.id} photo={item.exercise.photos[0]} size="xs" className={cn('border-2 border-background', index > 0 && '-ml-3')} />
             })}
           </span>
           <span className="min-w-0 flex-1">

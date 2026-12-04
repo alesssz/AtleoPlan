@@ -23,9 +23,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
   - [FEAT-22 The active plan's days on Progress](#feat-22-the-active-plans-days-on-progress)
 - [FE](#fe)
-  - [FE-1 One block for a screen that could not load](#fe-1-one-block-for-a-screen-that-could-not-load)
-  - [FE-2 Shared pieces of the screens](#fe-2-shared-pieces-of-the-screens)
-  - [FE-3 One dialog to delete and leave](#fe-3-one-dialog-to-delete-and-leave)
   - [FE-4 What a changed workout refreshes](#fe-4-what-a-changed-workout-refreshes)
   - [FE-5 Small helpers of the frontend](#fe-5-small-helpers-of-the-frontend)
   - [FE-6 Helpers of the frontend's tests](#fe-6-helpers-of-the-frontends-tests)
@@ -73,7 +70,7 @@ Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
-Code clean-up, a branch at a time between features, in this order: [FE-1](#fe-1-one-block-for-a-screen-that-could-not-load) and [FE-2](#fe-2-shared-pieces-of-the-screens) with [FE-3](#fe-3-one-dialog-to-delete-and-leave); [BE-9](#be-9-one-base-query-for-the-workout-history); [BE-10](#be-10-validation-rules-written-once); [FE-4](#fe-4-what-a-changed-workout-refreshes) with [FE-5](#fe-5-small-helpers-of-the-frontend); [BE-13](#be-13-builders-and-factory-states-for-the-tests) with [FE-6](#fe-6-helpers-of-the-frontends-tests); then [BE-11](#be-11-exercise-relations-plan-changes-and-shapes-written-once), [BE-12](#be-12-small-helpers-of-the-backend) and [OPS-11](#ops-11-backend-tests-in-parallel).
+Code clean-up, a branch at a time between features, in this order: [BE-9](#be-9-one-base-query-for-the-workout-history); [BE-10](#be-10-validation-rules-written-once); [FE-4](#fe-4-what-a-changed-workout-refreshes) with [FE-5](#fe-5-small-helpers-of-the-frontend); [BE-13](#be-13-builders-and-factory-states-for-the-tests) with [FE-6](#fe-6-helpers-of-the-frontends-tests); then [BE-11](#be-11-exercise-relations-plan-changes-and-shapes-written-once), [BE-12](#be-12-small-helpers-of-the-backend) and [OPS-11](#ops-11-backend-tests-in-parallel).
 
 ## OPS
 
@@ -213,40 +210,6 @@ Code clean-up, a branch at a time between features, in this order: [FE-1](#fe-1-
 **Recommended.** At the bottom of the Overview, after the records. Done when each day of the active plan shows its count, last time and durations, a day never done says so, and no active plan shows nothing.
 
 ## FE
-
-### FE-1 One block for a screen that could not load
-
-**Priority:** medium · **Kind:** refactoring, consistency · **Found:** 2026-12-04
-
-**What is missing.** "Could not load, Retry" is written by hand on ten screens, and "Not found, Back" on five; the copies have drifted (the large button missing on five, the spinner while retrying on two, two gaps). The exercise editor with no network says "Exercise not found" and offers no Retry.
-
-**Where.** `HistoryPage`, `ExercisesPage`, `ProgressRecordsPage`, `ProgressExercisesPage`, `ProgressPage`, `PlansPage`, `ExerciseProgressPage`, `HomePage`, `AddToPlanButton` (two); `HistoryDetailPage`, `HistoryEditPage`, `ExerciseDetailPage`, `PlanDetailPage`, `PlanEditorPage`, `ExerciseEditorPage`.
-
-**Recommended.** `components/LoadError.tsx` (`message`, `onRetry`, `retrying`, `notFound: { message, to, label }`) and `isNotHere(error)` in `lib/http.ts` for 403 and 404; the editor tells a missing exercise from a failed request.
-
-### FE-2 Shared pieces of the screens
-
-**Priority:** low · **Kind:** refactoring · **Found:** 2026-12-04
-
-**What is missing.** Pieces written by hand many times:
-- the exercise's photo or a dumbbell, 11 times, `loading="lazy"` on some only;
-- the loading skeleton with its hidden label, 17 times;
-- a card section with its heading and a fixed id, 5 times;
-- the back link with its arrow, 5 times.
-
-**Where.** `PlanItemRow`, `ExerciseListItem`, `EditorItem`, `ExercisePicker`, `SessionExercises`, `ExerciseBlock`, `UpNextCard`, `SupersetRounds`, `HistoryEditPage`; every page with a skeleton; `WeeksSection`, `MuscleSetsCard`, `RecentRecords`, `ExerciseProgressView`; the detail pages.
-
-**Recommended.** `ExerciseThumb` (`photo`, `size`, `lazy`), `Loading` and `SkeletonRows`, `CardSection` (with `useId`), `BackLink`.
-
-### FE-3 One dialog to delete and leave
-
-**Priority:** low · **Kind:** refactoring · **Found:** 2026-12-04
-
-**What is missing.** Deleting an exercise, a plan and a workout use the same dialog written three times: title, text, the error, Cancel, a red button that waits, then back to the list.
-
-**Where.** `ExerciseDetailPage.tsx` (202–232), `PlanDetailPage.tsx` (315–338), `HistoryDetailPage.tsx` (163–185).
-
-**Recommended.** `components/ConfirmDeleteDialog.tsx`; the summary's and the editor's dialogs, which behave differently, stay theirs.
 
 ### FE-4 What a changed workout refreshes
 

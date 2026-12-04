@@ -6,7 +6,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useCurrentUser } from '@/api/auth'
 import { exerciseQuery, type Exercise } from '@/api/exercises'
 import { useCreatePlan, usePlan, useUpdatePlan, type Plan, type PlanSaved } from '@/api/plans'
@@ -14,9 +14,9 @@ import { PageHeader } from '@/components/PageHeader'
 import { draftKey } from '@/components/plans/draft-storage'
 import { PlanEditor } from '@/components/plans/editor/PlanEditor'
 import { draftFromPlan, emptyDraft } from '@/components/plans/plan-draft'
-import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ApiError } from '@/lib/http'
+import { LoadError } from '@/components/LoadError'
+import { Loading } from '@/components/Loading'
 import { shownData } from '@/lib/shown-data'
 
 export function PlanEditorPage() {
@@ -50,11 +50,10 @@ function useExerciseToAdd(): { pending: boolean, exercise: Exercise | null | und
 function EditorSkeleton() {
   const { t } = useTranslation()
   return (
-    <div role="status" className="flex flex-col gap-4">
+    <Loading label={t('plans.detail.loading')}>
       <Skeleton className="h-8 w-2/3" />
       <Skeleton className="h-64 w-full rounded-3xl" />
-      <span className="sr-only">{t('plans.detail.loading')}</span>
-    </div>
+    </Loading>
   )
 }
 
@@ -111,15 +110,7 @@ function EditPlan({ id }: EditPlanProps) {
   if (plan.isPending || user === undefined || adding.pending) return <EditorSkeleton />
 
   if (shown === undefined) {
-    const missing = plan.error instanceof ApiError && [403, 404].includes(plan.error.status)
-    return (
-      <div role="alert" className="flex flex-col items-start gap-4">
-        <p>{missing ? t('plans.detail.notFound') : t('plans.detail.loadError')}</p>
-        {missing
-          ? <Link to="/plans" className="font-semibold text-primary">{t('plans.detail.back')}</Link>
-          : <Button variant="outline" onClick={() => void plan.refetch()}>{t('server.retry')}</Button>}
-      </div>
-    )
+    return <LoadError message={t('plans.detail.loadError')} query={plan} notFound={{ message: t('plans.detail.notFound'), to: '/plans', label: t('plans.detail.back') }} />
   }
 
   // A different plan, or a new version of it, starts a fresh editor

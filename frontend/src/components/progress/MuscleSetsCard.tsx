@@ -7,6 +7,7 @@ import { useMuscleSets } from '@/api/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { Span } from '@/lib/calendar'
 import { shownData } from '@/lib/shown-data'
+import { CardSection } from '@/components/CardSection'
 
 export function MuscleSetsCard({ week }: { week: Span }) {
   const { t, i18n } = useTranslation()
@@ -15,11 +16,7 @@ export function MuscleSetsCard({ week }: { week: Span }) {
   const most = Math.max(1, ...(muscles ?? []).map(entry => entry.sets))
 
   return (
-    <section aria-labelledby="muscle-sets-title" className="flex flex-col gap-4 rounded-3xl border bg-card/60 p-5 sm:p-6">
-      <div>
-        <h2 id="muscle-sets-title" className="font-heading text-lg font-extrabold tracking-tight">{t('progress.muscleSetsTitle')}</h2>
-        <p className="text-sm text-muted-foreground">{t('progress.muscleSetsHint')}</p>
-      </div>
+    <CardSection title={t('progress.muscleSetsTitle')} hint={t('progress.muscleSetsHint')}>
 
       {query.isPending && <Skeleton className="h-24 w-full rounded-2xl" />}
       {!query.isPending && muscles === undefined && <p role="alert" className="text-sm">{t('progress.loadError')}</p>}
@@ -41,6 +38,6 @@ export function MuscleSetsCard({ week }: { week: Span }) {
           ))}
         </ul>
       )}
-    </section>
+    </CardSection>
   )
 }

@@ -6,6 +6,7 @@ import { lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDuration } from '@/lib/format'
+import { CardSection } from '@/components/CardSection'
 import type { WeekTotals } from './weeks'
 
 const WeeksChart = lazy(() => import('./WeeksChart'))
@@ -21,11 +22,7 @@ export function WeeksSection({ weeks }: { weeks: WeekTotals[] }) {
   }))
 
   return (
-    <section aria-labelledby="weeks-title" className="flex flex-col gap-4 rounded-3xl border bg-card/60 p-5 sm:p-6">
-      <div>
-        <h2 id="weeks-title" className="font-heading text-lg font-extrabold tracking-tight">{t('progress.weeksTitle', { count: weeks.length })}</h2>
-        <p className="text-sm text-muted-foreground">{t('progress.weeksHint')}</p>
-      </div>
+    <CardSection title={t('progress.weeksTitle', { count: weeks.length })} hint={t('progress.weeksHint')}>
       <Suspense fallback={<Skeleton className="h-44 w-full rounded-2xl" />}>
         <WeeksChart weeks={bars} />
       </Suspense>
@@ -34,6 +31,6 @@ export function WeeksSection({ weeks }: { weeks: WeekTotals[] }) {
           <li key={week.from.toISOString()}>{`${bars[index]!.label}: ${bars[index]!.summary}`}</li>
         ))}
       </ul>
-    </section>
+    </CardSection>
   )
 }

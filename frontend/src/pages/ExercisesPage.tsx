@@ -12,7 +12,8 @@ import { ExerciseFilters, type ExerciseFilterValues } from '@/components/exercis
 import { ExerciseListItem } from '@/components/exercises/ExerciseListItem'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/LoadError'
+import { SkeletonRows } from '@/components/Loading'
 import { shownData } from '@/lib/shown-data'
 import { cn } from '@/lib/utils'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
@@ -86,17 +87,11 @@ export function ExercisesPage() {
 
       <section aria-label={t('pages.exercises.title')} className="mt-6">
         {list.isPending && (
-          <div role="status" className="flex flex-col gap-3">
-            {Array.from({ length: SKELETON_ROWS }, (_, index) => <Skeleton key={index} className="h-20 w-full rounded-2xl" />)}
-            <span className="sr-only">{t('exercises.loading')}</span>
-          </div>
+          <SkeletonRows label={t('exercises.loading')} count={SKELETON_ROWS} rowClassName="h-20 rounded-2xl" />
         )}
 
         {!list.isPending && pages === undefined && (
-          <div role="alert" className="flex flex-col items-start gap-3">
-            <p>{t('exercises.loadError')}</p>
-            <Button variant="outline" onClick={() => void list.refetch()} pending={list.isFetching}>{t('server.retry')}</Button>
-          </div>
+          <LoadError message={t('exercises.loadError')} query={list} />
         )}
 
         {pages !== undefined && total === 0 && (

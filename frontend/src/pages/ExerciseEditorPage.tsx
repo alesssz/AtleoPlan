@@ -16,6 +16,8 @@ import { FormBanner } from '@/components/FormBanner'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { LoadError, NotHere } from '@/components/LoadError'
+import { Loading } from '@/components/Loading'
 import { shownData } from '@/lib/shown-data'
 
 export function ExerciseEditorPage() {
@@ -79,23 +81,17 @@ function EditExercise({ id }: EditExerciseProps) {
 
   if (exercise.isPending) {
     return (
-      <div role="status" className="flex flex-col gap-4">
+      <Loading label={t('exercises.loading')}>
         <Skeleton className="h-8 w-1/2" />
         <Skeleton className="h-64 w-full rounded-2xl" />
-        <span className="sr-only">{t('exercises.loading')}</span>
-      </div>
+      </Loading>
     )
   }
 
-  // Not there, or not the user's: nothing to edit
-  if (shown === undefined || !shown.is_mine) {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-4">
-        <p>{shown === undefined ? t('exercises.detail.notFound') : t('exercises.editor.notMine')}</p>
-        <Link to="/exercises" className="font-semibold text-primary">{t('exercises.detail.back')}</Link>
-      </div>
-    )
-  }
+  const back = { to: '/exercises', label: t('exercises.detail.back') }
+  if (shown === undefined) return <LoadError message={t('exercises.loadError')} query={exercise} notFound={{ message: t('exercises.detail.notFound'), ...back }} />
+  // Someone else's: nothing to edit
+  if (!shown.is_mine) return <NotHere message={t('exercises.editor.notMine')} back={back} />
 
   return (
     <>

@@ -3,9 +3,9 @@
  * during the rest. Not a button: moving on is the bottom bar's job, and a
  * second way out mid-screen invites mis-taps.
  */
-import { Dumbbell } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { WorkoutExercise } from './workout-session'
+import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 
 interface UpNextCardProps {
   item: WorkoutExercise
@@ -20,9 +20,7 @@ export function UpNextCard({ item, summary }: UpNextCardProps) {
   return (
     // Dashed and without hover: a note, not something to tap
     <aside aria-label={t('workout.upNext')} className="mt-6 flex items-center gap-3 rounded-2xl border border-dashed p-3">
-      {cover
-        ? <img src={cover.thumb_url} alt="" className="size-12 shrink-0 rounded-xl bg-muted object-cover" />
-        : <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-xl bg-muted"><Dumbbell className="size-5 text-muted-foreground" /></span>}
+      <ExerciseThumb photo={cover} size="md" />
       <div className="min-w-0 flex-1">
         <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">{t('workout.upNext')}</p>
         <p className="truncate font-semibold">{item.exercise.name}</p>

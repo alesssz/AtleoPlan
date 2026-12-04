@@ -9,6 +9,7 @@ import { isAwaitingUser, useCurrentUser } from '@/api/auth'
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Loading } from '@/components/Loading'
 import { usePendingSessions } from '@/lib/usePendingSessions'
 import { VerifyEmailPage } from '@/pages/VerifyEmailPage'
 import { useServerWatch } from '@/lib/useServerWatch'
@@ -28,11 +29,10 @@ export function RequireAuth() {
   // screen
   if (isAwaitingUser(currentUser)) {
     return (
-      <div role="status" className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-4 p-8">
+      <Loading label={t('auth.checking')} className="mx-auto min-h-dvh w-full max-w-5xl p-8">
         <Skeleton className="h-10 w-48" />
         <Skeleton className="h-40 w-full rounded-3xl" />
-        <span className="sr-only">{t('auth.checking')}</span>
-      </div>
+      </Loading>
     )
   }
 

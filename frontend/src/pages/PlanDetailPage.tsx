@@ -2,10 +2,10 @@
  * One plan, its days as tabs. The open day is in the address (`?day=2`), so a
  * reload or Back from an exercise returns to it.
  */
-import { Archive, ArchiveRestore, ArrowLeft, Download, Ellipsis, Pencil, Play, Star, Trash2 } from 'lucide-react'
+import { Archive, ArchiveRestore, Download, Ellipsis, Pencil, Play, Star, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 import { useCurrentUser } from '@/api/auth'
 import { useDeletePlan, usePlan, usePlanAction, useStartPlanAgain, type Plan, type PlanDay } from '@/api/plans'
 import { FormBanner } from '@/components/FormBanner'
@@ -33,12 +33,15 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Skeleton } from '@/components/ui/skeleton'
 import { dayKey } from '@/lib/calendar'
 import { formatDayMonth } from '@/lib/format'
-import { ApiError } from '@/lib/http'
 import { planSchedule } from '@/lib/plan-schedule'
 import { shownData } from '@/lib/shown-data'
 import { cn } from '@/lib/utils'
 import { useExportPlan } from '@/components/plans/useExportPlan'
 import type { PlanImportedState } from '@/components/plans/ImportPlanButton'
+import { LoadError } from '@/components/LoadError'
+import { Loading } from '@/components/Loading'
+import { BackLink } from '@/components/BackLink'
+import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog'
 import type { PlanSavedState } from '@/pages/PlanEditorPage'
 
 export function PlanDetailPage() {
@@ -51,25 +54,15 @@ export function PlanDetailPage() {
 
   if (plan.isPending) {
     return (
-      <div role="status" className="flex flex-col gap-4">
+      <Loading label={t('plans.detail.loading')}>
         <Skeleton className="h-8 w-2/3" />
         <Skeleton className="h-64 w-full rounded-3xl" />
-        <span className="sr-only">{t('plans.detail.loading')}</span>
-      </div>
+      </Loading>
     )
   }
 
   if (shown === undefined) {
-    // 404 and 403 alike: for the user both mean "not here"
-    const missing = plan.error instanceof ApiError && [403, 404].includes(plan.error.status)
-    return (
-      <div role="alert" className="flex flex-col items-start gap-4">
-        <p>{missing ? t('plans.detail.notFound') : t('plans.detail.loadError')}</p>
-        {missing
-          ? <Link to="/plans" className="font-semibold text-primary">{t('plans.detail.back')}</Link>
-          : <Button variant="outline" onClick={() => void plan.refetch()}>{t('server.retry')}</Button>}
-      </div>
-    )
+    return <LoadError message={t('plans.detail.loadError')} query={plan} notFound={{ message: t('plans.detail.notFound'), to: '/plans', label: t('plans.detail.back') }} />
   }
 
   return <PlanDetail plan={shown} />
@@ -117,10 +110,7 @@ function PlanDetail({ plan }: PlanDetailProps) {
 
   return (
     <>
-      <Link to={archived ? '/plans?archived=1' : '/plans'} className="mb-4 inline-flex min-h-12 items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground">
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {t('plans.detail.back')}
-      </Link>
+      <BackLink to={archived ? '/plans?archived=1' : '/plans'}>{t('plans.detail.back')}</BackLink>
 
       {/* The plan itself, the page's one glowing card: name, goal, state,
           notes, and what can be done with it */}
@@ -283,7 +273,6 @@ interface PlanMenuProps {
  */
 function PlanMenu({ plan, busy, onArchive, onExport }: PlanMenuProps) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const remove = useDeletePlan(plan.id)
   const [confirming, setConfirming] = useState(false)
   const archived = plan.archived_at !== null
@@ -313,30 +302,17 @@ function PlanMenu({ plan, busy, onArchive, onExport }: PlanMenuProps) {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <AlertDialog open={confirming} onOpenChange={setConfirming}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('plans.detail.deleteTitle', { name: plan.name })}</AlertDialogTitle>
-            <AlertDialogDescription>{t('plans.detail.deleteText')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          {remove.isError && <FormBanner variant="error">{t('plans.detail.deleteError')}</FormBanner>}
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('plans.detail.cancel')}</AlertDialogCancel>
-            {/* Open until the request is done; Back must not return to the
-                deleted plan */}
-            <AlertDialogAction
-              variant="destructive"
-              pending={remove.isPending}
-              onClick={(event) => {
-                event.preventDefault()
-                remove.mutate(undefined, { onSuccess: () => void navigate('/plans', { replace: true }) })
-              }}
-            >
-              {t('plans.detail.delete')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDeleteDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={t('plans.detail.deleteTitle', { name: plan.name })}
+        description={t('plans.detail.deleteText')}
+        errorText={t('plans.detail.deleteError')}
+        cancelLabel={t('plans.detail.cancel')}
+        confirmLabel={t('plans.detail.delete')}
+        mutation={remove}
+        leaveTo="/plans"
+      />
     </>
   )
 }

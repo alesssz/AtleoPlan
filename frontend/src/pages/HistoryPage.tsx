@@ -15,7 +15,8 @@ import { EmptyState } from '@/components/EmptyState'
 import { DateRangeFilter } from '@/components/history/DateRangeFilter'
 import { SessionRow } from '@/components/history/SessionRow'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { LoadError } from '@/components/LoadError'
+import { SkeletonRows } from '@/components/Loading'
 import { dayKey, nextDay, parseDayKey } from '@/lib/calendar'
 import { shownData } from '@/lib/shown-data'
 
@@ -78,17 +79,11 @@ export function HistoryPage() {
       )}
 
       {list.isPending && (
-        <div role="status" className="flex flex-col gap-3">
-          {[0, 1, 2].map(row => <Skeleton key={row} className="h-24 w-full rounded-2xl" />)}
-          <span className="sr-only">{t('history.loading')}</span>
-        </div>
+        <SkeletonRows label={t('history.loading')} rowClassName="h-24 rounded-2xl" />
       )}
 
       {!list.isPending && pages === undefined && (
-        <div role="alert" className="flex flex-col items-start gap-4">
-          <p>{t('history.loadError')}</p>
-          <Button variant="outline" size="xl" onClick={() => void list.refetch()}>{t('server.retry')}</Button>
-        </div>
+        <LoadError message={t('history.loadError')} query={list} />
       )}
 
       {noWorkouts && (
