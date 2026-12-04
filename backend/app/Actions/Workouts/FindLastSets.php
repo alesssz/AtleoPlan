@@ -4,10 +4,10 @@ namespace App\Actions\Workouts;
 
 use App\Http\Resources\LoggedSetResource;
 use App\Models\LoggedSet;
+use App\Models\SessionExercise;
 use App\Models\User;
 use App\Models\WorkoutSession;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
+use App\Support\DbMoment;
 
 /**
  * "Last time" for some exercises: for each, the sets of the last finished, not
@@ -52,18 +52,12 @@ class FindLastSets
 
         // `distinct on` must repeat the leading `order by` expressions, so
         // the kind appears twice
-        $latest = DB::table('session_exercises')
-            ->join('workout_sessions', 'workout_sessions.id', '=', 'session_exercises.workout_session_id')
+        $latest = SessionExercise::doneBy($user->id)
             ->selectRaw("distinct on (session_exercises.exercise_id, {$timed}) session_exercises.id, session_exercises.exercise_id, workout_sessions.id as session_id, workout_sessions.started_at")
-            ->where('workout_sessions.user_id', $user->id)
-            ->whereNotNull('workout_sessions.finished_at')
-            // Not a model query: SoftDeletes does not apply
-            ->whereNull('workout_sessions.deleted_at')
             ->when($before, fn ($query, WorkoutSession $session) => $query
                 ->where('workout_sessions.started_at', '<', $session->started_at)
                 ->where('workout_sessions.id', '!=', $session->id))
             ->whereIn('session_exercises.exercise_id', $exerciseIds)
-            ->whereExists(fn ($sets) => $sets->from('logged_sets')->whereColumn('logged_sets.session_exercise_id', 'session_exercises.id'))
             ->orderBy('session_exercises.exercise_id')
             ->orderByRaw($timed)
             ->orderByDesc('workout_sessions.started_at')
@@ -75,8 +69,7 @@ class FindLastSets
         return $latest->map(fn ($row) => [
             'exercise_id' => $row->exercise_id,
             'session_id' => $row->session_id,
-            // A plain query gives the database's text, not a cast date
-            'started_at' => Carbon::parse($row->started_at)->toJSON(),
+            'started_at' => DbMoment::toJson($row->started_at),
             'sets' => LoggedSetResource::collection($sets->get($row->id, collect())),
         ])->values()->all();
     }

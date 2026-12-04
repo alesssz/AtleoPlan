@@ -185,6 +185,7 @@ make composer c="require --dev vendor/package"    # development and tests only
 | 500 `22P02` on a body with bad ids | `unique`/`exists` before `uuid` | Put `uuid` first ([H2.4](#h24-a-body-shaped-as-a-tree)) |
 | `Undefined array key "sets"` in an action | List items with no validated field vanish from `validated()` | A required field on every item |
 | A moment stored an hour off | A date with an offset reached the model | `Carbon::parse($value)->utc()` first ([H2.5](#h25-writes-from-a-phone)) |
+| A moment sent an hour off, from a plain query | `DB::table()` and subqueries give the database's text, without its zone | `DbMoment::toJson()`, which reads it as UTC |
 | 400 ``Requested filter(s) `x` are not allowed`` | The filter is not in `allowedFilters()` | Add it, if meant to exist |
 | A relation missing from the JSON | `whenLoaded()` without `with()` / `load()` | Load it |
 | A translated column saved as `{"en": null}` | `null` assigned to a translatable column | `forgetTranslations($field, asNull: true)` |
