@@ -122,11 +122,7 @@ class SaveSessionRequest extends FormRequest
 
             'exercises' => ['present', 'array', 'max:50'],
             'exercises.*.id' => ['required', 'uuid', 'distinct', $this->freeIn('session_exercises')],
-            // Public or the user's own; a deleted one too, as for a plan
-            'exercises.*.exercise_id' => ['required', 'integer', Rule::exists('exercises', 'id')
-                ->where(fn (Builder $query) => $query
-                    ->whereNull('owner_id')
-                    ->orWhere('owner_id', $this->user()->id))],
+            'exercises.*.exercise_id' => ['required', 'integer', Exercise::existsRuleFor($this->user())],
             'exercises.*.plan_item_id' => ['nullable', 'uuid'],
             'exercises.*.superset_group' => ['nullable', 'integer', 'between:1,99'],
             'exercises.*.notes' => ['nullable', 'string', 'max:500'],

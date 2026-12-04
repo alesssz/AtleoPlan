@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\SetType;
 use App\Http\Requests\Concerns\ChecksListLengthsFirst;
 use App\Http\Requests\Concerns\LowercasesIds;
+use App\Models\Exercise;
 use App\Models\Plan;
 use App\Rules\SupersetsAreNeighbours;
 use Illuminate\Database\Query\Builder;
@@ -83,36 +84,46 @@ abstract class PlanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:100'],
-            'goal' => ['nullable', 'string', 'max:100'],
-            'notes' => ['nullable', 'string', 'max:2000'],
-            // Both optional, each without the other: a plan with a start and
-            // no duration simply never ends
-            'duration_weeks' => ['nullable', 'integer', 'between:1,'.Plan::MAX_DURATION_WEEKS],
+            ...self::planRules(),
+            // Optional, as the duration, each without the other: a plan with a
+            // start and no duration simply never ends
             'starts_on' => ['nullable', 'date_format:Y-m-d'],
-
-            'days' => ['present', 'array', 'max:14'],
             // A non-UUID fails 'uuid' first, and Laravel then skips the rules
             // that query the database: Postgres would answer such a query
             // with an error, not a "no"
             'days.*.id' => ['sometimes', 'uuid', 'distinct', $this->dayIdIsFree()],
-            'days.*.name' => ['required', 'string', 'max:50'],
-            'days.*.items' => ['present', 'array', 'max:30', new SupersetsAreNeighbours],
-
             'days.*.items.*.id' => ['sometimes', 'uuid', 'distinct', $this->itemIdIsFree()],
-            // Public or the user's own. A deleted one is accepted, so a plan
-            // that already has it can still be saved
-            'days.*.items.*.exercise_id' => ['required', 'integer', Rule::exists('exercises', 'id')
-                ->where(fn (Builder $query) => $query
-                    ->whereNull('owner_id')
-                    ->orWhere('owner_id', $this->user()->id))],
-            ...self::itemRules('days.*.items.*.'),
+            'days.*.items.*.exercise_id' => ['required', 'integer', Exercise::existsRuleFor($this->user())],
         ];
     }
 
     /**
-     * An item's values and its sets, shared with the import of a plan file
-     * (ImportPlanRequest).
+     * A plan's values, days and items without their ids and exercises,
+     * shared with the import of a plan file (ImportPlanRequest), which names
+     * them its own way.
+     *
+     * @param  string  $prefix  before each field, ending with a dot
+     * @return array<string, array<int, mixed>>
+     */
+    public static function planRules(string $prefix = ''): array
+    {
+        $day = $prefix.'days.*.';
+
+        return [
+            $prefix.'name' => ['required', 'string', 'max:100'],
+            $prefix.'goal' => ['nullable', 'string', 'max:100'],
+            $prefix.'notes' => ['nullable', 'string', 'max:2000'],
+            // Optional: a plan without one never ends
+            $prefix.'duration_weeks' => ['nullable', 'integer', 'between:1,'.Plan::MAX_DURATION_WEEKS],
+            $prefix.'days' => ['present', 'array', 'max:14'],
+            $day.'name' => ['required', 'string', 'max:50'],
+            $day.'items' => ['present', 'array', 'max:30', new SupersetsAreNeighbours],
+            ...self::itemRules($day.'items.*.'),
+        ];
+    }
+
+    /**
+     * An item's values and its sets.
      *
      * @param  string  $item  the prefix of an item's fields, ending with a dot
      * @return array<string, array<int, mixed>>

@@ -249,7 +249,7 @@ Actions are tested directly (`SavePersonalExerciseTest.php`) and reused: `Import
 
 **Photos are paths, not URLs.** medialibrary builds URLs from `APP_URL`, which inside the container is not the browser's address. `ExercisePhotoResource` sends the path, which works wherever the React app is served (its server forwards `/storage` and `/api`) and keeps photos on the app's origin for the offline cache. `public/storage` is the `storage:link` symlink. The photos of a user's own exercise are private and come from the API instead: `/api/exercises/7/photos/31/large` ([C2.5.9](#c259-the-photos-of-an-exercise)).
 
-**Input** (`StoreExerciseRequest`): `name` (required, ≤ 100), `aliases`, `instructions` (lists of strings), `description`, `logging_type`, `equipment_id`, `youtube_url` (YouTube only), `muscles` (list of `{ "id": 6, "role": "primary" }`). `UpdateExerciseRequest` adds `sometimes` to each field; `muscles`, when sent, is the complete list.
+**Input** (`StoreExerciseRequest`): `name` (required, ≤ 100), `aliases`, `instructions` (lists of strings), `description`, `logging_type`, `equipment_id`, `youtube_url` (YouTube only, `Exercise::YOUTUBE_URL_PATTERN`, which the admin panel checks too), `muscles` (list of `{ "id": 6, "role": "primary" }`). `UpdateExerciseRequest` adds `sometimes` to each field; `muscles`, when sent, is the complete list.
 
 **One language per personal exercise** ([D2.4](../design/D2-decisions.md#d24-languages)). Texts are stored under the request's language and replace any other (`replaceTranslations()`): an Italian exercise edited with the app in English becomes English. Otherwise the stale Italian name would return when the app is switched back to Italian.
 
@@ -474,7 +474,7 @@ Export and import ([D3.5.8](../design/D3-data-model.md#d358-the-plan-file)): `Ex
 
 **Import reuses the save paths.** `ImportPlan` finds or creates each exercise (`SavePersonalExercise` for missing ones), then calls `SavePlan::create()` with references replaced by ids, all in one `DB::transaction()`; the nested actions' transactions become savepoints, so any failure undoes everything.
 
-**The editor's rules, re-prefixed.** `PlanRequest::itemRules($prefix)` returns an item's rules for any prefix: `'days.*.items.*.'` in the editor, `'plan.days.*.items.*.'` here. An item's `"exercise": "e1"` is checked with `Rule::in($refs)`, the references the file declares, read from the body before validation.
+**The editor's rules, re-prefixed.** `PlanRequest::planRules($prefix)` returns a plan's rules, its days and items without their ids and exercises, for any prefix: none in the editor, `'plan.'` here; `StoreExerciseRequest::fieldRules($prefix)` does the same for an exercise's name, texts and YouTube link, under `'exercises.*.'`. A limit changed there changes for both. An item's `"exercise": "e1"` is checked with `Rule::in($refs)`, the references the file declares, read from the body before validation.
 
 **201 set by hand.** A resource answers 201 only for a model it saw created (`wasRecentlyCreated`); this plan was created inside the action, so `->response()->setStatusCode(201)`.
 

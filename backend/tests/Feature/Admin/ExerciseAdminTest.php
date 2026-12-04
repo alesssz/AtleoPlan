@@ -105,6 +105,18 @@ it('requires an English name', function () {
         ->assertHasFormErrors(['translations.en.name' => 'required']);
 });
 
+it('accepts a YouTube link only, as the app does', function () {
+    Livewire::test(CreateExercise::class)
+        ->fillForm(['translations.en.name' => 'Plank', 'youtube_url' => 'https://vimeo.com/123'])
+        ->call('create')
+        ->assertHasFormErrors(['youtube_url' => 'regex']);
+
+    Livewire::test(CreateExercise::class)
+        ->fillForm(['translations.en.name' => 'Plank', 'youtube_url' => 'https://youtu.be/abc'])
+        ->call('create')
+        ->assertHasNoFormErrors();
+});
+
 it('opens an exercise by language and saves a reviewed translation', function () {
     // Four languages, as the import leaves them; three not reviewed
     $plank = libraryExercise('Plank', 'Plank frontale', [
