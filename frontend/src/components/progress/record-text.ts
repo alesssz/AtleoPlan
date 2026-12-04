@@ -6,15 +6,20 @@
  */
 import type { TFunction } from 'i18next'
 import type { LoggingType } from '@/api/exercises'
-import type { PersonalRecord } from '@/api/progress'
+import type { PersonalRecord, RecordKind } from '@/api/progress'
 import { durationText, formatDistance, weightIn } from '@/components/plans/plan-format'
 import { loggedSetText } from '@/components/workout/set-text'
 import { formatNumber, formatWeight, type WeightUnit } from '@/lib/format'
 
-export function recordName(record: PersonalRecord, loggingType: LoggingType, t: TFunction): string {
-  if (record.kind === 'heaviest') return t(`progress.records.kind.heaviest.${loggingType}`)
-  if (record.kind === 'longest') return t(`progress.records.kind.longest.${loggingType === 'distance' ? 'distance' : 'time'}`)
-  return t(`progress.records.kind.${record.kind}`)
+export function recordName(record: Pick<PersonalRecord, 'kind'>, loggingType: LoggingType, t: TFunction): string {
+  return kindName(record.kind, loggingType, t)
+}
+
+/** A kind's name for an exercise logged that way: "Heaviest added weight" for reps. */
+export function kindName(kind: RecordKind, loggingType: LoggingType, t: TFunction): string {
+  if (kind === 'heaviest') return t(`progress.records.kind.heaviest.${loggingType}`)
+  if (kind === 'longest') return t(`progress.records.kind.longest.${loggingType === 'distance' ? 'distance' : 'time'}`)
+  return t(`progress.records.kind.${kind}`)
 }
 
 export interface RecordText {
@@ -23,7 +28,10 @@ export interface RecordText {
   set: string | null
 }
 
-export function recordText(record: PersonalRecord, loggingType: LoggingType, unit: WeightUnit, language: string, t: TFunction): RecordText {
+/** A record's set: its weight as the API's text or as a number from the phone. */
+export type RecordSetValues = Omit<PersonalRecord['set'], 'weight_kg'> & { weight_kg: string | number | null }
+
+export function recordText(record: { kind: RecordKind, set: RecordSetValues }, loggingType: LoggingType, unit: WeightUnit, language: string, t: TFunction): RecordText {
   const { set } = record
   const setText = loggedSetText(set, loggingType, unit, language)
   const kilograms = Number(set.weight_kg ?? 0)

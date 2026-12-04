@@ -12,6 +12,7 @@ import { useCurrentUser } from '@/api/auth'
 import { useRecords } from '@/api/progress'
 import { EmptyState } from '@/components/EmptyState'
 import { ExerciseSearchBox } from '@/components/exercises/ExerciseSearchBox'
+import { EstimatedMaxInfo } from '@/components/progress/EstimatedMaxInfo'
 import { recordName, recordText } from '@/components/progress/record-text'
 import { RecentRecords } from '@/components/progress/RecentRecords'
 import { Button } from '@/components/ui/button'
@@ -80,7 +81,10 @@ export function ProgressRecordsPage() {
                 const text = recordText(record, exercise.logging_type, unit, language, t)
                 return (
                   <div key={record.kind} className="flex items-baseline justify-between gap-3">
-                    <dt className="text-sm text-muted-foreground">{recordName(record, exercise.logging_type, t)}</dt>
+                    <dt className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                      {recordName(record, exercise.logging_type, t)}
+                      {record.kind === 'e1rm' && <EstimatedMaxInfo />}
+                    </dt>
                     <dd className="text-right">
                       <span className="font-heading font-black tabular-nums">{text.value}</span>
                       <Link to={`/progress/history/${record.session.id}`} className="block text-xs text-muted-foreground hover:text-foreground">

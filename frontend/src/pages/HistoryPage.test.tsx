@@ -72,7 +72,7 @@ describe('HistoryDetailPage', () => {
     const lastBench = { exercise_id: 12, session_id: 'before', started_at: '2026-11-02T18:00:00Z', sets: [{ id: 'old', set_type: 'normal', weight_kg: '80.000', reps: 8, duration_seconds: null, distance_meters: null, completed_at: '2026-11-02T18:05:00Z' }] }
     fakeApi({
       'GET /api/user': signedInAs(),
-      'GET /api/sessions/session-1': { status: 200, body: { data: testSessionDetail({ feeling: 4, notes: 'Good pump.', started_at: local(11, 9, 18), finished_at: local(11, 9, 18, 45) }), meta: { last_sets: [lastBench] } } },
+      'GET /api/sessions/session-1': { status: 200, body: { data: testSessionDetail({ feeling: 4, notes: 'Good pump.', started_at: local(11, 9, 18), finished_at: local(11, 9, 18, 45) }), meta: { last_sets: [lastBench], records: [{ exercise_id: 12, kind: 'heaviest', set: { weight_kg: '85.000', reps: 5, duration_seconds: null, distance_meters: null }, session: { id: 'session-1', started_at: local(11, 9, 18) } }] } } },
     })
     renderRoutes(routes, '/progress/history/session-1')
 
@@ -83,6 +83,8 @@ describe('HistoryDetailPage', () => {
     // The bench press: 80 × 8 twice against once, better; the pull-ups
     // skipped, not counted
     expect(screen.getByText('Against last time:').parentElement).toHaveTextContent('Against last time: 1 better')
+    // The records it broke, as the server worked them out
+    expect(screen.getByRole('region', { name: '1 record broken' })).toHaveTextContent('Barbell Bench PressHeaviest weight · 85 kg')
     expect(screen.getByText('Felt: Good (4/5)')).toBeInTheDocument()
     expect(screen.getByText('Good pump.')).toBeInTheDocument()
     // The bench press: W1 40×10, then 1 and 2 at 80×8; the pull-ups skipped

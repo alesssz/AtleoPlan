@@ -5,10 +5,13 @@
  * exercise needs is missing: the backend would refuse the set. A race (reps
  * for time) drops the Last column for room at 360 px.
  */
-import { Check, Play } from 'lucide-react'
+import { Check, Play, Trophy } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { LoggingType } from '@/api/exercises'
 import type { SetType } from '@/api/plans'
+import type { RecordKind } from '@/api/progress'
+import { EstimatedMaxInfo } from '@/components/progress/EstimatedMaxInfo'
+import { kindName } from '@/components/progress/record-text'
 import { SetTypeSelect } from '@/components/plans/SetTypeSelect'
 import { Button } from '@/components/ui/button'
 import type { WeightUnit } from '@/lib/format'
@@ -86,9 +89,11 @@ interface SetRowProps {
    * shows from the tablet up, where it fits.
    */
   units?: boolean
+  /** The records this set broke, once ticked (live-records.ts); none for most. */
+  records?: readonly RecordKind[]
 }
 
-export function SetRow({ set, number, loggingType, unit, forTime, onToggle, onOpenStepper, onTypeChange, onStartStopwatch, stopwatch = null, upcoming = false, units = false }: SetRowProps) {
+export function SetRow({ set, number, loggingType, unit, forTime, onToggle, onOpenStepper, onTypeChange, onStartStopwatch, stopwatch = null, upcoming = false, units = false, records = [] }: SetRowProps) {
   const { t, i18n } = useTranslation()
   const language = i18n.language
   const name = number.warmUp ? t('workout.warmUpName', { number: number.number }) : t('workout.setName', { number: number.number })
@@ -102,7 +107,7 @@ export function SetRow({ set, number, loggingType, unit, forTime, onToggle, onOp
     <li
       id={`set-${set.id}`}
       aria-current={stopwatch === 'this' ? 'true' : upcoming ? 'step' : undefined}
-      className={cn('flex scroll-my-24 items-center gap-2 rounded-xl p-1 sm:gap-3', set.done && 'bg-primary/10', stopwatch === 'this' ? 'ring-2 ring-primary' : upcoming && 'ring-1 ring-primary/60')}
+      className={cn('flex scroll-my-24 flex-wrap items-center gap-2 rounded-xl p-1 sm:gap-3', set.done && 'bg-primary/10', stopwatch === 'this' ? 'ring-2 ring-primary' : upcoming && 'ring-1 ring-primary/60')}
     >
       <SetTypeSelect
         value={set.set_type}
@@ -161,6 +166,18 @@ export function SetRow({ set, number, loggingType, unit, forTime, onToggle, onOp
       >
         <Check aria-hidden="true" />
       </Button>
+      {/* On a line of its own under the set, as it is ticked: a status, so a
+          screen reader says it too. No pop without motion */}
+      {set.done && records.length > 0 && (
+        <div className="flex basis-full items-center gap-1.5 px-2 pb-1 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95">
+          {/* The ⓘ outside the status, which would read its name aloud too */}
+          <p role="status" className="flex items-center gap-1.5 text-sm font-bold text-success">
+            <Trophy aria-hidden="true" className="size-4 shrink-0" />
+            {t('workout.newRecord', { records: records.map(kind => kindName(kind, loggingType, t)).join(' · ') })}
+          </p>
+          {records.includes('e1rm') && <EstimatedMaxInfo />}
+        </div>
+      )}
     </li>
   )
 }

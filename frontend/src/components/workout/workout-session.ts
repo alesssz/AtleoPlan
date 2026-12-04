@@ -6,6 +6,7 @@
  */
 import type { Exercise, LoggingType } from '@/api/exercises'
 import type { Plan, PlanDay, PlanItem, PlanSet, SetType } from '@/api/plans'
+import type { PersonalRecord } from '@/api/progress'
 import type { LastSets, LoggedSet, SessionInput } from '@/api/sessions'
 import { formatNumber, type WeightUnit } from '@/lib/format'
 import { hasTimedSets } from '@/components/history/compare'
@@ -50,6 +51,12 @@ export interface WorkoutExercise {
    * done or offline; may be missing from a workout already stored.
    */
   previous?: LoggedSet[]
+  /**
+   * The records its sets must beat, of the kind it is done now
+   * (live-records.ts). Empty when never done that way or offline; may be
+   * missing from a workout already stored.
+   */
+  bests?: PersonalRecord[]
   /**
    * The user's note from the exercise's menu, sent as the exercise's `notes`.
    * May be missing from a workout already stored, which reads as no note.
@@ -202,7 +209,16 @@ export function isForTime(item: Pick<WorkoutExercise, 'plan_item' | 'exercise'>)
  * way, or offline.
  */
 function lastOfKind(lastSets: readonly LastSets[], exerciseId: number, timed: boolean): LoggedSet[] {
-  return lastSets.find(entry => entry.exercise_id === exerciseId && hasTimedSets(entry.sets) === timed)?.sets ?? []
+  return entryOfKind(lastSets, exerciseId, timed)?.sets ?? []
+}
+
+/** The records of that kind, sent with last time. */
+function bestsOfKind(lastSets: readonly LastSets[], exerciseId: number, timed: boolean): PersonalRecord[] {
+  return entryOfKind(lastSets, exerciseId, timed)?.bests ?? []
+}
+
+function entryOfKind(lastSets: readonly LastSets[], exerciseId: number, timed: boolean): LastSets | undefined {
+  return lastSets.find(entry => entry.exercise_id === exerciseId && hasTimedSets(entry.sets) === timed)
 }
 
 /**
@@ -217,7 +233,8 @@ export function startSession(plan: Plan, day: PlanDay, options: StartOptions): A
     plan_name: plan.name,
     day_name: day.name,
     exercises: day.items.map((item) => {
-      const last = lastOfKind(options.lastSets, item.exercise_id, item.exercise.logging_type === 'time' || isForTime({ plan_item: item, exercise: item.exercise }))
+      const timed = item.exercise.logging_type === 'time' || isForTime({ plan_item: item, exercise: item.exercise })
+      const last = lastOfKind(options.lastSets, item.exercise_id, timed)
       // A planned item without sets still gets one row to tick
       const planned: (PlanSet | null)[] = item.sets.length > 0 ? item.sets : [null]
       return {
@@ -228,6 +245,7 @@ export function startSession(plan: Plan, day: PlanDay, options: StartOptions): A
         rest_seconds: item.rest_seconds ?? options.defaultRestSeconds,
         sets: planned.map((set, index) => setFrom(set, last[index] ?? null, options)),
         previous: last,
+        bests: bestsOfKind(options.lastSets, item.exercise_id, timed),
       }
     }),
   }
@@ -276,6 +294,7 @@ export function exerciseFrom(exercise: Exercise, lastSets: LastSets[], options: 
     rest_seconds: options.defaultRestSeconds,
     sets: (last.length > 0 ? last : [null]).map(set => setFrom(null, set, options)),
     previous: last,
+    bests: bestsOfKind(lastSets, exercise.id, exercise.logging_type === 'time'),
   }
 }
 
@@ -293,7 +312,8 @@ export function exerciseFrom(exercise: Exercise, lastSets: LastSets[], options: 
 export function swappedExercise(current: WorkoutExercise, exercise: Exercise, lastSets: LastSets[], options: Pick<StartOptions, 'unit' | 'language'>): WorkoutExercise {
   // The new exercise's sets of last time, of the kind the plan item asks
   // for; empty when never done
-  const last = lastOfKind(lastSets, exercise.id, exercise.logging_type === 'time' || isForTime({ plan_item: current.plan_item, exercise }))
+  const timed = exercise.logging_type === 'time' || isForTime({ plan_item: current.plan_item, exercise })
+  const last = lastOfKind(lastSets, exercise.id, timed)
   return {
     ...current,
     exercise,
@@ -308,6 +328,7 @@ export function swappedExercise(current: WorkoutExercise, exercise: Exercise, la
       return { ...setFrom(target, last[index] ?? null, options), set_type: set.set_type }
     }),
     previous: last,
+    bests: bestsOfKind(lastSets, exercise.id, timed),
   }
 }
 
@@ -855,23 +876,32 @@ export function toSessionInput(session: ActiveSession, unit: WeightUnit, now: Da
       plan_item_id: item.plan_item?.id ?? null,
       superset_group: item.superset_group,
       notes: item.notes?.trim() || null,
-      sets: item.sets.filter(set => set.done).map((set) => {
-        const type = item.exercise.logging_type
-        const byReps = type === 'weight_reps' || type === 'reps'
-        const weight = parseDecimal(set.weight)
-        return {
-          id: set.id,
-          set_type: set.set_type,
-          weight_kg: weight === null ? null : toKilograms(weight, unit),
-          reps: byReps ? parseWhole(set.reps) : null,
-          // A timed exercise's seconds, or the time of reps done as fast as possible
-          duration_seconds: type === 'time' || isForTime(item) ? parseWhole(set.seconds) : null,
-          distance_meters: type === 'distance' ? parseWhole(set.meters) : null,
-          completed_at: set.completed_at ?? session.started_at,
-        }
-      }),
+      sets: doneSets(item, unit).map(set => ({ ...set, completed_at: set.completed_at ?? session.started_at })),
     })),
   }
+}
+
+/**
+ * An exercise's ticked sets as the server stores them: weights in
+ * kilograms, only the fields its logging type takes. For sending, and for
+ * the live records, which compare in kilograms as the server does.
+ */
+export function doneSets(item: WorkoutExercise, unit: WeightUnit): (Omit<LoggedSet, 'weight_kg' | 'completed_at'> & { weight_kg: number | null, completed_at: string | null })[] {
+  const type = item.exercise.logging_type
+  const byReps = type === 'weight_reps' || type === 'reps'
+  return item.sets.filter(set => set.done).map((set) => {
+    const weight = parseDecimal(set.weight)
+    return {
+      id: set.id,
+      set_type: set.set_type,
+      weight_kg: weight === null ? null : toKilograms(weight, unit),
+      reps: byReps ? parseWhole(set.reps) : null,
+      // A timed exercise's seconds, or the time of reps done as fast as possible
+      duration_seconds: type === 'time' || isForTime(item) ? parseWhole(set.seconds) : null,
+      distance_meters: type === 'distance' ? parseWhole(set.meters) : null,
+      completed_at: set.completed_at,
+    }
+  })
 }
 
 /** The sets of a workout that count, warm-ups excluded: done, and in all. */

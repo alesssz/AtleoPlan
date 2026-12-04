@@ -970,7 +970,9 @@ WorkoutPage              /session/:id: loads the workout from the phone; none �
 
 **Full screen, app-like.** `session/:id` sits inside `RequireAuth` beside `AppLayout` ([C1.5](#c15-routing)). The screen is an `h-dvh` column (the height the browser really shows, toolbars excluded): the bars stay put and only the middle scrolls, so ✕, Finish, the rest timer and Next are always in reach; `env(safe-area-inset-top)` clears the notch. Every part uses `WORKOUT_COLUMN`, the app's page margins (`px-5 sm:px-8 lg:px-12`) at full width. Buttons follow [D1.5](../design/D1-ui.md#d15-design-system): 48 px (`xl`), lime only for Finish workout, outlined for the rest, plain for icons. The middle is `relative` so the absolutely positioned `sr-only` "Rest over" text stays inside it instead of stretching the page.
 
-**Not built yet:** live records ([FEAT-5](../project/backlog.md#feat-5-new-records-during-a-workout)), and a notification when the rest ends in the background, postponed ([FEAT-3](../project/backlog.md#feat-3-workout-mode-and-home)). The summary after Finish: [C1.19](#c119-the-summary-and-history).
+**Live records** (`live-records.ts`): the records come with last time (`bests` on each entry of `last-sets`, of that entry's kind), so Start keeps them with it, offline too, and an exercise added or swapped gets its own. `recordsBySet()` scores the ticked sets, in kilograms (`doneSets()`, as they are sent), by `recordValues()`, the server's `FindRecords` rules kind by kind, and gives each row the kinds it broke: against the records, then against the sets before it. `live-records.test.ts` holds the server's cases. The summary lists `recordsBroken()`, each kind once with its best set; history, the server's `meta.records`.
+
+**Not built yet:** a notification when the rest ends in the background, postponed ([FEAT-3](../project/backlog.md#feat-3-workout-mode-and-home)). The summary after Finish: [C1.19](#c119-the-summary-and-history).
 
 ### C1.17.2 Starting: the plan becomes a workout
 
@@ -1488,7 +1490,7 @@ compareExercise(sets, previous, loggingType)
 - **A workout's page** is `useSession(id, language)` (names come translated). `meta.last_sets` carries last time for each exercise, counting only workouts **before** it ([C2.5.7](C2-backend.md#c257-the-workouts-endpoints)), fed to the same `compareWorkout()` as the summary. Sets are numbered with `setNumbers()` and written with `loggedSetText()`: one way of writing a set across the app.
 - **Delete** (`useDeleteSession`), from ⋯, removes the workout's cached copies, marks the lists and Home stale, and opens history.
 
-**Not built yet:** live records ([FEAT-5](../project/backlog.md#feat-5-new-records-during-a-workout)), the active plan's days ([FEAT-22](../project/backlog.md#feat-22-the-active-plans-days-on-progress)).
+**Not built yet:** the active plan's days ([FEAT-22](../project/backlog.md#feat-22-the-active-plans-days-on-progress)).
 
 ### C1.19.5 Editing a past workout
 

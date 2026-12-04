@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { ExerciseMenu } from './ExerciseMenu'
 import { SetHeader, SetRow } from './SetRow'
 import { canRemoveExercise, isForTime, setNumbers, type SetField, type WorkoutAction, type WorkoutExercise } from './workout-session'
+import { recordsBySet } from './live-records'
 
 // Add buttons are outlined like Previous and Next, with a lime ＋
 export const ADD_ICON = '[&_svg]:text-primary'
@@ -133,6 +134,7 @@ export function ExerciseBlock({ item, index, unit, summary, stopwatchFor, upcomi
   const forTime = isForTime(item)
   // W W 1 2 3: warm-ups numbered apart
   const numbers = setNumbers(item.sets)
+  const records = recordsBySet(item, unit)
 
   return (
     <section aria-labelledby={headingId}>
@@ -154,6 +156,7 @@ export function ExerciseBlock({ item, index, unit, summary, stopwatchFor, upcomi
             onStartStopwatch={() => dispatch({ type: 'startStopwatch', exercise: index, set: position, now: new Date().toISOString(), countdown })}
             stopwatch={stopwatchFor(set.id)}
             upcoming={set.id === upcomingId}
+            records={records.get(set.id)}
           />
         ))}
       </ol>

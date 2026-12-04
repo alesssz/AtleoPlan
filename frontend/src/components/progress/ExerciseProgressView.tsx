@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs } from '@/components/ui/tabs'
 import { formatNumber, formatWeight, type WeightUnit } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { EstimatedMaxInfo } from './EstimatedMaxInfo'
 import { bestOf, kindsOf, lowerIsBetter, progressOf, repsAtEachWeight, type ProgressKind, type WorkoutProgress } from './exercise-progress'
 
 const ExerciseChart = lazy(() => import('./ExerciseChart'))
@@ -79,7 +80,14 @@ export function ExerciseProgressView({ loggingType, workouts, unit }: ExercisePr
           <h2 id="best-title" className="text-xs font-bold tracking-wider text-muted-foreground uppercase">{t('progress.exercise.best')}</h2>
           <p className="font-heading text-2xl font-black tabular-nums sm:text-3xl">{setText(best)}</p>
           <p className="text-sm text-muted-foreground">
-            {estimated && `${t('progress.exercise.estimatedMax', { value: measureText(best) })} · `}
+            {estimated && (
+              <>
+                {t('progress.exercise.estimatedMax', { value: measureText(best) })}
+                {' '}
+                <EstimatedMaxInfo />
+                {' · '}
+              </>
+            )}
             {date.format(new Date(best.workout.session.started_at))}
           </p>
         </section>
@@ -88,7 +96,11 @@ export function ExerciseProgressView({ loggingType, workouts, unit }: ExercisePr
       {progress.length > 1 && (
         <section aria-labelledby="chart-title" className="flex flex-col gap-4 rounded-3xl border bg-card/60 p-5 sm:p-6">
           <div>
-            <h2 id="chart-title" className="font-heading text-lg font-extrabold tracking-tight">{measureName}</h2>
+            {/* The "i" beside the title, not in it: it would join the section's name */}
+            <div className="flex items-center gap-2">
+              <h2 id="chart-title" className="font-heading text-lg font-extrabold tracking-tight">{measureName}</h2>
+              {estimated && <EstimatedMaxInfo />}
+            </div>
             <p className="text-sm text-muted-foreground">{lowerIsBetter(kind) ? t('progress.exercise.lowerIsBetter') : t('progress.exercise.chartHint')}</p>
           </div>
           <Suspense fallback={<Skeleton className="h-52 w-full rounded-2xl" />}>

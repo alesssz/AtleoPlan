@@ -13,6 +13,7 @@ import { FormBanner } from '@/components/FormBanner'
 import { feelingName } from '@/components/history/feeling'
 import { SessionExercises } from '@/components/history/SessionExercises'
 import { compareWorkout, countVerdicts } from '@/components/history/compare'
+import { BrokenRecords } from '@/components/history/BrokenRecords'
 import { ComparisonSummary } from '@/components/history/ComparisonSummary'
 import { sessionTotals } from '@/components/history/totals'
 import { withPending } from '@/components/history/workout-edit'
@@ -134,6 +135,13 @@ function WorkoutDetail({ data }: WorkoutDetailProps) {
           <h2 id="workout-numbers" className="sr-only">{t('summary.numbersTitle')}</h2>
           <WorkoutStats totals={totals} />
           <ComparisonSummary count={countVerdicts(comparisons)} />
+          <BrokenRecords
+            unit={unit}
+            records={data.records.flatMap((record) => {
+              const exercise = session.exercises.find(item => item.exercise_id === record.exercise_id)?.exercise
+              return exercise ? [{ ...record, exercise }] : []
+            })}
+          />
         </section>
 
         {(session.feeling || session.notes) && (

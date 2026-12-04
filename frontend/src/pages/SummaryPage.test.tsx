@@ -78,6 +78,23 @@ describe('SummaryPage', () => {
     expect(fake.mock.calls.map(([path]) => path)).toEqual(['/api/user'])
   })
 
+  it('lists the records broken, worked out on the phone', async () => {
+    const plan = testPlan()
+    const withBests = { ...lastBench, bests: [{ kind: 'e1rm' as const, set: { weight_kg: '75.000', reps: 8, duration_seconds: null, distance_meters: null }, session: { id: 'old', started_at: '2026-11-02T18:00:00Z' } }] }
+    const started = startSession(plan, plan.days[0]!, { unit: 'kg', defaultRestSeconds: 90, lastSets: [withBests], language: 'en', now: new Date(2026, 10, 16, 18) })
+    const finished = [
+      { type: 'toggleSet', exercise: 0, set: 2, now: new Date(2026, 10, 16, 18, 8).toISOString() },
+      { type: 'finish', now: new Date(2026, 10, 16, 18, 40).toISOString() },
+    ].reduce((session, action) => workoutReducer(session, action as Parameters<typeof workoutReducer>[1]), started)
+    storeFinished({ id: finished.id, session: finished, input: toSessionInput(finished, 'kg', new Date(2026, 10, 16, 18, 40)), outcome: 'saved' })
+    fakeApi({ 'GET /api/user': signedInAs() })
+    renderRoutes(routes, `/session/${finished.id}/summary`)
+
+    const records = await screen.findByRole('region', { name: '1 record broken' })
+    // 80 × (1 + 8/30) = 101.3
+    expect(records).toHaveTextContent('Barbell Bench PressEstimated one-rep max · ~101 kg')
+  })
+
   it('saves the feeling and the notes with the workout, then opens Home', async () => {
     const { id } = finishDayA('saved')
     const fake = fakeApi({ 'GET /api/user': signedInAs(), [`PUT /api/sessions/${id}`]: { status: 200, body: { data: { id } } } })
