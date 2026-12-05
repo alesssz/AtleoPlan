@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SessionInput } from '@/api/sessions'
 import { addPending, loadPending } from '@/components/workout/session-storage'
 import { RequireAuth } from '@/routes/RequireAuth'
-import { fakeApi, renderRoutes, signedInAs, type FakeAnswer } from '@/test/auth-helpers'
+import { type FakeAnswer, fakeApi, ok, renderRoutes, signedInAs } from '@/test/auth-helpers'
 import { isServerReachable } from './http'
 import { QUEUE_RETRY_INTERVAL_MS } from './usePendingSessions'
 import { SERVER_CHECK_INTERVAL_MS } from './useServerWatch'
@@ -30,7 +30,7 @@ describe('useServerWatch', () => {
     // The queue's first round, at start, met no server
     await vi.waitFor(() => expect(isServerReachable()).toBe(false))
 
-    server = { status: 200, body: { data: { id: 'w-1' } } }
+    server = ok({ id: 'w-1' })
     await act(() => vi.advanceTimersByTimeAsync(SERVER_CHECK_INTERVAL_MS))
 
     await vi.waitFor(() => expect(loadPending()).toEqual({}))
@@ -47,7 +47,7 @@ describe('useServerWatch', () => {
     await screen.findByText('home')
     await vi.waitFor(() => expect(isServerReachable()).toBe(true))
 
-    answer = { status: 200, body: { data: { id: 'w-1' } } }
+    answer = ok({ id: 'w-1' })
     await act(() => vi.advanceTimersByTimeAsync(QUEUE_RETRY_INTERVAL_MS))
 
     await vi.waitFor(() => expect(loadPending()).toEqual({}))

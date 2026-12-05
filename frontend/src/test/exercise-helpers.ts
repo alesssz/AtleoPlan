@@ -6,7 +6,7 @@ import { vi } from 'vitest'
 import type { Equipment } from '@/api/equipment'
 import type { Exercise } from '@/api/exercises'
 import type { Muscle } from '@/api/muscles'
-import type { FakeAnswer } from './auth-helpers'
+import { ok, type FakeAnswer } from './auth-helpers'
 
 export const testMuscles: Muscle[] = [
   { id: 6, slug: 'chest', name: 'Chest' },
@@ -52,8 +52,8 @@ export function exercisePage(exercises: Exercise[], meta: { current_page?: numbe
 }
 
 export const fixedLists = {
-  'GET /api/muscles': { status: 200, body: { data: testMuscles } },
-  'GET /api/equipment': { status: 200, body: { data: testEquipment } },
+  'GET /api/muscles': ok(testMuscles),
+  'GET /api/equipment': ok(testEquipment),
 }
 
 export interface SentUpload {

@@ -16,8 +16,7 @@ uses(RefreshDatabase::class);
 
 it('deletes my plan with its days, and leaves me with no active plan', function () {
     $user = User::factory()->create();
-    $plan = Plan::factory()->for($user)->has(PlanDay::factory()->count(2), 'days')->create();
-    $user->activePlan()->associate($plan)->save();
+    $plan = Plan::factory()->activeFor($user)->withDays(days: 2, items: 0)->create();
 
     $this->actingAs($user)->deleteJson("/api/plans/{$plan->id}")->assertNoContent();
 
@@ -63,8 +62,7 @@ it('refuses to make active an archived plan, or someone else\'s', function () {
 
 it('archives a plan, which stops being the active one', function () {
     $user = User::factory()->create();
-    $plan = Plan::factory()->for($user)->create();
-    $user->activePlan()->associate($plan)->save();
+    $plan = Plan::factory()->activeFor($user)->create();
 
     $this->actingAs($user)->postJson("/api/plans/{$plan->id}/archive")
         ->assertOk()

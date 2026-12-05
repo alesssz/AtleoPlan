@@ -22,13 +22,10 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-8 Write a plan in a spreadsheet, and import it](#feat-8-write-a-plan-in-a-spreadsheet-and-import-it)
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
   - [FEAT-22 The active plan's days on Progress](#feat-22-the-active-plans-days-on-progress)
-- [FE](#fe)
-  - [FE-6 Helpers of the frontend's tests](#fe-6-helpers-of-the-frontends-tests)
 - [BE](#be)
   - [BE-7 Sign-up says that an address is taken](#be-7-sign-up-says-that-an-address-is-taken)
   - [BE-11 Exercise relations, plan changes and shapes written once](#be-11-exercise-relations-plan-changes-and-shapes-written-once)
   - [BE-12 Small helpers of the backend](#be-12-small-helpers-of-the-backend)
-  - [BE-13 Builders and factory states for the tests](#be-13-builders-and-factory-states-for-the-tests)
 
 ## How this page works
 
@@ -66,7 +63,7 @@ Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
-Code clean-up, a branch at a time between features, in this order: [BE-13](#be-13-builders-and-factory-states-for-the-tests) with [FE-6](#fe-6-helpers-of-the-frontends-tests); then [BE-11](#be-11-exercise-relations-plan-changes-and-shapes-written-once), [BE-12](#be-12-small-helpers-of-the-backend) and [OPS-11](#ops-11-backend-tests-in-parallel).
+Code clean-up, a branch at a time between features, in this order: [BE-11](#be-11-exercise-relations-plan-changes-and-shapes-written-once), [BE-12](#be-12-small-helpers-of-the-backend) and [OPS-11](#ops-11-backend-tests-in-parallel).
 
 ## OPS
 
@@ -205,18 +202,6 @@ Code clean-up, a branch at a time between features, in this order: [BE-13](#be-1
 
 **Recommended.** At the bottom of the Overview, after the records. Done when each day of the active plan shows its count, last time and durations, a day never done says so, and no active plan shows nothing.
 
-## FE
-
-### FE-6 Helpers of the frontend's tests
-
-**Priority:** low · **Kind:** tests · **Found:** 2026-12-04
-
-**What is missing.** `refresh()` copied in three test files; a whole logged set written out about 14 times, and an exercise's workouts built twice; the routes shaped like the app's in two files; `{ status: 200, body: { data } }` 79 times.
-
-**Where.** `ExercisesPage.test.tsx`, `PlanDetailPage.test.tsx`, `HomePage.test.tsx`; `workout-session.test.ts`, `WorkoutPage.test.tsx`, `exercise-progress.test.ts`, `ExerciseProgressPage.test.tsx`; `VerifyEmailPage.test.tsx`, `guards.test.tsx`; `src/test/`.
-
-**Recommended.** `refresh`, `testLoggedSet`, `testExerciseWorkout`, `appShapeRoutes` and `ok(data)` in `src/test/`.
-
 ## BE
 
 ### BE-7 Sign-up says that an address is taken
@@ -254,12 +239,3 @@ Code clean-up, a branch at a time between features, in this order: [BE-13](#be-1
 
 **Recommended.** One at a time, when touching those files: constants and methods on `ExercisePhotos`, request traits (`ReadsMoments`, `Paginates`), `MuscleRole::pivotRows()`, `LocalSort::byName()`.
 
-### BE-13 Builders and factory states for the tests
-
-**Priority:** low · **Kind:** tests · **Found:** 2026-12-04
-
-**What is missing.** "A finished workout with these sets" is built by three near-identical helpers (and inline in several tests); Pest helpers are global functions, so two of the same name would clash. A primary muscle is attached the long way 13 times, a plan with days and items about 10, a plan made active 10. Two identical uuid helpers; a plan's body typed five times.
-
-**Where.** `SessionReadApiTest.php` (28–37), `ProgressApiTest.php` (48–57), `RecordsTest.php` (28–37), `WorkoutTablesTest.php` (31–40); the factories; `tests/Pest.php`.
-
-**Recommended.** `WorkoutSessionFactory::withSets(Exercise, array $sets)`; `ExerciseFactory::withMuscle()`, `PlanFactory::withDays()` and `active()`; `uuid()` and `planBody()` in `tests/Pest.php`. C2.11 and H2 updated with them.

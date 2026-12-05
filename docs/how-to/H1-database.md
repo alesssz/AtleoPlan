@@ -125,10 +125,12 @@ When a new column must be filled for the rows already there, the same migration 
 Exercise::factory()->personal()->create();                // a state
 Exercise::factory()->for($barbell)->create();             // belongsTo
 Exercise::factory()->for($user, 'owner')->create();       // belongsTo with a relation name of its own
-Exercise::factory()->hasAttached($chest, ['role' => MuscleRole::Primary], 'muscles')->create();
+Exercise::factory()->withMuscle($chest)->create();        // a row in exercise_muscle, primary unless told
+Plan::factory()->activeFor($user)->withDays(days: 2, items: 3, sets: 4)->create();
+WorkoutSession::factory()->for($user)->withSets($bench, [['reps' => 8], ['reps' => 6]])->create();
 ```
 
-A factory used as a column's value creates the linked row only when the test gives none.
+A factory used as a column's value creates the linked row only when the test gives none. **A shape built in more than one test becomes a state** of its factory, as above. A state that changes another model takes it as an argument (`activeFor($user)`) and changes that very object: the test's `$user` would otherwise stay stale, and a request made as it would not see the change.
 
 **Seeders** hold reference data only (muscles, equipment) and the development account:
 

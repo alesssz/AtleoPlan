@@ -956,6 +956,8 @@ Inspecting the configuration in use and clearing caches: [H2.11](../how-to/H2-ba
 - **Query counts are asserted** where they matter: a whole plan, a page of the exercise list.
 - **Emails** are faked with `Notification::fake()`; `LanguageTest` reads the `array` mailer to check the real text per language.
 - **Datasets** have named keys, so failures read as sentences: `with data set "a link that is not YouTube"`.
+- **What many tests build is a factory state:** a workout with its sets (`WorkoutSessionFactory::withSets()`), an exercise's muscle (`withMuscle()`), a plan's days, items and sets (`withDays()`), the active plan (`activeFor($user)`), so a change to the tables is fixed in one place ([H1.5](../how-to/H1-database.md#h15-factories-and-seeders)).
+- **`tests/Pest.php` holds the helpers several files need:** `uuid()`, an id as a phone makes it, and `planBody()`, a plan as the editor sends it. A file's own helper is a global function too, so its name says its file's subject (`recordsWorkout()`): two of the same name would stop the whole suite.
 - **`tests/Feature/ExerciseLibrary/`** is the reference for an API with permissions: the list and its filters, the other endpoints with each refusal, the action without HTTP. **`tests/Feature/Admin/`** drives the panel's pages as Livewire components.
 
 ---

@@ -69,7 +69,7 @@ Copy `src/pages/LoginPage.tsx` ([C1.13.3](../concepts/C1-frontend.md#c1133-anato
 
 ## H3.5 Testing a page
 
-- **Render the real routes with a fake API:** `fakeApi({ 'GET /api/thing': { status: 200, body } })` and `renderRoutes(routes, '/thing')` from `src/test/auth-helpers.tsx`; `sentBody(fake, path)` reads what was sent. An exact query string as a key (`'GET /api/sessions?status=finished&page=2&per_page=20'`) wins over the bare path.
+- **Render the real routes with a fake API:** `fakeApi({ 'GET /api/thing': ok(thing) })` and `renderRoutes(routes, '/thing')` from `src/test/auth-helpers.tsx`, the data from the `test*()` builders of `src/test/` ([C1.13.6](../concepts/C1-frontend.md#c1136-testing-a-screen-with-the-api)); `sentBody(fake, path)` reads what was sent. An exact query string as a key (`'GET /api/sessions?status=finished&page=2&per_page=20'`) wins over the bare path.
 - **Use the page as a person would:** `userEvent`, queries by role and accessible name (`getByRole('button', { name: 'Save' })`), `findBy…` for what appears after an answer.
 - **A fake that changes with the server:** when an action changes the server's state, the answers read a variable the action's answer sets, or the page sees a server that contradicts itself.
 - **Plain modules** (reducers, conversions, formats) are tested as functions, with the moment passed in.

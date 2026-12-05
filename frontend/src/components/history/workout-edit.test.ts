@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { testExercise } from '@/test/exercise-helpers'
-import { testSessionDetail } from '@/test/session-helpers'
+import { testLoggedSet, testSessionDetail } from '@/test/session-helpers'
 import { addedSet, editedDetail, editFrom, editProblems, editToInput } from './workout-edit'
 
 describe('workout-edit', () => {
@@ -49,7 +49,7 @@ describe('workout-edit', () => {
 
   it('finds what the server would refuse: a required value empty, or out of range', () => {
     const session = testSessionDetail()
-    session.exercises.push({ id: 'se-3', exercise_id: 91, plan_item_id: null, superset_group: null, notes: null, exercise: testExercise({ id: 91, name: 'Plank', logging_type: 'time' }), sets: [{ id: 'ls-9', set_type: 'normal', weight_kg: null, reps: null, duration_seconds: 60, distance_meters: null, completed_at: session.started_at }] })
+    session.exercises.push({ id: 'se-3', exercise_id: 91, plan_item_id: null, superset_group: null, notes: null, exercise: testExercise({ id: 91, name: 'Plank', logging_type: 'time' }), sets: [testLoggedSet({ id: 'ls-9', weight_kg: null, reps: null, duration_seconds: 60, completed_at: session.started_at })] })
     const edit = editFrom(session, 'kg', 'en')
     expect(editProblems(edit, 'kg').size).toBe(0)
 
@@ -65,7 +65,7 @@ describe('workout-edit', () => {
 
   it('keeps the weight of a hold, and checks it as the others', () => {
     const session = testSessionDetail()
-    session.exercises.push({ id: 'se-3', exercise_id: 92, plan_item_id: null, superset_group: null, notes: null, exercise: testExercise({ id: 92, name: 'Plate Pinch', logging_type: 'time' }), sets: [{ id: 'ls-9', set_type: 'normal', weight_kg: '20.000', reps: null, duration_seconds: 45, distance_meters: null, completed_at: session.started_at }] })
+    session.exercises.push({ id: 'se-3', exercise_id: 92, plan_item_id: null, superset_group: null, notes: null, exercise: testExercise({ id: 92, name: 'Plate Pinch', logging_type: 'time' }), sets: [testLoggedSet({ id: 'ls-9', weight_kg: '20.000', reps: null, duration_seconds: 45, completed_at: session.started_at })] })
     const edit = editFrom(session, 'kg', 'en')
     expect(edit.exercises[2]!.sets[0]!.weight).toBe('20')
 
@@ -77,7 +77,7 @@ describe('workout-edit', () => {
 
   it('keeps a race\'s time, and requires it', () => {
     const session = testSessionDetail()
-    session.exercises[1]!.sets = [{ id: 'ls-7', set_type: 'normal', weight_kg: null, reps: 50, duration_seconds: 72, distance_meters: null, completed_at: session.started_at }]
+    session.exercises[1]!.sets = [testLoggedSet({ id: 'ls-7', weight_kg: null, reps: 50, duration_seconds: 72, completed_at: session.started_at })]
     const edit = editFrom(session, 'kg', 'en')
     expect(edit.exercises[1]!.forTime).toBe(true)
 

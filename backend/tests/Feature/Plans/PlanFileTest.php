@@ -8,7 +8,6 @@
  */
 
 use App\Enums\LoggingType;
-use App\Enums\MuscleRole;
 use App\Enums\SetType;
 use App\Models\Equipment;
 use App\Models\Exercise;
@@ -35,8 +34,7 @@ function planToExport(User $owner): Plan
     $chest = Muscle::factory()->create(['slug' => 'chest']);
     $bodyOnly = Equipment::factory()->create(['slug' => 'body-only']);
     // The public push-ups, with the id free-exercise-db gives them
-    $pushups = Exercise::factory()->create(['external_id' => 'Pushups', 'name' => ['en' => 'Pushups', 'it' => 'Piegamenti'], 'logging_type' => LoggingType::Reps, 'equipment_id' => $bodyOnly->id]);
-    $pushups->muscles()->attach($chest, ['role' => MuscleRole::Primary]);
+    $pushups = Exercise::factory()->withMuscle($chest)->create(['external_id' => 'Pushups', 'name' => ['en' => 'Pushups', 'it' => 'Piegamenti'], 'logging_type' => LoggingType::Reps, 'equipment_id' => $bodyOnly->id]);
     $frog = Exercise::factory()->for($owner, 'owner')->create(['name' => ['en' => 'Frog stand'], 'logging_type' => LoggingType::Time, 'instructions' => ['en' => ['Squat', 'Lean forward']]]);
 
     $plan = Plan::factory()->for($owner)->create(['name' => 'Calisthenics', 'goal' => 'Skills']);

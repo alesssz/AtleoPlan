@@ -5,6 +5,7 @@ import { clock } from './clock'
 import { testExercise } from '@/test/exercise-helpers'
 import { loggedSetText, workoutSetText } from './set-text'
 import { allSetsDone, canComplete, canRemoveExercise, canRemoveSet, countdownLeft, countSets, elapsedSeconds, nextInRound, stations, exerciseFrom, hasWorkLeft, isForTime, restLeft, setNumbers, startFreeSession, startSession, stopwatchSeconds, stopwatchTargetAt, supersetNext, swappedExercise, toSessionInput, upNext, workoutReducer, type ActiveSession, type WorkoutAction } from './workout-session'
+import { testLoggedSet } from '@/test/session-helpers'
 
 /** The moment the workout starts: 18:00 UTC. */
 const START = new Date('2026-11-09T18:00:00Z')
@@ -20,8 +21,8 @@ const lastBench: LastSets = {
   session_id: 'session-old',
   started_at: '2026-11-02T18:00:00Z',
   sets: [
-    { id: 'old-1', set_type: 'warm_up', weight_kg: '40.000', reps: 10, duration_seconds: null, distance_meters: null, completed_at: '2026-11-02T18:05:00Z' },
-    { id: 'old-2', set_type: 'normal', weight_kg: '82.500', reps: 8, duration_seconds: null, distance_meters: null, completed_at: '2026-11-02T18:08:00Z' },
+    testLoggedSet({ id: 'old-1', set_type: 'warm_up', weight_kg: '40.000', reps: 10, completed_at: '2026-11-02T18:05:00Z' }),
+    testLoggedSet({ id: 'old-2', weight_kg: '82.500', completed_at: '2026-11-02T18:08:00Z' }),
   ],
 }
 
@@ -727,8 +728,8 @@ describe('the exercise\'s menu: swap, skip, note', () => {
     session_id: 'session-old',
     started_at: '2026-11-02T18:00:00Z',
     sets: [
-      { id: 'old-3', set_type: 'warm_up', weight_kg: '12.000', reps: 12, duration_seconds: null, distance_meters: null, completed_at: '2026-11-02T18:05:00Z' },
-      { id: 'old-4', set_type: 'normal', weight_kg: '30.000', reps: 10, duration_seconds: null, distance_meters: null, completed_at: '2026-11-02T18:08:00Z' },
+      testLoggedSet({ id: 'old-3', set_type: 'warm_up', weight_kg: '12.000', reps: 12, completed_at: '2026-11-02T18:05:00Z' }),
+      testLoggedSet({ id: 'old-4', weight_kg: '30.000', reps: 10, completed_at: '2026-11-02T18:08:00Z' }),
     ],
   }
   /** The exercise swapped in for the bench press. */

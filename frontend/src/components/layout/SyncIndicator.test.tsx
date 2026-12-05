@@ -7,7 +7,7 @@ import { addPending, loadPending } from '@/components/workout/session-storage'
 import { request } from '@/lib/http'
 import { addPendingPreferences, loadPendingPreferences } from '@/lib/pending-preferences'
 import { sendPendingSessions } from '@/lib/pending-sessions'
-import { fakeApi, renderRoutes, type FakeAnswer } from '@/test/auth-helpers'
+import { type FakeAnswer, fakeApi, ok, renderRoutes } from '@/test/auth-helpers'
 import { ConnectionBanner } from './ConnectionBanner'
 import { SyncIndicator } from './SyncIndicator'
 
@@ -41,7 +41,7 @@ const body: SessionInput = {
   finished_at: '2026-11-16T19:00:00+01:00', duration_seconds: 3600, feeling: null, notes: null, exercises: [],
 }
 
-const saved: FakeAnswer = { status: 200, body: { data: { id: 'w-1' } } }
+const saved: FakeAnswer = ok({ id: 'w-1' })
 
 // The online state is TanStack Query's, shared by every test
 afterEach(() => {

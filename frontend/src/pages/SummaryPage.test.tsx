@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest'
 import type { LastSets, SessionInput } from '@/api/sessions'
 import { addPending, loadFinished, loadPending, storeFinished, type WorkoutOutcome } from '@/components/workout/session-storage'
 import { startSession, toSessionInput, workoutReducer } from '@/components/workout/workout-session'
-import { fakeApi, renderRoutes, sentBody, signedInAs } from '@/test/auth-helpers'
+import { fakeApi, ok, renderRoutes, sentBody, signedInAs } from '@/test/auth-helpers'
 import { testPlan } from '@/test/plan-helpers'
 import { SummaryPage } from './SummaryPage'
+import { testLoggedSet } from '@/test/session-helpers'
 
 /** The page, and stand-ins for where it goes. */
 const routes = [
@@ -21,8 +22,8 @@ const lastBench: LastSets = {
   session_id: 'session-old',
   started_at: '2026-11-09T18:00:00Z',
   sets: [
-    { id: 'old-1', set_type: 'warm_up', weight_kg: '40.000', reps: 10, duration_seconds: null, distance_meters: null, completed_at: '2026-11-09T18:05:00Z' },
-    { id: 'old-2', set_type: 'normal', weight_kg: '80.000', reps: 6, duration_seconds: null, distance_meters: null, completed_at: '2026-11-09T18:08:00Z' },
+    testLoggedSet({ id: 'old-1', set_type: 'warm_up', weight_kg: '40.000', reps: 10 }),
+    testLoggedSet({ id: 'old-2', reps: 6, completed_at: '2026-11-09T18:08:00Z' }),
   ],
 }
 
@@ -97,7 +98,7 @@ describe('SummaryPage', () => {
 
   it('saves the feeling and the notes with the workout, then opens Home', async () => {
     const { id } = finishDayA('saved')
-    const fake = fakeApi({ 'GET /api/user': signedInAs(), [`PUT /api/sessions/${id}`]: { status: 200, body: { data: { id } } } })
+    const fake = fakeApi({ 'GET /api/user': signedInAs(), [`PUT /api/sessions/${id}`]: ok({ id }) })
     const { router } = renderRoutes(routes, `/session/${id}/summary`)
     const user = userEvent.setup()
 

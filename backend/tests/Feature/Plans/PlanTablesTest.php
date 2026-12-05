@@ -30,13 +30,13 @@ uses(RefreshDatabase::class);
 function planWithOneItem(array $attributes = []): Plan
 {
     return Plan::factory()
-        ->has(PlanDay::factory()->has(PlanItem::factory()->has(PlanSet::factory()->count(2), 'sets'), 'items'), 'days')
+        ->withDays(sets: 2)
         ->create($attributes);
 }
 
 it('makes a UUID for a plan, or keeps the one sent by the device', function () {
     $made = Plan::factory()->create();
-    $sent = (string) Str::uuid7();
+    $sent = uuid();
     $kept = Plan::factory()->create(['id' => $sent]);
 
     expect(Str::isUuid($made->id))->toBeTrue()
@@ -117,7 +117,7 @@ it('refuses a range of reps upside down, and an RPE outside 1–10', function (a
 
 it('reaches every item of a plan through its days in one query', function () {
     $plan = Plan::factory()
-        ->has(PlanDay::factory()->count(2)->has(PlanItem::factory()->count(2), 'items'), 'days')
+        ->withDays(days: 2, items: 2)
         ->create();
     // Another plan's items must not count
     planWithOneItem();

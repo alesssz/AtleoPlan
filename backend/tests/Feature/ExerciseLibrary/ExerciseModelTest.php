@@ -86,7 +86,7 @@ it('lists its muscles with their role, and its equipment', function () {
 });
 
 it('hides a deleted exercise but keeps it for plans and history', function () {
-    $exercise = Exercise::factory()->hasAttached(Muscle::factory(), ['role' => MuscleRole::Primary], 'muscles')->create();
+    $exercise = Exercise::factory()->withMuscle()->create();
 
     $exercise->delete();
 
@@ -97,7 +97,7 @@ it('hides a deleted exercise but keeps it for plans and history', function () {
 });
 
 it('removes the muscle rows when an exercise is deleted for good', function () {
-    $exercise = Exercise::factory()->hasAttached(Muscle::factory()->count(2), ['role' => MuscleRole::Secondary], 'muscles')->create();
+    $exercise = Exercise::factory()->withMuscle(Muscle::factory()->count(2), MuscleRole::Secondary)->create();
 
     $exercise->forceDelete();
 
@@ -115,7 +115,7 @@ it('refuses to delete a user who still owns exercises', function () {
 it('refuses to delete a muscle or equipment still in use', function () {
     $barbell = Equipment::factory()->create();
     $chest = Muscle::factory()->create();
-    Exercise::factory()->for($barbell)->hasAttached($chest, ['role' => MuscleRole::Primary], 'muscles')->create();
+    Exercise::factory()->for($barbell)->withMuscle($chest)->create();
 
     expect(fn () => DB::transaction(fn () => $chest->delete()))->toThrow(QueryException::class, 'Foreign key violation');
     expect(fn () => DB::transaction(fn () => $barbell->delete()))->toThrow(QueryException::class, 'Foreign key violation');
@@ -131,7 +131,7 @@ it('refuses a logging type outside the list', function () {
 
 it('refuses a muscle twice on the same exercise', function () {
     $chest = Muscle::factory()->create();
-    $exercise = Exercise::factory()->hasAttached($chest, ['role' => MuscleRole::Primary], 'muscles')->create();
+    $exercise = Exercise::factory()->withMuscle($chest)->create();
 
     // The primary key is the pair (exercise_id, muscle_id)
     expect(fn () => DB::transaction(fn () => $exercise->muscles()->attach($chest, ['role' => MuscleRole::Secondary])))

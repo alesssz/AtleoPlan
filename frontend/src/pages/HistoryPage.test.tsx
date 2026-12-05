@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { WorkoutSession } from '@/api/sessions'
 import { fakeApi, renderRoutes, signedInAs } from '@/test/auth-helpers'
-import { testSessionDetail, testWorkoutSession } from '@/test/session-helpers'
+import { testLoggedSet, testSessionDetail, testWorkoutSession } from '@/test/session-helpers'
 import { HistoryDetailPage } from './HistoryDetailPage'
 import { HistoryPage } from './HistoryPage'
 
@@ -69,7 +69,7 @@ describe('HistoryPage', () => {
 describe('HistoryDetailPage', () => {
   it('shows a workout: its numbers, each exercise against last time, how it felt, the sets', async () => {
     // Last time, the bench press once at 80 × 8: the same best set, fewer reps
-    const lastBench = { exercise_id: 12, session_id: 'before', started_at: '2026-11-02T18:00:00Z', sets: [{ id: 'old', set_type: 'normal', weight_kg: '80.000', reps: 8, duration_seconds: null, distance_meters: null, completed_at: '2026-11-02T18:05:00Z' }] }
+    const lastBench = { exercise_id: 12, session_id: 'before', started_at: '2026-11-02T18:00:00Z', sets: [testLoggedSet({ id: 'old', completed_at: '2026-11-02T18:05:00Z' })] }
     fakeApi({
       'GET /api/user': signedInAs(),
       'GET /api/sessions/session-1': { status: 200, body: { data: testSessionDetail({ feeling: 4, notes: 'Good pump.', started_at: local(11, 9, 18), finished_at: local(11, 9, 18, 45) }), meta: { last_sets: [lastBench], records: [{ exercise_id: 12, kind: 'heaviest', set: { weight_kg: '85.000', reps: 5, duration_seconds: null, distance_meters: null }, session: { id: 'session-1', started_at: local(11, 9, 18) } }] } } },

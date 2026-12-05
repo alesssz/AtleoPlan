@@ -5,10 +5,11 @@ import type { SessionInput } from '@/api/sessions'
 import { loadActiveSession, loadFinished, loadPending, storeActiveSession } from '@/components/workout/session-storage'
 import { exerciseFrom, startFreeSession, startSession } from '@/components/workout/workout-session'
 import { fakeAudio } from '@/test/audio-helpers'
-import { fakeApi, renderRoutes, sentBody, signedInAs } from '@/test/auth-helpers'
+import { fakeApi, ok, renderRoutes, sentBody, signedInAs } from '@/test/auth-helpers'
 import { exercisePage, testExercise } from '@/test/exercise-helpers'
 import { testPlan } from '@/test/plan-helpers'
 import { WorkoutPage } from './WorkoutPage'
+import { testLoggedSet } from '@/test/session-helpers'
 
 /** The page, and a stand-in for the plan's page it returns to. */
 const routes = [
@@ -74,7 +75,7 @@ describe('WorkoutPage', () => {
       exercise_id: 12,
       session_id: 'before',
       started_at: '2026-11-09T18:00:00Z',
-      sets: [{ id: 'old', set_type: 'normal' as const, weight_kg: '80.000', reps: 8, duration_seconds: null, distance_meters: null, completed_at: '2026-11-09T18:05:00Z' }],
+      sets: [testLoggedSet({ id: 'old' })],
       bests: [record('e1rm', '75.000', 8), record('heaviest', '78.000', 5)],
     }
     const session = startSession(plan, plan.days[0]!, { unit: 'kg', defaultRestSeconds: 90, lastSets: [lastBench], language: 'en', now: new Date() })
@@ -340,11 +341,11 @@ describe('WorkoutPage', () => {
   it('starts a free workout empty, adds exercises from the library with last time\'s sets', async () => {
     const session = startFreeSession(new Date())
     storeActiveSession(session)
-    const lastSquat = { exercise_id: 40, session_id: 'old', started_at: '2026-11-02T18:00:00Z', sets: [{ id: 'old-1', set_type: 'normal', weight_kg: '100.000', reps: 5, duration_seconds: null, distance_meters: null, completed_at: '2026-11-02T18:05:00Z' }] }
+    const lastSquat = { exercise_id: 40, session_id: 'old', started_at: '2026-11-02T18:00:00Z', sets: [testLoggedSet({ id: 'old-1', weight_kg: '100.000', reps: 5, completed_at: '2026-11-02T18:05:00Z' })] }
     fakeApi({
       'GET /api/user': signedInAs(),
       'GET /api/exercises': exercisePage([testExercise(), testExercise({ id: 40, name: 'Barbell Squat', photos: [] })]),
-      'GET /api/sessions/last-sets': { status: 200, body: { data: [lastSquat] } },
+      'GET /api/sessions/last-sets': ok([lastSquat]),
     })
     renderRoutes(routes, `/session/${session.id}`)
     const user = userEvent.setup()
@@ -411,7 +412,7 @@ describe('WorkoutPage', () => {
     const fake = fakeApi({
       'GET /api/user': signedInAs(),
       'GET /api/exercises': exercisePage([testExercise(), testExercise({ id: 50, name: 'Dumbbell Bench Press', photos: [] })]),
-      'GET /api/sessions/last-sets': { status: 200, body: { data: [] } },
+      'GET /api/sessions/last-sets': ok([]),
     })
     renderRoutes(routes, `/session/${session.id}`)
     const user = userEvent.setup()
@@ -461,7 +462,7 @@ describe('WorkoutPage', () => {
 
   it('times a hold with the stopwatch, which fills the set and ticks it', async () => {
     // A free workout with a dead hang; last time 45 seconds, which fills the set
-    const lastHang = { exercise_id: 90, session_id: 'session-old', started_at: '2026-11-02T18:00:00Z', sets: [{ id: 'old-1', set_type: 'normal' as const, weight_kg: null, reps: null, duration_seconds: 45, distance_meters: null, completed_at: '2026-11-02T18:05:00Z' }] }
+    const lastHang = { exercise_id: 90, session_id: 'session-old', started_at: '2026-11-02T18:00:00Z', sets: [testLoggedSet({ id: 'old-1', weight_kg: null, reps: null, duration_seconds: 45, completed_at: '2026-11-02T18:05:00Z' })] }
     const session = startFreeSession(new Date())
     session.exercises = [exerciseFrom(testExercise({ id: 90, name: 'Dead Hang', logging_type: 'time' }), [lastHang], { unit: 'kg', language: 'en', defaultRestSeconds: 90 })]
     storeActiveSession(session)
@@ -686,7 +687,7 @@ describe('WorkoutPage', () => {
     fakeApi({
       'GET /api/user': signedInAs(),
       'GET /api/exercises': exercisePage([testExercise({ id: 40, name: 'Barbell Squat', photos: [] })]),
-      'GET /api/sessions/last-sets': { status: 200, body: { data: [] } },
+      'GET /api/sessions/last-sets': ok([]),
     })
     renderRoutes(routes, `/session/${session.id}`)
     const user = userEvent.setup()
@@ -782,7 +783,7 @@ describe('WorkoutPage', () => {
     const plan = testPlan()
     const bench = plan.days[0]!.items[0]!
     const day = { id: 'day-c', name: 'Day C', items: [{ ...bench, id: 'item-race', exercise_id: 50, exercise: testExercise({ id: 50, name: 'Pushups', logging_type: 'reps' as const, photos: [] }), for_time: true, sets: [{ ...bench.sets[2]!, target_reps_min: 50, target_reps_max: 50, target_weight_kg: null }] }] }
-    const last = [{ exercise_id: 50, session_id: 'old', started_at: '2026-11-02T18:00:00Z', sets: [{ id: 'old-1', set_type: 'normal' as const, weight_kg: null, reps: 50, duration_seconds: 72, distance_meters: null, completed_at: '2026-11-02T18:05:00Z' }] }]
+    const last = [{ exercise_id: 50, session_id: 'old', started_at: '2026-11-02T18:00:00Z', sets: [testLoggedSet({ id: 'old-1', weight_kg: null, reps: 50, duration_seconds: 72, completed_at: '2026-11-02T18:05:00Z' })] }]
     const session = startSession(plan, day, { unit: 'kg', defaultRestSeconds: 90, lastSets: last, language: 'en', now: new Date() })
     storeActiveSession(session)
     fakeApi({ 'GET /api/user': signedInAs() })

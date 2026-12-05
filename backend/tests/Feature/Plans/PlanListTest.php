@@ -5,7 +5,6 @@
  * with who may see what.
  */
 
-use App\Enums\MuscleRole;
 use App\Models\Equipment;
 use App\Models\Exercise;
 use App\Models\Muscle;
@@ -34,11 +33,10 @@ it('lists only my plans, the active one first, then the most recently changed', 
     // So that updated_at differs between plans
     $old = Plan::factory()->for($user)->create(['name' => 'Old']);
     $this->travel(1)->hours();
-    $active = Plan::factory()->for($user)->create(['name' => 'Active']);
+    $active = Plan::factory()->activeFor($user)->create(['name' => 'Active']);
     $this->travel(1)->hours();
     $recent = Plan::factory()->for($user)->create(['name' => 'Recent']);
     Plan::factory()->create(['name' => 'Someone else\'s']);
-    $user->activePlan()->associate($active)->save();
 
     $this->actingAs($user)->getJson('/api/plans')
         ->assertOk()
@@ -48,7 +46,7 @@ it('lists only my plans, the active one first, then the most recently changed', 
 
 it('sends each plan with its number of days, not the days', function () {
     $user = User::factory()->create();
-    Plan::factory()->for($user)->has(PlanDay::factory()->count(3), 'days')->create();
+    Plan::factory()->for($user)->withDays(days: 3, items: 0)->create();
 
     $plan = $this->actingAs($user)->getJson('/api/plans')->assertOk()->json('data.0');
 
@@ -96,7 +94,7 @@ it('shows a whole plan: days, exercises and sets in order', function () {
     $barbell = Equipment::factory()->create(['slug' => 'barbell']);
     $chest = Muscle::factory()->create(['slug' => 'chest']);
     $bench = Exercise::factory()->for($barbell)
-        ->hasAttached($chest, ['role' => MuscleRole::Primary], 'muscles')
+        ->withMuscle($chest)
         ->create(['name' => ['en' => 'Bench press']]);
     $plan = Plan::factory()->for($user)->create(['name' => 'Push Pull Legs', 'goal' => 'Hypertrophy']);
     $pull = PlanDay::factory()->for($plan)->create(['name' => 'Day B – Pull', 'position' => 1]);
@@ -145,7 +143,7 @@ it('gives each day the estimate Home gives, on the rest of the user asking', fun
 
 it('still shows an exercise deleted since it was put in the plan', function () {
     $user = User::factory()->create();
-    $plan = Plan::factory()->for($user)->has(PlanDay::factory()->has(PlanItem::factory(), 'items'), 'days')->create();
+    $plan = Plan::factory()->for($user)->withDays()->create();
     $plan->days[0]->items[0]->exercise->delete();
 
     $this->actingAs($user)->getJson("/api/plans/{$plan->id}")
@@ -155,9 +153,9 @@ it('still shows an exercise deleted since it was put in the plan', function () {
 
 it('reads a whole plan in the same number of queries, whatever its size', function () {
     $user = User::factory()->create();
-    $small = Plan::factory()->for($user)->has(PlanDay::factory()->has(PlanItem::factory(), 'items'), 'days')->create();
+    $small = Plan::factory()->for($user)->withDays()->create();
     $large = Plan::factory()->for($user)
-        ->has(PlanDay::factory()->count(4)->has(PlanItem::factory()->count(5)->has(PlanSet::factory()->count(4), 'sets'), 'items'), 'days')
+        ->withDays(days: 4, items: 5, sets: 4)
         ->create();
 
     // The setup's queries do not count

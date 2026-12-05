@@ -3,7 +3,7 @@
  * and a page drawn with the app's providers. Tests never call a real server.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router'
 import { vi } from 'vitest'
 import type { User } from '@/api/auth'
@@ -66,12 +66,28 @@ export function fakeApi(answers: Record<string, FakeAnswer | 'network' | (() => 
   return fake
 }
 
+/** A 200 as the backend wraps a resource: `{ data }`. */
+export function ok(data: unknown): FakeAnswer {
+  return { status: 200, body: { data } }
+}
+
 /**
  * The answer of GET /api/user for a signed-in user, as the backend wraps it.
  * @param user the user; testUser when not given
  */
 export function signedInAs(user: User = testUser): FakeAnswer {
-  return { status: 200, body: { data: user } }
+  return ok(user)
+}
+
+/**
+ * Refreshes a query as a later visit would, and lets the page draw what came:
+ * TanStack Query tells it on the next task.
+ */
+export async function refresh(queryClient: QueryClient, queryKey: readonly unknown[]) {
+  await act(async () => {
+    await queryClient.refetchQueries({ queryKey })
+    await new Promise(resolve => setTimeout(resolve, 0))
+  })
 }
 
 /** The answer of GET /api/user for a visitor. */

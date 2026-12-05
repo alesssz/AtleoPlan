@@ -161,8 +161,8 @@ frontend/
     │                       useWakeLock, usePendingSessions, useSyncState, useServerWatch)
     ├── theme/              theme logic, context, provider, hook
     └── test/               setup.ts; fake API and page rendering (auth-helpers.tsx); AppSelect's choose() and
-                            optionsOf() (select-helpers.ts); fixtures per area
-                            (exercise-, plan-, session-helpers.ts)
+                            optionsOf() (select-helpers.ts); the guarded routes (route-helpers.tsx); fixtures per
+                            area (exercise-, plan-, session-helpers.ts)
 ```
 
 **Naming.**
@@ -522,6 +522,10 @@ Tests never call a real server. `src/test/auth-helpers.tsx` provides:
 - **`fakeApi({ 'POST /api/auth/login': { status: 200, body: {} } })`**: replaces `fetch` with a table of answers; a function value answers differently per call; `'network'` fails as offline. A key with a query string matches before the bare path.
 - **`renderRoutes(routes, '/login')`**: the real providers around the routes, with a fresh cache.
 - **`sentBody(fake, path)`**: the body of the first call to `path` that sent one (a page often reads before it writes).
+- **`ok(data)`**: a 200 wrapped as the backend wraps a resource, `{ data }`; `signedInAs()` is `ok(user)` for `GET /api/user`.
+- **`refresh(queryClient, key)`**: refetches as a later visit would and lets the page draw the answer, for "a refresh that finds no server keeps the data on screen".
+
+The data the API sends is built by `src/test/exercise-helpers.ts`, `plan-helpers.ts` and `session-helpers.ts` (`testLoggedSet()`, 80 kg × 8; `testExerciseWorkout(day, sets)`, an exercise's workout as Progress reads it), each field overridable. `src/test/route-helpers.tsx` has `appShapeRoutes`, the router's shape with the real guards around placeholder pages.
 
 **A fake that remembers.** When a test changes server state, later answers must change with it, or the app sees a contradictory server and the test turns flaky. Answers read a variable the mutating answer sets: `'GET /api/user': () => (signedOut ? visitor : signedInAs())` (`ProfilePage.test.tsx`).
 

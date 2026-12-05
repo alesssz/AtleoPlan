@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { PlanInput } from '@/api/plans'
-import { fakeApi, renderRoutes, sentBody, signedInAs, testUser } from '@/test/auth-helpers'
+import { fakeApi, ok, renderRoutes, sentBody, signedInAs, testUser } from '@/test/auth-helpers'
 import { choose, optionsOf } from '@/test/select-helpers'
 import { exercisePage, fixedLists, testExercise } from '@/test/exercise-helpers'
 import { testPlan, testPlanItem, testPlanSet } from '@/test/plan-helpers'
@@ -21,7 +21,7 @@ const routes = [
 const library = exercisePage([testExercise(), testExercise({ id: 40, name: 'Barbell Squat', photos: [] })])
 
 /** The answer of GET /api/plans/plan-ppl: the test plan. */
-const savedPlan = { status: 200, body: { data: testPlan() } }
+const savedPlan = ok(testPlan())
 
 /** The answer of PUT /api/plans/plan-ppl: saved, changed nowhere else. */
 const savedAgain = { status: 200, body: { data: testPlan(), meta: { changed_elsewhere: false } } }
@@ -95,7 +95,7 @@ describe('PlanEditorPage', () => {
         testPlanItem({ id: 'item-squat', exercise_id: 40, exercise: testExercise({ id: 40, name: 'Barbell Squat', photos: [] }) }),
       ] }],
     })
-    fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/plans/plan-ppl': { status: 200, body: { data: withRpe } } })
+    fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/plans/plan-ppl': ok(withRpe) })
     renderRoutes(routes, '/plans/plan-ppl/edit')
     const user = userEvent.setup()
 
@@ -270,7 +270,7 @@ describe('PlanEditorPage', () => {
   it('opens a plan saved with a duration the chips do not offer on Other, with its weeks', async () => {
     fakeApi({
       'GET /api/user': signedInAs(),
-      'GET /api/plans/plan-ppl': { status: 200, body: { data: testPlan({ duration_weeks: 6 }) } },
+      'GET /api/plans/plan-ppl': ok(testPlan({ duration_weeks: 6 })),
     })
     renderRoutes(routes, '/plans/plan-ppl/edit')
 
@@ -281,7 +281,7 @@ describe('PlanEditorPage', () => {
   it('puts a long plan\'s days in a menu in the exercises step, marking a day that needs fixing', async () => {
     const base = testPlan()
     const days = Array.from({ length: 8 }, (_, index) => ({ id: `day-${index + 1}`, name: `Day ${index + 1}`, items: base.days[0]?.items ?? [] }))
-    fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/plans/plan-ppl': { status: 200, body: { data: { ...base, days } } } })
+    fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/plans/plan-ppl': ok({ ...base, days }) })
     const { router } = renderRoutes(routes, '/plans/plan-ppl/edit')
     const user = userEvent.setup()
 
@@ -511,7 +511,7 @@ describe('PlanEditorPage', () => {
       const fake = fakeApi({
         'GET /api/user': signedInAs(),
         'GET /api/plans/plan-ppl': savedPlan,
-        'GET /api/exercises/12': { status: 200, body: { data: testExercise() } },
+        'GET /api/exercises/12': ok(testExercise()),
         'PUT /api/plans/plan-ppl': savedAgain,
       })
       // The exercise's page first, as a person gets there
@@ -542,7 +542,7 @@ describe('PlanEditorPage', () => {
       fakeApi({
         'GET /api/user': signedInAs(),
         'GET /api/plans/plan-ppl': savedPlan,
-        'GET /api/exercises/12': { status: 200, body: { data: testExercise() } },
+        'GET /api/exercises/12': ok(testExercise()),
       })
       renderRoutes(routes, '/plans/plan-ppl/edit?add=12&day=2')
 
@@ -554,7 +554,7 @@ describe('PlanEditorPage', () => {
     })
 
     it('starts a new plan with it', async () => {
-      fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/exercises/12': { status: 200, body: { data: testExercise() } } })
+      fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/exercises/12': ok(testExercise()) })
       renderRoutes(routes, '/plans/new?add=12&day=1')
 
       expect(await screen.findByRole('tab', { name: 'Day A' })).toHaveAttribute('aria-selected', 'true')
@@ -580,8 +580,8 @@ describe('PlanEditorPage', () => {
       plan.days[1]!.items = Array.from({ length: 30 }, (_, index) => testPlanItem({ id: `item-${index}`, exercise_id: 40, exercise: testExercise({ id: 40, name: 'Barbell Squat' }) }))
       fakeApi({
         'GET /api/user': signedInAs(),
-        'GET /api/plans/plan-ppl': { status: 200, body: { data: plan } },
-        'GET /api/exercises/12': { status: 200, body: { data: testExercise() } },
+        'GET /api/plans/plan-ppl': ok(plan),
+        'GET /api/exercises/12': ok(testExercise()),
       })
       renderRoutes(routes, '/plans/plan-ppl/edit?add=12&day=2')
 

@@ -1,22 +1,13 @@
-import type { QueryClient } from '@tanstack/react-query'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { loadActiveSession, storeActiveSession } from '@/components/workout/session-storage'
 import { startSession } from '@/components/workout/workout-session'
 import { dayKey } from '@/lib/calendar'
-import { fakeApi, renderRoutes, sentBody, signedInAs, testUser, type FakeAnswer } from '@/test/auth-helpers'
+import { type FakeAnswer, fakeApi, ok, refresh, renderRoutes, sentBody, signedInAs, testUser } from '@/test/auth-helpers'
 import { choose } from '@/test/select-helpers'
 import { testPlan, testPlanItem } from '@/test/plan-helpers'
 import { PlanDetailPage } from './PlanDetailPage'
-
-/** Refreshes a query as a later visit would, and lets the page draw what came: TanStack Query tells it on the next task. */
-async function refresh(queryClient: QueryClient, queryKey: readonly unknown[]) {
-  await act(async () => {
-    await queryClient.refetchQueries({ queryKey })
-    await new Promise(resolve => setTimeout(resolve, 0))
-  })
-}
 
 /** The page, and plain stand-ins for where its links go. */
 const routes = [
@@ -28,7 +19,7 @@ const routes = [
 
 /** The answer of GET /api/plans/plan-ppl: the test plan, changed as asked. */
 function planAnswer(changes: Parameters<typeof testPlan>[0] = {}) {
-  return { status: 200, body: { data: testPlan(changes) } }
+  return ok(testPlan(changes))
 }
 
 /** A plan file, as the export answers: its content does not matter here. */
@@ -233,7 +224,7 @@ describe('PlanDetailPage', () => {
       'GET /api/plans/plan-ppl': () => planAnswer({ is_active: active }),
       'POST /api/plans/plan-ppl/activate': () => {
         active = true
-        return { status: 200, body: { data: {} } }
+        return ok({})
       },
     })
     renderRoutes(routes, '/plans/plan-ppl')
@@ -257,7 +248,7 @@ describe('PlanDetailPage', () => {
     const fake = fakeApi({
       'GET /api/user': signedInAs(),
       'GET /api/plans/plan-ppl': planAnswer({ duration_weeks: 4, starts_on: '2026-01-05' }),
-      'POST /api/plans/plan-ppl/activate': { status: 200, body: { data: {} } },
+      'POST /api/plans/plan-ppl/activate': ok({}),
     })
     renderRoutes(routes, '/plans/plan-ppl')
 
@@ -273,7 +264,7 @@ describe('PlanDetailPage', () => {
     const fake = fakeApi({
       'GET /api/user': signedInAs(),
       'GET /api/plans/plan-ppl': planAnswer({ duration_weeks: 4, starts_on: '2026-01-05' }),
-      'POST /api/plans/plan-ppl/activate': { status: 200, body: { data: {} } },
+      'POST /api/plans/plan-ppl/activate': ok({}),
     })
     renderRoutes(routes, '/plans/plan-ppl')
 
@@ -290,7 +281,7 @@ describe('PlanDetailPage', () => {
       'GET /api/plans/plan-ppl': () => planAnswer({ archived_at: archivedAt }),
       'POST /api/plans/plan-ppl/archive': () => {
         archivedAt = '2026-11-07T10:00:00.000000Z'
-        return { status: 200, body: { data: {} } }
+        return ok({})
       },
     })
     renderRoutes(routes, '/plans/plan-ppl')
@@ -338,7 +329,7 @@ describe('PlanDetailPage', () => {
     const fake = fakeApi({
       'GET /api/user': signedInAs(),
       'GET /api/plans/plan-ppl': planAnswer(),
-      'GET /api/sessions/last-sets': { status: 200, body: { data: [] } },
+      'GET /api/sessions/last-sets': ok([]),
     })
     const { router } = renderRoutes(routes, '/plans/plan-ppl')
 

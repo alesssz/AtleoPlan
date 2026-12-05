@@ -1,19 +1,10 @@
-import type { QueryClient } from '@tanstack/react-query'
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { fakeApi, renderRoutes, type FakeAnswer } from '@/test/auth-helpers'
+import { type FakeAnswer, fakeApi, refresh, renderRoutes } from '@/test/auth-helpers'
 import { choose } from '@/test/select-helpers'
 import { exercisePage, fixedLists, testExercise } from '@/test/exercise-helpers'
 import { ExercisesPage } from './ExercisesPage'
-
-/** Refreshes a query as a later visit would, and lets the page draw what came: TanStack Query tells it on the next task. */
-async function refresh(queryClient: QueryClient, queryKey: readonly unknown[]) {
-  await act(async () => {
-    await queryClient.refetchQueries({ queryKey })
-    await new Promise(resolve => setTimeout(resolve, 0))
-  })
-}
 
 const routes = [
   { path: 'exercises', element: <ExercisesPage /> },

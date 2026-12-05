@@ -3,7 +3,9 @@
 namespace Database\Factories;
 
 use App\Enums\LoggingType;
+use App\Enums\MuscleRole;
 use App\Models\Exercise;
+use App\Models\Muscle;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -12,8 +14,8 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  * - `Exercise::factory()->personal()->create()`: owned by a new user;
  * - `Exercise::factory()->for($user, 'owner')->create()`: owned by $user;
  * - `Exercise::factory()->for($barbell)->create()`: with that equipment;
- * - `Exercise::factory()->hasAttached($chest, ['role' => MuscleRole::Primary], 'muscles')->create()`:
- *   with a row in exercise_muscle.
+ * - `Exercise::factory()->withMuscle($chest)->create()`: with a row in
+ *   exercise_muscle, primary unless told otherwise.
  *
  * @extends Factory<Exercise>
  */
@@ -32,6 +34,16 @@ class ExerciseFactory extends Factory
             'logging_type' => LoggingType::WeightReps,
             'machine_translated' => [],
         ];
+    }
+
+    /**
+     * Working this muscle, a new one when none is given. Chained for more.
+     *
+     * @param  Muscle|Factory<Muscle>|null  $muscle
+     */
+    public function withMuscle(Muscle|Factory|null $muscle = null, MuscleRole $role = MuscleRole::Primary): static
+    {
+        return $this->hasAttached($muscle ?? Muscle::factory(), ['role' => $role], 'muscles');
     }
 
     /**

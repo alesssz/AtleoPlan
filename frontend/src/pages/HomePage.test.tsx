@@ -1,5 +1,5 @@
-import { onlineManager, type QueryClient } from '@tanstack/react-query'
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { onlineManager } from '@tanstack/react-query'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { HomeData } from '@/api/home'
@@ -8,18 +8,11 @@ import type { WorkoutSession } from '@/api/sessions'
 import { loadActiveSession, loadFinished, storeActiveSession } from '@/components/workout/session-storage'
 import { startSession, workoutReducer } from '@/components/workout/workout-session'
 import { dayKey } from '@/lib/calendar'
-import { fakeApi, renderRoutes, sentBody, signedInAs, type FakeAnswer } from '@/test/auth-helpers'
+import { type FakeAnswer, fakeApi, ok, refresh, renderRoutes, sentBody, signedInAs } from '@/test/auth-helpers'
 import { choose, optionsOf } from '@/test/select-helpers'
 import { testPlan, testPlanSummary } from '@/test/plan-helpers'
 import { HomePage } from './HomePage'
-
-/** Refreshes a query as a later visit would, and lets the page draw what came: TanStack Query tells it on the next task. */
-async function refresh(queryClient: QueryClient, queryKey: readonly unknown[]) {
-  await act(async () => {
-    await queryClient.refetchQueries({ queryKey })
-    await new Promise(resolve => setTimeout(resolve, 0))
-  })
-}
+import { testLoggedSet } from '@/test/session-helpers'
 
 const routes = [
   { path: '/', element: <HomePage /> },
@@ -47,13 +40,13 @@ function homeAnswer(changes: Partial<HomeData> = {}) {
     recent_sessions: [],
     ...changes,
   }
-  return { status: 200, body: { data } }
+  return ok(data)
 }
 
 /** The answers Start needs: the whole plan, and no sets from last time. */
 const startAnswers = {
-  'GET /api/plans/plan-ppl': { status: 200, body: { data: testPlan() } },
-  'GET /api/sessions/last-sets': { status: 200, body: { data: [] } },
+  'GET /api/plans/plan-ppl': ok(testPlan()),
+  'GET /api/sessions/last-sets': ok([]),
 }
 
 // The online state is TanStack Query's, shared by every test
@@ -170,13 +163,13 @@ describe('HomePage', () => {
 
   it('reads ahead the active plan and last time\'s sets, so Start fills Last offline', async () => {
     const lastSquat = { exercise_id: 40, session_id: 'w-0', started_at: '2026-11-09T18:00:00Z', sets: [
-      { id: 's-1', set_type: 'normal', weight_kg: '95.000', reps: 5, duration_seconds: null, distance_meters: null, completed_at: '2026-11-09T18:05:00Z' },
+      testLoggedSet({ id: 's-1', weight_kg: '95.000', reps: 5 }),
     ] }
     const fake = fakeApi({
       'GET /api/user': signedInAs(),
       'GET /api/home': homeAnswer(),
-      'GET /api/plans/plan-ppl': { status: 200, body: { data: testPlan() } },
-      'GET /api/sessions/last-sets': { status: 200, body: { data: [lastSquat] } },
+      'GET /api/plans/plan-ppl': ok(testPlan()),
+      'GET /api/sessions/last-sets': ok([lastSquat]),
     })
     renderRoutes(routes, '/')
     const card = await screen.findByRole('region', { name: 'Push Pull Legs' })
@@ -341,7 +334,7 @@ describe('HomePage', () => {
     it('says in its last week that it is ending, and adds weeks', async () => {
       const fake = fakeApi({
         'GET /api/home': homeAnswer({ active_plan: startedDaysAgo(25) }),
-        'POST /api/plans/plan-ppl/extend': { status: 200, body: { data: testPlanSummary({ duration_weeks: 6 }) } },
+        'POST /api/plans/plan-ppl/extend': ok(testPlanSummary({ duration_weeks: 6 })),
       })
       renderRoutes(routes, '/')
 
@@ -354,7 +347,7 @@ describe('HomePage', () => {
     it('says it has ended, and remembers on the server that the notice was ignored', async () => {
       const fake = fakeApi({
         'GET /api/home': homeAnswer({ active_plan: startedDaysAgo(40) }),
-        'POST /api/plans/plan-ppl/dismiss-ending': { status: 200, body: { data: testPlanSummary() } },
+        'POST /api/plans/plan-ppl/dismiss-ending': ok(testPlanSummary()),
       })
       renderRoutes(routes, '/')
 
@@ -367,7 +360,7 @@ describe('HomePage', () => {
     it('closes the plan, and opens the list to choose the next', async () => {
       fakeApi({
         'GET /api/home': homeAnswer({ active_plan: startedDaysAgo(40) }),
-        'POST /api/plans/plan-ppl/archive': { status: 200, body: { data: testPlanSummary({ archived_at: '2026-11-27T10:00:00Z' }) } },
+        'POST /api/plans/plan-ppl/archive': ok(testPlanSummary({ archived_at: '2026-11-27T10:00:00Z' })),
       })
       const { router } = renderRoutes([...routes, { path: 'plans', element: <p>the plans</p> }], '/')
 

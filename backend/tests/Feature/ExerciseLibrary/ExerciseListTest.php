@@ -157,12 +157,12 @@ it('filters by primary muscle, one or several', function () {
     $triceps = Muscle::factory()->create(['slug' => 'triceps']);
     $back = Muscle::factory()->create(['slug' => 'lats']);
     Exercise::factory()
-        ->hasAttached($chest, ['role' => MuscleRole::Primary], 'muscles')
-        ->hasAttached($triceps, ['role' => MuscleRole::Secondary], 'muscles')
+        ->withMuscle($chest)
+        ->withMuscle($triceps, MuscleRole::Secondary)
         ->create(['name' => ['en' => 'Bench press']]);
-    Exercise::factory()->hasAttached($triceps, ['role' => MuscleRole::Primary], 'muscles')
+    Exercise::factory()->withMuscle($triceps)
         ->create(['name' => ['en' => 'Dip']]);
-    Exercise::factory()->hasAttached($back, ['role' => MuscleRole::Primary], 'muscles')
+    Exercise::factory()->withMuscle($back)
         ->create(['name' => ['en' => 'Pull-up']]);
 
     $user = User::factory()->create();
@@ -222,8 +222,8 @@ it('sends the equipment and the muscles, primary first', function () {
     $triceps = Muscle::factory()->create(['slug' => 'triceps', 'name' => ['en' => 'Triceps']]);
     $chest = Muscle::factory()->create(['slug' => 'chest', 'name' => ['en' => 'Chest']]);
     Exercise::factory()->for($barbell)
-        ->hasAttached($triceps, ['role' => MuscleRole::Secondary], 'muscles')
-        ->hasAttached($chest, ['role' => MuscleRole::Primary], 'muscles')
+        ->withMuscle($triceps, MuscleRole::Secondary)
+        ->withMuscle($chest)
         ->create();
 
     $this->actingAs(User::factory()->create())->getJson('/api/exercises')
@@ -243,7 +243,7 @@ it('runs the same number of queries for one exercise or many', function () {
     $this->actingAs(User::factory()->create());
     $barbell = Equipment::factory()->create();
     $chest = Muscle::factory()->create();
-    $exercise = Exercise::factory()->for($barbell)->hasAttached($chest, ['role' => MuscleRole::Primary], 'muscles');
+    $exercise = Exercise::factory()->for($barbell)->withMuscle($chest);
 
     $exercise->create();
     $withOne = $countQueries();

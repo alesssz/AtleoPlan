@@ -7,23 +7,10 @@
  */
 
 use App\Models\Plan;
-use App\Models\PlanDay;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
-
-/**
- * A plan with no days, as the editor sends it, with the given fields.
- *
- * @param  array<string, mixed>  $fields
- * @return array<string, mixed>
- */
-function planBody(array $fields = []): array
-{
-    return ['id' => (string) Str::uuid7(), 'name' => 'Push Pull Legs', 'days' => [], ...$fields];
-}
 
 describe('saving', function () {
     it('keeps the duration and the start, both optional', function () {
@@ -68,12 +55,12 @@ describe('saving', function () {
 describe('the first workout', function () {
     it('starts a plan with a duration, on the day of the phone\'s calendar', function () {
         $user = User::factory()->create();
-        $plan = Plan::factory()->for($user)->has(PlanDay::factory(), 'days')->create(['duration_weeks' => 8]);
+        $plan = Plan::factory()->for($user)->withDays(items: 0)->create(['duration_weeks' => 8]);
         // 00:30 in Rome on the 10th is still the 9th in UTC
         $body = ['plan_id' => $plan->id, 'started_at' => '2026-11-10T00:30:00+01:00', 'exercises' => []];
 
-        $this->actingAs($user)->putJson('/api/sessions/'.Str::uuid7(), $body)->assertCreated();
-        $this->actingAs($user)->putJson('/api/sessions/'.Str::uuid7(), [...$body, 'started_at' => '2026-11-12T18:00:00+01:00'])->assertCreated();
+        $this->actingAs($user)->putJson('/api/sessions/'.uuid(), $body)->assertCreated();
+        $this->actingAs($user)->putJson('/api/sessions/'.uuid(), [...$body, 'started_at' => '2026-11-12T18:00:00+01:00'])->assertCreated();
 
         $plan->refresh();
         // The first only, and a new version for an editor open elsewhere
@@ -87,7 +74,7 @@ describe('the first workout', function () {
         $started = Plan::factory()->for($user)->create(['duration_weeks' => 8, 'starts_on' => '2026-11-01']);
 
         foreach ([$plain, $started] as $plan) {
-            $this->actingAs($user)->putJson('/api/sessions/'.Str::uuid7(), ['plan_id' => $plan->id, 'started_at' => '2026-11-20T18:00:00+01:00', 'exercises' => []])->assertCreated();
+            $this->actingAs($user)->putJson('/api/sessions/'.uuid(), ['plan_id' => $plan->id, 'started_at' => '2026-11-20T18:00:00+01:00', 'exercises' => []])->assertCreated();
         }
 
         expect($plain->fresh()->starts_on)->toBeNull()

@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fakeApi, renderRoutes, sentBody } from '@/test/auth-helpers'
+import { fakeApi, ok, renderRoutes, sentBody } from '@/test/auth-helpers'
 import { choose } from '@/test/select-helpers'
 import { fixedLists, testExercise } from '@/test/exercise-helpers'
 import { ExerciseEditorPage } from './ExerciseEditorPage'
@@ -24,7 +24,7 @@ describe('ExerciseEditorPage', () => {
     const fake = fakeApi({
       ...fixedLists,
       'POST /api/exercises': { status: 201, body: { data: created } },
-      'GET /api/exercises/99': { status: 200, body: { data: created } },
+      'GET /api/exercises/99': ok(created),
     })
     const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
     const { router } = renderRoutes(routes, '/exercises/new')
@@ -63,7 +63,7 @@ describe('ExerciseEditorPage', () => {
     fakeApi({
       ...fixedLists,
       'POST /api/exercises': { status: 201, body: { data: created } },
-      'GET /api/exercises/99': { status: 200, body: { data: created } },
+      'GET /api/exercises/99': ok(created),
     })
     const { router } = renderRoutes(routes, '/exercises')
     const user = userEvent.setup()
@@ -123,8 +123,8 @@ describe('ExerciseEditorPage', () => {
     const mine = testExercise({ id: 13, name: 'Panca mia', is_mine: true })
     const fake = fakeApi({
       ...fixedLists,
-      'GET /api/exercises/13': { status: 200, body: { data: mine } },
-      'PATCH /api/exercises/13': { status: 200, body: { data: { ...mine, name: 'Panca stretta' } } },
+      'GET /api/exercises/13': ok(mine),
+      'PATCH /api/exercises/13': ok({ ...mine, name: 'Panca stretta' }),
     })
     const { router } = renderRoutes(routes, '/exercises/13/edit')
 
@@ -144,7 +144,7 @@ describe('ExerciseEditorPage', () => {
   })
 
   it('refuses to edit an exercise that is not the user\'s', async () => {
-    fakeApi({ ...fixedLists, 'GET /api/exercises/12': { status: 200, body: { data: testExercise() } } })
+    fakeApi({ ...fixedLists, 'GET /api/exercises/12': ok(testExercise()) })
     renderRoutes(routes, '/exercises/12/edit')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Only your own exercises can be edited.')

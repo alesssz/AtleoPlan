@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { PersonalRecord, Records } from '@/api/progress'
 import { RecentRecords } from '@/components/progress/RecentRecords'
-import { fakeApi, renderRoutes, signedInAs, testUser, type FakeAnswer } from '@/test/auth-helpers'
+import { type FakeAnswer, fakeApi, ok, renderRoutes, signedInAs, testUser } from '@/test/auth-helpers'
 import { testExercise } from '@/test/exercise-helpers'
 import { ProgressLayout } from './ProgressLayout'
 import { ProgressRecordsPage } from './ProgressRecordsPage'
@@ -40,7 +40,7 @@ const records: Records = {
 }
 
 function answers(body: Records = records, user = testUser): Record<string, FakeAnswer> {
-  return { 'GET /api/user': signedInAs(user), 'GET /api/progress/records': { status: 200, body: { data: body } } }
+  return { 'GET /api/user': signedInAs(user), 'GET /api/progress/records': ok(body) }
 }
 
 /** An exercise's link on its card, not in the recent records above. */
