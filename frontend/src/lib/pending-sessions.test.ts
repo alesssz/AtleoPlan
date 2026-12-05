@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { SessionInput } from '@/api/sessions'
 import { addPending, loadPending } from '@/components/workout/session-storage'
 import { setDeviceOwner } from '@/lib/device-owner'
-import { fakeApi, testUser } from '@/test/auth-helpers'
+import { fakeApi, ok, testUser } from '@/test/auth-helpers'
 import { outcomeOf, sendPendingSessions, sendProgress } from './pending-sessions'
 
 /** A body to queue; its content does not matter to the queue. */
@@ -79,7 +79,7 @@ describe('sendPendingSessions', () => {
 
   it('runs one round at a time, so two at once send each workout once', async () => {
     addPending('w-1', body)
-    const fake = fakeApi({ 'PUT /api/sessions/w-1': { status: 200, body: { data: { id: 'w-1' } } } })
+    const fake = fakeApi({ 'PUT /api/sessions/w-1': ok({ id: 'w-1' }) })
 
     await Promise.all([sendPendingSessions(), sendPendingSessions()])
 
@@ -89,7 +89,7 @@ describe('sendPendingSessions', () => {
 
   it('reports the result of the rounds to announce, not of the others', async () => {
     addPending('w-1', body)
-    fakeApi({ 'PUT /api/sessions/w-1': { status: 200, body: { data: { id: 'w-1' } } } })
+    fakeApi({ 'PUT /api/sessions/w-1': ok({ id: 'w-1' }) })
     const before = sendProgress().announced?.round ?? 0
 
     await sendPendingSessions()

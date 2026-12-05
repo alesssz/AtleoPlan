@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { fakeApi, renderRoutes, sentBody } from '@/test/auth-helpers'
+import { fakeApi, ok, renderRoutes, sentBody } from '@/test/auth-helpers'
 import { testPlan, testPlanSummary } from '@/test/plan-helpers'
 import { PlansPage } from './PlansPage'
 
@@ -22,7 +22,7 @@ function fileInput(): HTMLInputElement {
 describe('PlansPage', () => {
   it('imports a plan file in a window: what is expected, the preview, then Import', async () => {
     const fake = fakeApi({
-      'GET /api/plans': { status: 200, body: { data: [] } },
+      'GET /api/plans': ok([]),
       'POST /api/plans/import': { status: 201, body: { data: testPlan({ id: 'plan-new' }), meta: { created_exercises: [] } } },
     })
     const { router } = renderRoutes(routes, '/plans')
@@ -49,7 +49,7 @@ describe('PlansPage', () => {
 
   it('says why a file is not imported: in the browser first, then the server', async () => {
     const fake = fakeApi({
-      'GET /api/plans': { status: 200, body: { data: [] } },
+      'GET /api/plans': ok([]),
       'POST /api/plans/import': { status: 422, body: { message: 'Invalid.', errors: { 'plan.days.0.items.0.sets.0.target_reps_max': ['Too small.'] } } },
     })
     renderRoutes(routes, '/plans')
@@ -77,10 +77,10 @@ describe('PlansPage', () => {
     const now = new Date()
     const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12).toISOString()
     fakeApi({
-      'GET /api/plans': { status: 200, body: { data: [
+      'GET /api/plans': ok([
         testPlanSummary({ last_used_at: yesterday }),
         testPlanSummary({ id: 'plan-fb', name: 'Full body', goal: null, is_active: false, days_count: 1, last_used_at: null }),
-      ] } },
+      ]),
     })
     renderRoutes(routes, '/plans')
 
@@ -100,8 +100,8 @@ describe('PlansPage', () => {
 
   it('switches to the archived plans, in the address and in the request', async () => {
     const fake = fakeApi({
-      'GET /api/plans': { status: 200, body: { data: [testPlanSummary()] } },
-      'GET /api/plans?archived=1': { status: 200, body: { data: [testPlanSummary({ id: 'plan-old', name: 'Old plan', is_active: false })] } },
+      'GET /api/plans': ok([testPlanSummary()]),
+      'GET /api/plans?archived=1': ok([testPlanSummary({ id: 'plan-old', name: 'Old plan', is_active: false })]),
     })
     const { router } = renderRoutes(routes, '/plans')
 
@@ -115,7 +115,7 @@ describe('PlansPage', () => {
   })
 
   it('invites to create the first plan', async () => {
-    fakeApi({ 'GET /api/plans': { status: 200, body: { data: [] } } })
+    fakeApi({ 'GET /api/plans': ok([]) })
     renderRoutes(routes, '/plans')
 
     expect(await screen.findByRole('heading', { name: 'Create your first plan' })).toBeInTheDocument()
@@ -124,7 +124,7 @@ describe('PlansPage', () => {
   })
 
   it('says so when there is no archived plan', async () => {
-    fakeApi({ 'GET /api/plans?archived=1': { status: 200, body: { data: [] } } })
+    fakeApi({ 'GET /api/plans?archived=1': ok([]) })
     renderRoutes(routes, '/plans?archived=1')
 
     expect(await screen.findByRole('heading', { name: 'No archived plans' })).toBeInTheDocument()

@@ -6,6 +6,7 @@
  * /api/exercises/{id}/sets, an exercise's progress.
  */
 
+use App\Enums\MuscleRole;
 use App\Enums\SetType;
 use App\Models\Exercise;
 use App\Models\LoggedSet;
@@ -28,15 +29,15 @@ const ROME_WEEK = 'from=2026-11-16T00:00:00%2B01:00&to=2026-11-23T00:00:00%2B01:
  */
 function exerciseWorking(array $primary, array $secondary = []): Exercise
 {
-    $exercise = Exercise::factory()->create();
+    $factory = Exercise::factory();
     foreach ($primary as $muscle) {
-        $exercise->muscles()->attach($muscle, ['role' => 'primary']);
+        $factory = $factory->withMuscle($muscle);
     }
     foreach ($secondary as $muscle) {
-        $exercise->muscles()->attach($muscle, ['role' => 'secondary']);
+        $factory = $factory->withMuscle($muscle, MuscleRole::Secondary);
     }
 
-    return $exercise;
+    return $factory->create();
 }
 
 /**
@@ -47,13 +48,9 @@ function exerciseWorking(array $primary, array $secondary = []): Exercise
  */
 function setsDone(User $user, Exercise $exercise, string $startedAt, array $types, array $attributes = []): WorkoutSession
 {
-    $session = WorkoutSession::factory()->for($user)->create(['started_at' => $startedAt, ...$attributes]);
-    $row = SessionExercise::factory()->for($session, 'session')->for($exercise)->create();
-    foreach ($types as $position => $type) {
-        LoggedSet::factory()->for($row)->create(['position' => $position, 'set_type' => $type]);
-    }
-
-    return $session;
+    return WorkoutSession::factory()->for($user)
+        ->withSets($exercise, array_map(fn (SetType $type) => ['set_type' => $type], $types))
+        ->create(['started_at' => $startedAt, ...$attributes]);
 }
 
 it('counts the working sets of each primary muscle in the span, most first', function () {

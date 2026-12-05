@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { SessionInput } from '@/api/sessions'
 import { loadPending } from '@/components/workout/session-storage'
-import { fakeApi, renderRoutes, sentBody, signedInAs } from '@/test/auth-helpers'
+import { fakeApi, ok, renderRoutes, sentBody, signedInAs } from '@/test/auth-helpers'
 import { testSessionDetail, testWorkoutSession } from '@/test/session-helpers'
 import { HistoryDetailPage } from './HistoryDetailPage'
 import { HistoryEditPage } from './HistoryEditPage'
@@ -22,7 +22,7 @@ describe('HistoryEditPage', () => {
     const fake = fakeApi({
       'GET /api/user': signedInAs(),
       'GET /api/sessions/session-1': detail,
-      'PUT /api/sessions/session-1': { status: 200, body: { data: testWorkoutSession() } },
+      'PUT /api/sessions/session-1': ok(testWorkoutSession()),
     })
     const { router } = renderRoutes(routes, '/progress/history/session-1')
     const user = userEvent.setup()

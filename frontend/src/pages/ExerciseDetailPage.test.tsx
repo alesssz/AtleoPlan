@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { fakeApi, renderRoutes } from '@/test/auth-helpers'
+import { fakeApi, ok, renderRoutes } from '@/test/auth-helpers'
 import { testExercise } from '@/test/exercise-helpers'
 import { testPlan, testPlanItem, testPlanSummary } from '@/test/plan-helpers'
 import { ExerciseDetailPage } from './ExerciseDetailPage'
@@ -16,7 +16,7 @@ const routes = [
 
 describe('ExerciseDetailPage', () => {
   it('shows the photos, the facts, the muscles and the steps', async () => {
-    fakeApi({ 'GET /api/exercises/12': { status: 200, body: { data: testExercise() } } })
+    fakeApi({ 'GET /api/exercises/12': ok(testExercise()) })
     renderRoutes(routes, '/exercises/12')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Barbell Bench Press' })).toBeInTheDocument()
@@ -35,7 +35,7 @@ describe('ExerciseDetailPage', () => {
   })
 
   it('lets the owner edit, and delete after confirming', async () => {
-    const fake = fakeApi({ 'GET /api/exercises/13': { status: 200, body: { data: testExercise({ id: 13, name: 'Panca mia', is_mine: true }) } } })
+    const fake = fakeApi({ 'GET /api/exercises/13': ok(testExercise({ id: 13, name: 'Panca mia', is_mine: true })) })
     const { router } = renderRoutes(routes, '/exercises/13')
 
     expect(await screen.findByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/exercises/13/edit')
@@ -54,7 +54,7 @@ describe('ExerciseDetailPage', () => {
   })
 
   it('keeps the exercise when the dialog is cancelled', async () => {
-    const fake = fakeApi({ 'GET /api/exercises/13': { status: 200, body: { data: testExercise({ id: 13, is_mine: true }) } } })
+    const fake = fakeApi({ 'GET /api/exercises/13': ok(testExercise({ id: 13, is_mine: true })) })
     renderRoutes(routes, '/exercises/13')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
@@ -76,9 +76,9 @@ describe('ExerciseDetailPage', () => {
     const plan = testPlan()
     plan.days[1]!.items = Array.from({ length: 30 }, (_, index) => testPlanItem({ id: `item-${index}`, exercise_id: 40 }))
     fakeApi({
-      'GET /api/exercises/12': { status: 200, body: { data: testExercise() } },
-      'GET /api/plans': { status: 200, body: { data: [testPlanSummary({ days_count: 2 }), testPlanSummary({ id: 'plan-full-body', name: 'Full body', is_active: false, days_count: 1 })] } },
-      'GET /api/plans/plan-ppl': { status: 200, body: { data: plan } },
+      'GET /api/exercises/12': ok(testExercise()),
+      'GET /api/plans': ok([testPlanSummary({ days_count: 2 }), testPlanSummary({ id: 'plan-full-body', name: 'Full body', is_active: false, days_count: 1 })]),
+      'GET /api/plans/plan-ppl': ok(plan),
     })
     const { router } = renderRoutes(routes, '/exercises/12')
 
@@ -101,8 +101,8 @@ describe('ExerciseDetailPage', () => {
 
   it('offers a new plan when there is none', async () => {
     fakeApi({
-      'GET /api/exercises/12': { status: 200, body: { data: testExercise() } },
-      'GET /api/plans': { status: 200, body: { data: [] } },
+      'GET /api/exercises/12': ok(testExercise()),
+      'GET /api/plans': ok([]),
     })
     renderRoutes(routes, '/exercises/12')
 

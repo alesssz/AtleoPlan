@@ -10,7 +10,6 @@
  * (languages, muscles) are tested without HTTP in SavePersonalExerciseTest.php.
  */
 
-use App\Enums\MuscleRole;
 use App\Models\Equipment;
 use App\Models\Exercise;
 use App\Models\Muscle;
@@ -35,7 +34,7 @@ it('shows a public exercise with every field, in the request\'s language', funct
     $barbell = Equipment::factory()->create(['slug' => 'barbell']);
     $chest = Muscle::factory()->create(['slug' => 'chest', 'name' => ['en' => 'Chest', 'it' => 'Petto']]);
     $exercise = Exercise::factory()->for($barbell)
-        ->hasAttached($chest, ['role' => MuscleRole::Primary], 'muscles')
+        ->withMuscle($chest)
         ->create([
             'name' => ['en' => 'Bench press', 'it' => 'Panca piana'],
             'instructions' => ['en' => ['Lie down.'], 'it' => ['Sdraiati.']],

@@ -1,25 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { DoneExercise, ExerciseWorkout } from '@/api/progress'
-import type { LoggedSet } from '@/api/sessions'
 import { testExercise } from '@/test/exercise-helpers'
+import { testExerciseWorkout } from '@/test/session-helpers'
 import { bestOf, kindsOf, lastVerdict, periodStart, progressOf, repsAtEachWeight, sortDone } from './exercise-progress'
-
-let nextId = 0
-
-function set(values: Partial<LoggedSet>): LoggedSet {
-  return { id: `set-${nextId++}`, set_type: 'normal', weight_kg: null, reps: null, duration_seconds: null, distance_meters: null, completed_at: '2026-11-01T18:00:00Z', ...values }
-}
-
-/** A workout on that day of November 2026, its sets in order. */
-function workout(day: number, sets: Partial<LoggedSet>[]): ExerciseWorkout {
-  return { session: { id: `w-${day}`, started_at: `2026-11-${String(day).padStart(2, '0')}T18:00:00Z`, plan_name: null, day_name: null }, sets: sets.map(set) }
-}
 
 describe('progressOf', () => {
   it('gives weight × reps the best set\'s estimated one-rep max, its volume, and the verdict against the workout before', () => {
     const progress = progressOf([
-      workout(20, [{ set_type: 'warm_up', weight_kg: '40.000', reps: 10 }, { weight_kg: '82.500', reps: 8 }, { weight_kg: '82.500', reps: 6 }]),
-      workout(10, [{ weight_kg: '80.000', reps: 8 }]),
+      testExerciseWorkout(20, [{ set_type: 'warm_up', weight_kg: '40.000', reps: 10 }, { weight_kg: '82.500', reps: 8 }, { weight_kg: '82.500', reps: 6 }]),
+      testExerciseWorkout(10, [{ weight_kg: '80.000', reps: 8 }]),
     ], 'weight_reps', 'plain')
 
     expect(progress.map(entry => entry.workout.session.id)).toEqual(['w-20', 'w-10'])
@@ -31,7 +20,7 @@ describe('progressOf', () => {
   })
 
   it('draws the most reps for reps, whatever the weight added', () => {
-    const [entry] = progressOf([workout(20, [{ weight_kg: '10.000', reps: 5 }, { reps: 12 }])], 'reps', 'plain')
+    const [entry] = progressOf([testExerciseWorkout(20, [{ weight_kg: '10.000', reps: 5 }, { reps: 12 }])], 'reps', 'plain')
 
     expect(entry!.measure).toBe(12)
     // The best set is still the weighted one
@@ -40,15 +29,15 @@ describe('progressOf', () => {
   })
 
   it('draws the longest for time and distance', () => {
-    expect(progressOf([workout(20, [{ duration_seconds: 45 }, { duration_seconds: 60 }])], 'time', 'plain')[0]!.measure).toBe(60)
-    expect(progressOf([workout(20, [{ distance_meters: 400 }, { distance_meters: 2000 }])], 'distance', 'plain')[0]!.measure).toBe(2000)
+    expect(progressOf([testExerciseWorkout(20, [{ duration_seconds: 45 }, { duration_seconds: 60 }])], 'time', 'plain')[0]!.measure).toBe(60)
+    expect(progressOf([testExerciseWorkout(20, [{ distance_meters: 400 }, { distance_meters: 2000 }])], 'distance', 'plain')[0]!.measure).toBe(2000)
   })
 
   it('keeps reps done for time apart, measured by the seconds, compared only with each other', () => {
     const workouts = [
-      workout(25, [{ reps: 50, duration_seconds: 140 }]),
-      workout(20, [{ reps: 12 }, { reps: 12 }]),
-      workout(15, [{ reps: 50, duration_seconds: 150 }]),
+      testExerciseWorkout(25, [{ reps: 50, duration_seconds: 140 }]),
+      testExerciseWorkout(20, [{ reps: 12 }, { reps: 12 }]),
+      testExerciseWorkout(15, [{ reps: 50, duration_seconds: 150 }]),
     ]
 
     expect(kindsOf(workouts, 'reps')).toEqual(['plain', 'timed'])
@@ -59,22 +48,22 @@ describe('progressOf', () => {
   })
 
   it('leaves out a workout with warm-ups only', () => {
-    expect(progressOf([workout(20, [{ set_type: 'warm_up', weight_kg: '40.000', reps: 10 }])], 'weight_reps', 'plain')).toEqual([])
+    expect(progressOf([testExerciseWorkout(20, [{ set_type: 'warm_up', weight_kg: '40.000', reps: 10 }])], 'weight_reps', 'plain')).toEqual([])
   })
 })
 
 describe('kindsOf', () => {
   it('has one kind for time and distance, which always have their own measure', () => {
-    expect(kindsOf([workout(20, [{ duration_seconds: 45 }])], 'time')).toEqual(['plain'])
+    expect(kindsOf([testExerciseWorkout(20, [{ duration_seconds: 45 }])], 'time')).toEqual(['plain'])
   })
 })
 
 describe('bestOf', () => {
   it('finds the workout of the best set of all', () => {
     const progress = progressOf([
-      workout(25, [{ weight_kg: '80.000', reps: 8 }]),
-      workout(20, [{ weight_kg: '85.000', reps: 8 }]),
-      workout(15, [{ weight_kg: '90.000', reps: 3 }]),
+      testExerciseWorkout(25, [{ weight_kg: '80.000', reps: 8 }]),
+      testExerciseWorkout(20, [{ weight_kg: '85.000', reps: 8 }]),
+      testExerciseWorkout(15, [{ weight_kg: '90.000', reps: 3 }]),
     ], 'weight_reps', 'plain')
 
     expect(bestOf(progress, 'weight_reps')!.workout.session.id).toBe('w-20')
@@ -85,14 +74,14 @@ describe('bestOf', () => {
 describe('repsAtEachWeight', () => {
   it('gives the most reps at each weight, the heaviest first, with when it was first done', () => {
     const progress = progressOf([
-      workout(25, [{ weight_kg: '80.000', reps: 8 }, { weight_kg: '100.000', reps: 2 }]),
-      workout(20, [{ set_type: 'warm_up', weight_kg: '100.000', reps: 9 }, { weight_kg: '80.000', reps: 8 }]),
-      workout(15, [{ weight_kg: '80.000', reps: 6 }]),
+      testExerciseWorkout(25, [{ weight_kg: '80.000', reps: 8 }, { weight_kg: '100.000', reps: 2 }]),
+      testExerciseWorkout(20, [{ set_type: 'warm_up', weight_kg: '100.000', reps: 9 }, { weight_kg: '80.000', reps: 8 }]),
+      testExerciseWorkout(15, [{ weight_kg: '80.000', reps: 6 }]),
     ], 'weight_reps', 'plain')
 
     expect(repsAtEachWeight(progress)).toEqual([
-      { weightKg: 100, reps: 2, startedAt: '2026-11-25T18:00:00Z' },
-      { weightKg: 80, reps: 8, startedAt: '2026-11-20T18:00:00Z' },
+      { weightKg: 100, reps: 2, startedAt: new Date(2026, 10, 25, 18).toISOString() },
+      { weightKg: 80, reps: 8, startedAt: new Date(2026, 10, 20, 18).toISOString() },
     ])
   })
 })
@@ -116,17 +105,17 @@ describe('lastVerdict', () => {
   }
 
   it('says how the last workout went against the one before', () => {
-    expect(lastVerdict(done([workout(25, [{ weight_kg: '82.500', reps: 8 }]), workout(20, [{ weight_kg: '80.000', reps: 8 }])]))).toBe('better')
-    expect(lastVerdict(done([workout(25, [{ weight_kg: '80.000', reps: 8 }])]))).toBe('first')
+    expect(lastVerdict(done([testExerciseWorkout(25, [{ weight_kg: '82.500', reps: 8 }]), testExerciseWorkout(20, [{ weight_kg: '80.000', reps: 8 }])]))).toBe('better')
+    expect(lastVerdict(done([testExerciseWorkout(25, [{ weight_kg: '80.000', reps: 8 }])]))).toBe('first')
   })
 
   it('compares reps done for time with the last done the same way, further back', () => {
-    const recent = [workout(25, [{ reps: 50, duration_seconds: 150 }]), workout(22, [{ reps: 12 }]), workout(20, [{ reps: 50, duration_seconds: 140 }])]
+    const recent = [testExerciseWorkout(25, [{ reps: 50, duration_seconds: 150 }]), testExerciseWorkout(22, [{ reps: 12 }]), testExerciseWorkout(20, [{ reps: 50, duration_seconds: 140 }])]
     expect(lastVerdict(done(recent, 'reps'))).toBe('worse')
   })
 
   it('has none when the last workout had warm-ups only', () => {
-    expect(lastVerdict(done([workout(25, [{ set_type: 'warm_up', weight_kg: '40.000', reps: 10 }]), workout(20, [{ weight_kg: '80.000', reps: 8 }])]))).toBeNull()
+    expect(lastVerdict(done([testExerciseWorkout(25, [{ set_type: 'warm_up', weight_kg: '40.000', reps: 10 }]), testExerciseWorkout(20, [{ weight_kg: '80.000', reps: 8 }])]))).toBeNull()
     expect(lastVerdict(done([]))).toBeNull()
   })
 

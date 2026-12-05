@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { CalendarSession } from '@/api/sessions'
 import { lastWeeks } from '@/components/progress/weeks'
-import { fakeApi, renderRoutes, signedInAs, type FakeAnswer } from '@/test/auth-helpers'
+import { type FakeAnswer, fakeApi, ok, renderRoutes, signedInAs } from '@/test/auth-helpers'
 import { HistoryPage } from './HistoryPage'
 import { ProgressLayout } from './ProgressLayout'
 import { ProgressPage } from './ProgressPage'
@@ -41,7 +41,7 @@ function workoutIn(week: { from: Date }, id: string, minutes: number): CalendarS
 function answers(sessions: CalendarSession[]): Record<string, FakeAnswer> {
   return {
     'GET /api/user': signedInAs(),
-    'GET /api/sessions/calendar': { status: 200, body: { data: sessions } },
+    'GET /api/sessions/calendar': ok(sessions),
     'GET /api/progress/muscle-sets': {
       status: 200,
       body: { data: [{ muscle: { id: 3, slug: 'chest', name: 'chest' }, sets: 12 }, { muscle: { id: 7, slug: 'lats', name: 'lats' }, sets: 6 }] },

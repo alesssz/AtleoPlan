@@ -4,33 +4,16 @@
  */
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Outlet } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { RequireAuth } from '@/routes/RequireAuth'
-import { RequireGuest } from '@/routes/RequireGuest'
-import { fakeApi, renderRoutes, signedInAs, testUser, visitor, type FakeAnswer } from '@/test/auth-helpers'
-
-/** The shape of src/router.tsx, with placeholder pages. */
-const routes = [
-  { element: <RequireGuest />, children: [{ path: 'login', element: <p>the sign-in form</p> }] },
-  {
-    element: <RequireAuth />,
-    children: [{
-      element: <Outlet />,
-      children: [
-        { index: true, element: <p>home</p> },
-        { path: 'plans', element: <p>the plans</p> },
-      ],
-    }],
-  },
-]
+import { type FakeAnswer, fakeApi, ok, renderRoutes, signedInAs, testUser, visitor } from '@/test/auth-helpers'
+import { appShapeRoutes } from '@/test/route-helpers'
 
 const unverified = signedInAs({ ...testUser, email_verified: false })
 
 describe('VerifyEmailPage', () => {
   it('stands in for every page until the address is confirmed', async () => {
     fakeApi({ 'GET /api/user': unverified })
-    const { router } = renderRoutes(routes, '/plans')
+    const { router } = renderRoutes(appShapeRoutes, '/plans')
 
     expect(await screen.findByRole('heading', { name: 'Confirm your email' })).toBeInTheDocument()
     expect(screen.getByText(/We sent a link to ann@example.com/)).toBeInTheDocument()
@@ -42,7 +25,7 @@ describe('VerifyEmailPage', () => {
   it('opens the page once the server says it is confirmed', async () => {
     let answer: FakeAnswer = unverified
     fakeApi({ 'GET /api/user': () => answer })
-    renderRoutes(routes, '/plans')
+    renderRoutes(appShapeRoutes, '/plans')
 
     await userEvent.click(await screen.findByRole('button', { name: 'I\'ve confirmed it' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Not confirmed yet')
@@ -57,7 +40,7 @@ describe('VerifyEmailPage', () => {
   it('sends the link again, and says when that is too often', async () => {
     let sendAnswer: FakeAnswer = { status: 204 }
     const fake = fakeApi({ 'GET /api/user': unverified, 'POST /api/user/verification-email': () => sendAnswer })
-    renderRoutes(routes, '/')
+    renderRoutes(appShapeRoutes, '/')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Send the link again' }))
 
@@ -79,7 +62,7 @@ describe('VerifyEmailPage', () => {
         return { status: 204 }
       },
     })
-    const { router } = renderRoutes(routes, '/')
+    const { router } = renderRoutes(appShapeRoutes, '/')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
 
@@ -89,15 +72,15 @@ describe('VerifyEmailPage', () => {
 
   it('speaks the account\'s language', async () => {
     fakeApi({ 'GET /api/user': signedInAs({ ...testUser, email_verified: false, locale: 'it' }) })
-    renderRoutes(routes, '/')
+    renderRoutes(appShapeRoutes, '/')
 
     expect(await screen.findByRole('heading', { name: 'Conferma la tua email' })).toBeInTheDocument()
   })
 
   it('does not stop a user kept from before the field existed', async () => {
     const earlier = Object.fromEntries(Object.entries(testUser).filter(([key]) => key !== 'email_verified'))
-    fakeApi({ 'GET /api/user': { status: 200, body: { data: earlier } } })
-    renderRoutes(routes, '/plans')
+    fakeApi({ 'GET /api/user': ok(earlier) })
+    renderRoutes(appShapeRoutes, '/plans')
 
     expect(await screen.findByText('the plans')).toBeInTheDocument()
   })

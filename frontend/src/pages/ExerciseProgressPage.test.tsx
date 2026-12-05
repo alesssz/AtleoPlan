@@ -8,11 +8,11 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Exercise } from '@/api/exercises'
 import type { Plan } from '@/api/plans'
 import type { DoneExercise, ExerciseWorkout } from '@/api/progress'
-import type { LoggedSet } from '@/api/sessions'
 import { ExerciseHistorySection } from '@/components/progress/ExerciseHistorySection'
-import { fakeApi, renderRoutes, signedInAs, testUser, type FakeAnswer } from '@/test/auth-helpers'
+import { type FakeAnswer, fakeApi, ok, renderRoutes, signedInAs, testUser } from '@/test/auth-helpers'
 import { testExercise } from '@/test/exercise-helpers'
 import { testPlan } from '@/test/plan-helpers'
+import { testExerciseWorkout } from '@/test/session-helpers'
 import { choose } from '@/test/select-helpers'
 import { ExerciseProgressPage } from './ExerciseProgressPage'
 import { ProgressExercisesPage } from './ProgressExercisesPage'
@@ -30,25 +30,16 @@ const routes = [
   { path: 'exercises/:id', element: <ExerciseHistorySection exercise={testExercise()} /> },
 ]
 
-let nextId = 0
-
-function workout(day: number, sets: Partial<LoggedSet>[], names: Partial<ExerciseWorkout['session']> = {}): ExerciseWorkout {
-  return {
-    session: { id: `w-${day}`, started_at: new Date(2026, 10, day, 18).toISOString(), plan_name: null, day_name: null, ...names },
-    sets: sets.map(values => ({ id: `s-${nextId++}`, set_type: 'normal', weight_kg: null, reps: null, duration_seconds: null, distance_meters: null, completed_at: '2026-11-01T18:00:00Z', ...values })),
-  }
-}
-
 const bench = [
-  workout(25, [{ set_type: 'warm_up', weight_kg: '40.000', reps: 10 }, { weight_kg: '82.500', reps: 8 }, { weight_kg: '100.000', reps: 2 }], { plan_name: 'Push Pull Legs', day_name: 'Day A' }),
-  workout(20, [{ weight_kg: '80.000', reps: 8 }]),
+  testExerciseWorkout(25, [{ set_type: 'warm_up', weight_kg: '40.000', reps: 10 }, { weight_kg: '82.500', reps: 8 }, { weight_kg: '100.000', reps: 2 }], { plan_name: 'Push Pull Legs', day_name: 'Day A' }),
+  testExerciseWorkout(20, [{ weight_kg: '80.000', reps: 8 }]),
 ]
 
 function answers(extra: Record<string, FakeAnswer> = {}): Record<string, FakeAnswer> {
   return {
     'GET /api/user': signedInAs(),
-    'GET /api/exercises/12': { status: 200, body: { data: testExercise() } },
-    'GET /api/exercises/12/sets': { status: 200, body: { data: bench } },
+    'GET /api/exercises/12': ok(testExercise()),
+    'GET /api/exercises/12/sets': ok(bench),
     ...extra,
   }
 }
@@ -62,16 +53,16 @@ const squat = testExercise({ id: 40, name: 'Barbell Squat', photos: [], muscles:
 const curl = testExercise({ id: 50, name: 'Barbell Curl', aliases: ['Biceps curl'], photos: [], muscles: [{ id: 2, slug: 'biceps', name: 'Biceps', role: 'primary' }] })
 const doneExercises = [
   done(testExercise(), 2, bench),
-  done(squat, 5, [workout(22, [{ weight_kg: '100.000', reps: 5 }])], 22),
-  done(curl, 1, [workout(10, [{ weight_kg: '30.000', reps: 10 }])], 10),
+  done(squat, 5, [testExerciseWorkout(22, [{ weight_kg: '100.000', reps: 5 }])], 22),
+  done(curl, 1, [testExerciseWorkout(10, [{ weight_kg: '30.000', reps: 10 }])], 10),
 ]
 
 function tabAnswers(activePlan: Plan | null, entries: DoneExercise[] = doneExercises): Record<string, FakeAnswer> {
   return {
     'GET /api/user': signedInAs(),
-    'GET /api/progress/exercises': { status: 200, body: { data: entries } },
-    'GET /api/home': { status: 200, body: { data: { active_plan: activePlan, days: [], suggested_day_id: null, last_day: null, open_session: null, recent_sessions: [] } } },
-    ...(activePlan ? { [`GET /api/plans/${activePlan.id}`]: { status: 200, body: { data: activePlan } } } : {}),
+    'GET /api/progress/exercises': ok(entries),
+    'GET /api/home': ok({ active_plan: activePlan, days: [], suggested_day_id: null, last_day: null, open_session: null, recent_sessions: [] }),
+    ...(activePlan ? { [`GET /api/plans/${activePlan.id}`]: ok(activePlan) } : {}),
   }
 }
 
@@ -193,8 +184,8 @@ describe('ExerciseProgressPage', () => {
 
   it('draws reps done for time apart from the plain ones', async () => {
     fakeApi(answers({
-      'GET /api/exercises/12': { status: 200, body: { data: testExercise({ logging_type: 'reps' }) } },
-      'GET /api/exercises/12/sets': { status: 200, body: { data: [workout(25, [{ reps: 50, duration_seconds: 140 }]), workout(20, [{ reps: 12 }])] } },
+      'GET /api/exercises/12': ok(testExercise({ logging_type: 'reps' })),
+      'GET /api/exercises/12/sets': ok([testExerciseWorkout(25, [{ reps: 50, duration_seconds: 140 }]), testExerciseWorkout(20, [{ reps: 12 }])]),
     }))
     renderRoutes(routes, '/progress/exercises/12')
 
@@ -226,7 +217,7 @@ describe('My history on the exercise\'s page', () => {
   })
 
   it('says so before the first workout with it', async () => {
-    fakeApi(answers({ 'GET /api/exercises/12/sets': { status: 200, body: { data: [] } } }))
+    fakeApi(answers({ 'GET /api/exercises/12/sets': ok([]) }))
     renderRoutes(routes, '/exercises/12')
 
     expect(await screen.findByText(/You haven't done it yet/)).toBeInTheDocument()

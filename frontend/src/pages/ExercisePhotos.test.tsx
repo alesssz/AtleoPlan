@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { ExercisePhoto } from '@/api/exercises'
-import { fakeApi, renderRoutes } from '@/test/auth-helpers'
+import { fakeApi, ok, renderRoutes } from '@/test/auth-helpers'
 import { fakeUploads, fixedLists, testExercise } from '@/test/exercise-helpers'
 import { ExerciseDetailPage } from './ExerciseDetailPage'
 import { ExerciseEditorPage } from './ExerciseEditorPage'
@@ -26,8 +26,8 @@ function exerciseServer(start: ExercisePhoto[]) {
   const state = { photos: [...start] }
   const fake = fakeApi({
     ...fixedLists,
-    'GET /api/exercises/7': () => ({ status: 200, body: { data: testExercise({ id: 7, is_mine: true, photos: state.photos }) } }),
-    'PUT /api/exercises/7/photos': () => ({ status: 200, body: { data: state.photos } }),
+    'GET /api/exercises/7': () => (ok(testExercise({ id: 7, is_mine: true, photos: state.photos }))),
+    'PUT /api/exercises/7/photos': () => (ok(state.photos)),
   })
   return { state, fake }
 }
@@ -138,9 +138,9 @@ describe('Duplicate as mine', () => {
     // A public exercise 12, its copy 99, and the copy's page
     const fake = fakeApi({
       ...fixedLists,
-      'GET /api/exercises/12': { status: 200, body: { data: testExercise({ id: 12, is_mine: false }) } },
+      'GET /api/exercises/12': ok(testExercise({ id: 12, is_mine: false })),
       'POST /api/exercises/12/duplicate': { status: 201, body: { data: testExercise({ id: 99, is_mine: true }) } },
-      'GET /api/exercises/99': { status: 200, body: { data: testExercise({ id: 99, is_mine: true }) } },
+      'GET /api/exercises/99': ok(testExercise({ id: 99, is_mine: true })),
     })
     const { router } = renderRoutes(routes, '/exercises/12')
     const user = userEvent.setup()
@@ -152,7 +152,7 @@ describe('Duplicate as mine', () => {
   })
 
   it('is not offered on my own exercise', async () => {
-    fakeApi({ ...fixedLists, 'GET /api/exercises/7': { status: 200, body: { data: testExercise({ id: 7, is_mine: true }) } } })
+    fakeApi({ ...fixedLists, 'GET /api/exercises/7': ok(testExercise({ id: 7, is_mine: true })) })
     renderRoutes(routes, '/exercises/7')
 
     expect(await screen.findByRole('link', { name: 'Edit' })).toBeInTheDocument()

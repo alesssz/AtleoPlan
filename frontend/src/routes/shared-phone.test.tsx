@@ -15,7 +15,7 @@ import { startFreeSession } from '@/components/workout/workout-session'
 import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
 import { ProfilePage } from '@/pages/ProfilePage'
-import { fakeApi, renderRoutes, signedInAs, testUser, visitor } from '@/test/auth-helpers'
+import { fakeApi, ok, renderRoutes, signedInAs, testUser, visitor } from '@/test/auth-helpers'
 import { RequireAuth } from './RequireAuth'
 import { RequireGuest } from './RequireGuest'
 
@@ -57,7 +57,7 @@ describe('a phone shared by two accounts', () => {
     vi.stubGlobal('caches', { delete: photoCache })
     fakeApi({
       'GET /api/user': () => (who ? signedInAs(who) : visitor),
-      'GET /api/home': { status: 200, body: { data: emptyHome } },
+      'GET /api/home': ok(emptyHome),
       'GET /api/health': { status: 200, body: { status: 'ok' } },
       'POST /api/auth/login': () => {
         who = signingIn
@@ -121,7 +121,7 @@ describe('a phone shared by two accounts', () => {
     let who: User | null = ann
     fakeApi({
       'GET /api/user': () => (who ? signedInAs(who) : visitor),
-      'GET /api/home': { status: 200, body: { data: emptyHome } },
+      'GET /api/home': ok(emptyHome),
     })
     const { queryClient } = renderRoutes(routes, '/')
     expect(await screen.findByRole('button', { name: 'Start a free workout' })).toBeInTheDocument()

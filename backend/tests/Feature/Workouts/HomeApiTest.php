@@ -33,12 +33,11 @@ it('has nothing to suggest without an active plan', function () {
 
 it('gives the active plan\'s days with an estimate, and suggests the next one', function () {
     $user = User::factory()->create(['default_rest_seconds' => 90]);
-    $plan = Plan::factory()->for($user)->create(['name' => 'Push Pull Legs']);
+    $plan = Plan::factory()->activeFor($user)->create(['name' => 'Push Pull Legs']);
     [$a, $b] = PlanDay::factory()->for($plan)->count(2)->sequence(['name' => 'Day A', 'position' => 0], ['name' => 'Day B', 'position' => 1])->create();
     // Day A: 3 sets with 120 s of rest, 2 with the default 90 s
     PlanItem::factory()->for($a, 'day')->has(PlanSet::factory()->count(3), 'sets')->create(['rest_seconds' => 120]);
     PlanItem::factory()->for($a, 'day')->has(PlanSet::factory()->count(2), 'sets')->create(['position' => 1, 'rest_seconds' => null]);
-    $user->activePlan()->associate($plan)->save();
     WorkoutSession::factory()->for($user)->create(['plan_id' => $plan->id, 'plan_day_id' => $a->id, 'day_name' => 'Day A']);
 
     $data = $this->actingAs($user)->getJson('/api/home')->assertOk()->json('data');

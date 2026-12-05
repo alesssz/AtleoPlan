@@ -8,11 +8,11 @@
  * A refusal is tested inside DB::transaction().
  */
 
+use App\Enums\SetType;
 use App\Models\Exercise;
 use App\Models\LoggedSet;
 use App\Models\Plan;
 use App\Models\PlanDay;
-use App\Models\PlanItem;
 use App\Models\SessionExercise;
 use App\Models\User;
 use App\Models\WorkoutSession;
@@ -30,17 +30,17 @@ uses(RefreshDatabase::class);
  */
 function mondayWorkout(array $attributes = []): WorkoutSession
 {
-    $session = WorkoutSession::factory()->create($attributes);
-    $exercise = SessionExercise::factory()->for($session, 'session')->create();
-    LoggedSet::factory()->for($exercise)->warmUp()->create(['position' => 0]);
-    LoggedSet::factory()->for($exercise)->create(['position' => 1, 'reps' => 8]);
-    LoggedSet::factory()->for($exercise)->create(['position' => 2, 'reps' => 7]);
-
-    return $session;
+    return WorkoutSession::factory()
+        ->withSets(Exercise::factory()->create(), [
+            ['set_type' => SetType::WarmUp, 'weight_kg' => 40, 'reps' => 10],
+            ['reps' => 8],
+            ['reps' => 7],
+        ])
+        ->create($attributes);
 }
 
 it('keeps the workout when its plan is deleted, with the names it copied', function () {
-    $plan = Plan::factory()->has(PlanDay::factory()->has(PlanItem::factory(), 'items'), 'days')->create();
+    $plan = Plan::factory()->withDays()->create();
     $day = $plan->days[0];
     $session = WorkoutSession::factory()->for($plan->user)->create([
         'plan_id' => $plan->id, 'plan_day_id' => $day->id, 'plan_name' => 'Push Pull Legs', 'day_name' => 'Day A – Push',
@@ -72,7 +72,7 @@ it('keeps the workout when its plan is deleted, whichever cascade Postgres runs 
         AND c.conname IN ('plan_days_plan_id_foreign', 'workout_sessions_plan_id_foreign')");
     expect($order)->toBe('workout_sessions_plan_id_foreign,plan_days_plan_id_foreign');
 
-    $plan = Plan::factory()->has(PlanDay::factory(), 'days')->create();
+    $plan = Plan::factory()->withDays(items: 0)->create();
     $session = WorkoutSession::factory()->for($plan->user)->create(['plan_id' => $plan->id, 'plan_day_id' => $plan->days[0]->id]);
 
     $plan->delete();

@@ -1,5 +1,6 @@
 /* Past workouts as the API returns them, each field overridable. */
-import type { SessionDetail, WorkoutSession } from '@/api/sessions'
+import type { ExerciseWorkout } from '@/api/progress'
+import type { LoggedSet, SessionDetail, WorkoutSession } from '@/api/sessions'
 import { testExercise } from './exercise-helpers'
 
 /**
@@ -39,5 +40,32 @@ export function testSessionDetail(changes: Partial<SessionDetail> = {}): Session
       { id: 'se-2', exercise_id: 31, plan_item_id: 'item-pullup', superset_group: null, notes: null, exercise: testExercise({ id: 31, name: 'Pullups', logging_type: 'reps', photos: [] }), sets: [] },
     ],
     ...changes,
+  }
+}
+
+/** A set done: 80 kg × 8 on Monday 9 November 2026, a few minutes into the workout. */
+export function testLoggedSet(changes: Partial<LoggedSet> = {}): LoggedSet {
+  return {
+    id: 'set-1',
+    set_type: 'normal',
+    weight_kg: '80.000',
+    reps: 8,
+    duration_seconds: null,
+    distance_meters: null,
+    completed_at: '2026-11-09T18:05:00Z',
+    ...changes,
+  }
+}
+
+/**
+ * One workout of an exercise, as Progress reads them: that day of November
+ * 2026 at 18:00 on the device's clock, so its date is the same in any time
+ * zone, with these sets in order. A field not given was not logged.
+ */
+export function testExerciseWorkout(day: number, sets: Partial<LoggedSet>[], session: Partial<ExerciseWorkout['session']> = {}): ExerciseWorkout {
+  const id = `w-${day}`
+  return {
+    session: { id, started_at: new Date(2026, 10, day, 18).toISOString(), plan_name: null, day_name: null, ...session },
+    sets: sets.map((values, index) => testLoggedSet({ id: `${id}-${index}`, weight_kg: null, reps: null, ...values })),
   }
 }

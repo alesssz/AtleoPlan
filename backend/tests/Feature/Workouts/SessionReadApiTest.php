@@ -27,13 +27,9 @@ uses(RefreshDatabase::class);
  */
 function workoutOf(User $user, Exercise $exercise, int $daysAgo, array $reps, array $attributes = []): WorkoutSession
 {
-    $session = WorkoutSession::factory()->for($user)->create(['started_at' => now()->subDays($daysAgo), ...$attributes]);
-    $row = SessionExercise::factory()->for($session, 'session')->for($exercise)->create();
-    foreach ($reps as $position => $count) {
-        LoggedSet::factory()->for($row)->create(['position' => $position, 'reps' => $count]);
-    }
-
-    return $session;
+    return WorkoutSession::factory()->for($user)
+        ->withSets($exercise, array_map(fn (int $count) => ['reps' => $count], $reps))
+        ->create(['started_at' => now()->subDays($daysAgo), ...$attributes]);
 }
 
 // --- The list ---------------------------------------------------------------------

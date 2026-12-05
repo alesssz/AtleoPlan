@@ -303,11 +303,10 @@ describe('Duplicate as mine', function () {
     });
 
     it('copies a public exercise as mine, in my language, with its photos', function () {
-        $public = Exercise::factory()->create([
+        $public = Exercise::factory()->withMuscle(Muscle::where('slug', 'chest')->first())->create([
             'name' => ['en' => 'Bench Press', 'it' => 'Panca piana'],
             'instructions' => ['en' => ['Lie down.'], 'it' => ['Sdraiati.']],
         ]);
-        $public->muscles()->attach(Muscle::where('slug', 'chest')->value('id'), ['role' => 'primary']);
         $public->addMedia(UploadedFile::fake()->image('0.jpg', 800, 600))->toMediaCollection('photos');
 
         $response = $this->postJson("/api/exercises/{$public->id}/duplicate", [], ['Accept-Language' => 'it'])

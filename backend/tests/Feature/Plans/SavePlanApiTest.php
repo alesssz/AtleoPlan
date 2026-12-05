@@ -20,14 +20,6 @@ use Illuminate\Support\Str;
 uses(RefreshDatabase::class);
 
 /**
- * A UUID as the device makes it.
- */
-function deviceId(): string
-{
-    return (string) Str::uuid7();
-}
-
-/**
  * The body the editor sends for a plan of one day with two exercises in a
  * superset, the second with no sets.
  *
@@ -38,16 +30,16 @@ function deviceId(): string
 function editorBody(Exercise $first, Exercise $second): array
 {
     return [
-        'id' => deviceId(),
+        'id' => uuid(),
         'name' => 'Push Pull Legs',
         'goal' => 'Hypertrophy',
         'notes' => null,
         'days' => [[
-            'id' => deviceId(),
+            'id' => uuid(),
             'name' => 'Day A – Push',
             'items' => [
                 [
-                    'id' => deviceId(),
+                    'id' => uuid(),
                     'exercise_id' => $first->id,
                     'superset_group' => 1,
                     'rest_seconds' => 90,
@@ -58,7 +50,7 @@ function editorBody(Exercise $first, Exercise $second): array
                         ['set_type' => 'normal', 'target_reps_min' => 8, 'target_reps_max' => 10, 'target_weight_kg' => 82.5, 'target_rpe' => 8.5],
                     ],
                 ],
-                ['id' => deviceId(), 'exercise_id' => $second->id, 'superset_group' => 1, 'sets' => []],
+                ['id' => uuid(), 'exercise_id' => $second->id, 'superset_group' => 1, 'sets' => []],
             ],
         ]],
     ];
@@ -126,7 +118,7 @@ it('answers a retry of the same plan with the plan already saved, and writes not
 });
 
 it('refuses an id that is someone else\'s plan, day or item', function () {
-    $theirs = Plan::factory()->has(PlanDay::factory()->has(PlanItem::factory(), 'items'), 'days')->create();
+    $theirs = Plan::factory()->withDays()->create();
     [$bench, $row] = Exercise::factory()->count(2)->create();
     $body = editorBody($bench, $row);
     $body['id'] = $theirs->id;
@@ -140,7 +132,7 @@ it('refuses an id that is someone else\'s plan, day or item', function () {
         ->assertJsonValidationErrors(['id']);
 
     // With a new plan id, the day's and the item's ids are refused
-    $body['id'] = deviceId();
+    $body['id'] = uuid();
     $this->actingAs(User::factory()->create())->postJson('/api/plans', $body)
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['days.0.id', 'days.0.items.0.id']);
@@ -228,7 +220,7 @@ it('refuses an id that is not a UUID, without asking the database', function () 
 it('refuses the same id twice in one body', function () {
     $user = User::factory()->create();
     $exercise = Exercise::factory()->create();
-    $id = deviceId();
+    $id = uuid();
     $item = ['id' => $id, 'exercise_id' => $exercise->id, 'sets' => []];
 
     // Twice in two different days: distinct compares across the whole body
@@ -266,8 +258,8 @@ it('saves a plan again, keeping the ids of days and items, moving and deleting',
     $benchItem['superset_group'] = null;
     $benchItem['sets'] = [['set_type' => 'normal', 'target_reps_min' => 5, 'target_reps_max' => 5, 'target_weight_kg' => 100]];
     $rowItem['superset_group'] = null;
-    $dayB = ['id' => deviceId(), 'name' => 'Day B – Pull', 'items' => [$rowItem]];
-    $dayA = [...$body['days'][0], 'items' => [$benchItem, ['id' => deviceId(), 'exercise_id' => $squat->id, 'sets' => []]]];
+    $dayB = ['id' => uuid(), 'name' => 'Day B – Pull', 'items' => [$rowItem]];
+    $dayA = [...$body['days'][0], 'items' => [$benchItem, ['id' => uuid(), 'exercise_id' => $squat->id, 'sets' => []]]];
     $changed = [...$body, 'version' => 1, 'days' => [$dayB, $dayA]];
 
     $this->actingAs($user)->putJson("/api/plans/{$body['id']}", $changed)
@@ -359,8 +351,8 @@ it('saves the largest plan allowed: 14 days of 30 exercises of 20 sets', functio
     $user = User::factory()->create();
     $exercise = Exercise::factory()->create();
     $set = ['set_type' => 'normal', 'target_reps_min' => 8, 'target_reps_max' => 10, 'target_weight_kg' => 60, 'target_rpe' => 8];
-    $item = fn () => ['id' => deviceId(), 'exercise_id' => $exercise->id, 'sets' => array_fill(0, 20, $set)];
-    $day = fn (int $n) => ['id' => deviceId(), 'name' => "Day {$n}", 'items' => array_map(fn () => $item(), range(1, 30))];
+    $item = fn () => ['id' => uuid(), 'exercise_id' => $exercise->id, 'sets' => array_fill(0, 20, $set)];
+    $day = fn (int $n) => ['id' => uuid(), 'name' => "Day {$n}", 'items' => array_map(fn () => $item(), range(1, 30))];
     $data = ['name' => 'Everything', 'days' => array_map($day, range(1, 14))];
     $save = app(SavePlan::class);
 

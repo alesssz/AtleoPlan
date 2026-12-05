@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { CalendarSession } from '@/api/sessions'
-import { fakeApi, renderRoutes, signedInAs, type FakeAnswer } from '@/test/auth-helpers'
+import { type FakeAnswer, fakeApi, ok, renderRoutes, signedInAs } from '@/test/auth-helpers'
 import { TrainingCalendar } from './TrainingCalendar'
 
 /** Thursday 19 November 2026, 18:00 on the device. */
@@ -15,7 +15,7 @@ function workout(id: string, month: number, day: number, minutes = 45): Calendar
 
 /** GET /api/sessions/calendar's answer. */
 function calendarAnswer(sessions: CalendarSession[]): FakeAnswer {
-  return { status: 200, body: { data: sessions } }
+  return ok(sessions)
 }
 
 /** The calendar on its own, with history's route for the days' links. */

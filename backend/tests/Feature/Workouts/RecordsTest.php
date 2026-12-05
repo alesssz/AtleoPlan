@@ -9,8 +9,6 @@
 use App\Enums\LoggingType;
 use App\Enums\SetType;
 use App\Models\Exercise;
-use App\Models\LoggedSet;
-use App\Models\SessionExercise;
 use App\Models\User;
 use App\Models\WorkoutSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -27,13 +25,8 @@ uses(RefreshDatabase::class);
  */
 function recordsWorkout(User $user, Exercise $exercise, int $day, array $sets, array $attributes = []): WorkoutSession
 {
-    $session = WorkoutSession::factory()->for($user)->create(['started_at' => sprintf('2026-11-%02dT17:00:00Z', $day), ...$attributes]);
-    $row = SessionExercise::factory()->for($session, 'session')->for($exercise)->create();
-    foreach ($sets as $position => $values) {
-        LoggedSet::factory()->for($row)->create(['position' => $position, ...$values]);
-    }
-
-    return $session;
+    return WorkoutSession::factory()->for($user)->withSets($exercise, $sets)
+        ->create(['started_at' => sprintf('2026-11-%02dT17:00:00Z', $day), ...$attributes]);
 }
 
 /** The records of one exercise, as "kind: values", for short comparisons. */
