@@ -73,6 +73,14 @@ class Exercise extends Model implements HasMedia
     public const YOUTUBE_URL_PATTERN = '#^https://(www\.|m\.)?(youtube\.com|youtu\.be)/#i';
 
     /**
+     * Loaded with every exercise ExerciseResource shows: one left out is a
+     * query per exercise. `media` holds the photos.
+     *
+     * @var list<string>
+     */
+    public const CARD_RELATIONS = ['equipment', 'muscles', 'media'];
+
+    /**
      * The shortest word search() also matches written as two (rule C):
      * "pullup" finds "pull up", while "dip" must not find "di petto".
      */
@@ -102,6 +110,17 @@ class Exercise extends Model implements HasMedia
                 $exercise->getTranslations('aliases'),
             );
         });
+    }
+
+    /**
+     * CARD_RELATIONS under the relation that leads to the exercise.
+     *
+     * @param  string  $path  such as `days.items.exercise`
+     * @return list<string> such as `days.items.exercise.equipment`, …
+     */
+    public static function cardRelationsUnder(string $path): array
+    {
+        return array_map(fn (string $relation) => "{$path}.{$relation}", self::CARD_RELATIONS);
     }
 
     /**

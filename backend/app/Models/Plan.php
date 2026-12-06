@@ -134,6 +134,23 @@ class Plan extends Model
     }
 
     /**
+     * A new start or duration, and the plan saved with whatever else changed
+     * on it. A new end, so a notice dismissed for the old one may come back;
+     * both are editor's fields, hence the new version.
+     *
+     * @param  array{starts_on?: string|null, duration_weeks?: int|null}  $schedule
+     */
+    public function reschedule(array $schedule): void
+    {
+        $this->fill($schedule);
+        if ($this->isDirty(['duration_weeks', 'starts_on'])) {
+            $this->duration_notice_dismissed_at = null;
+        }
+        $this->version++;
+        $this->save();
+    }
+
+    /**
      * The plan list shows either the archived plans or the others.
      *
      * @param  Builder<Plan>  $query

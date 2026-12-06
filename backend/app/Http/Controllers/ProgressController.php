@@ -104,7 +104,7 @@ class ProgressController extends Controller
 
         $exercises = Exercise::visibleTo($request->user())
             ->whereKey($done->keys())
-            ->with(ExerciseController::RELATIONS)
+            ->with(Exercise::CARD_RELATIONS)
             ->get()
             ->sortByDesc(fn (Exercise $exercise) => $done[$exercise->id]->last_done_at)
             ->values();
@@ -139,15 +139,17 @@ class ProgressController extends Controller
             ->get();
         $sets = LoggedSet::query()->whereIn('session_exercise_id', $rows->pluck('id'))->orderBy('position')->get()->groupBy('session_exercise_id');
 
-        return $rows->groupBy('exercise_id')->map(fn (Collection $workouts) => $workouts->groupBy('session_id')->map(fn (Collection $group) => [
-            'session' => [
-                'id' => $group->first()->session_id,
-                'started_at' => DbMoment::toJson($group->first()->started_at),
-                'plan_name' => $group->first()->plan_name,
-                'day_name' => $group->first()->day_name,
-            ],
-            'sets' => LoggedSetResource::collection($group->flatMap(fn (object $row) => $sets[$row->id] ?? [])),
-        ])->values()->all())->all();
+        return $rows->groupBy('exercise_id')->map(fn (Collection $workouts) => $workouts->groupBy('session_id')->map(function (Collection $group) use ($sets) {
+            $first = $group->first();
+
+            return $this->historyEntry(
+                $first->session_id,
+                DbMoment::toJson($first->started_at),
+                $first->plan_name,
+                $first->day_name,
+                $group->flatMap(fn (object $row) => $sets[$row->id] ?? []),
+            );
+        })->values()->all())->all();
     }
 
     /**
@@ -183,16 +185,30 @@ class ProgressController extends Controller
         return response()->json(['data' => $workouts->map(function (Collection $group) {
             $session = $group->first()->session;
 
-            return [
-                'session' => [
-                    'id' => $session->id,
-                    'started_at' => $session->started_at,
-                    'plan_name' => $session->plan_name,
-                    'day_name' => $session->day_name,
-                ],
-                'sets' => LoggedSetResource::collection($group->flatMap(fn (SessionExercise $row) => $row->sets)),
-            ];
+            return $this->historyEntry(
+                $session->id,
+                $session->started_at->toJSON(),
+                $session->plan_name,
+                $session->day_name,
+                $group->flatMap(fn (SessionExercise $row) => $row->sets),
+            );
         })]);
+    }
+
+    /**
+     * A workout in an exercise's history, the same for its page and for the
+     * Exercises tab's latest workouts.
+     *
+     * @param  string  $startedAt  in the API's form
+     * @param  Collection<int, LoggedSet>  $sets  in order
+     * @return array<string, mixed>
+     */
+    private function historyEntry(string $sessionId, string $startedAt, ?string $planName, ?string $dayName, Collection $sets): array
+    {
+        return [
+            'session' => ['id' => $sessionId, 'started_at' => $startedAt, 'plan_name' => $planName, 'day_name' => $dayName],
+            'sets' => LoggedSetResource::collection($sets),
+        ];
     }
 
     /**
@@ -215,7 +231,7 @@ class ProgressController extends Controller
         // Someone's own exercise turned public, or the other way: only what the user may see
         $exercises = Exercise::visibleTo($user)
             ->whereKey($current->pluck('exercise_id')->unique()->values())
-            ->with(ExerciseController::RELATIONS)
+            ->with(Exercise::CARD_RELATIONS)
             ->get()
             ->keyBy('id');
 

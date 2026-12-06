@@ -20,13 +20,6 @@ use Spatie\QueryBuilder\QueryBuilder;
 class ExerciseController extends Controller
 {
     /**
-     * Eager-loaded with every exercise; `media` holds the photos.
-     *
-     * @var list<string>
-     */
-    public const RELATIONS = ['equipment', 'muscles', 'media'];
-
-    /**
      * GET /api/exercises: public exercises and the user's own, by name, one
      * page at a time. Each filter calls a model scope; an unknown filter is a
      * 400.
@@ -41,7 +34,7 @@ class ExerciseController extends Controller
                 AllowedFilter::scope('equipment', 'usingEquipment'),
                 AllowedFilter::scope('source', 'fromSource'),
             )
-            ->with(self::RELATIONS)
+            ->with(Exercise::CARD_RELATIONS)
             ->orderByName()
             ->paginate($request->perPage())
             ->withQueryString();
@@ -53,7 +46,7 @@ class ExerciseController extends Controller
     {
         Gate::authorize('view', $exercise);
 
-        return new ExerciseResource($exercise->load(self::RELATIONS));
+        return new ExerciseResource($exercise->load(Exercise::CARD_RELATIONS));
     }
 
     /**
@@ -65,7 +58,7 @@ class ExerciseController extends Controller
 
         $exercise = $save->create($request->user(), $request->validated());
 
-        return new ExerciseResource($exercise->load(self::RELATIONS));
+        return new ExerciseResource($exercise->load(Exercise::CARD_RELATIONS));
     }
 
     /**
@@ -77,7 +70,7 @@ class ExerciseController extends Controller
 
         $save->update($exercise, $request->validated());
 
-        return new ExerciseResource($exercise->load(self::RELATIONS));
+        return new ExerciseResource($exercise->load(Exercise::CARD_RELATIONS));
     }
 
     /**
@@ -106,6 +99,6 @@ class ExerciseController extends Controller
 
         $copy = $duplicate->handle($exercise, $request->user(), app()->getLocale());
 
-        return (new ExerciseResource($copy->load(self::RELATIONS)))->response()->setStatusCode(201);
+        return (new ExerciseResource($copy->load(Exercise::CARD_RELATIONS)))->response()->setStatusCode(201);
     }
 }

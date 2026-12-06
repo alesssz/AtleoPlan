@@ -31,14 +31,12 @@ class WorkoutSessionController extends Controller
     /**
      * A whole session, one query per relation.
      *
-     * @var list<string>
+     * @return list<string>
      */
-    private const TREE = [
-        'sessionExercises.sets',
-        'sessionExercises.exercise.equipment',
-        'sessionExercises.exercise.muscles',
-        'sessionExercises.exercise.media',
-    ];
+    private static function tree(): array
+    {
+        return ['sessionExercises.sets', ...Exercise::cardRelationsUnder('sessionExercises.exercise')];
+    }
 
     /**
      * GET /api/sessions: newest first, with totals; `?status=open` or
@@ -74,7 +72,7 @@ class WorkoutSessionController extends Controller
         Gate::authorize('view', $session);
 
         // Read again: only a query can add the totals
-        $withTotals = WorkoutSession::query()->withTotals()->findOrFail($session->id)->load(self::TREE);
+        $withTotals = WorkoutSession::query()->withTotals()->findOrFail($session->id)->load(self::tree());
         $exerciseIds = $withTotals->sessionExercises->pluck('exercise_id')->unique()->values()->all();
 
         return (new WorkoutSessionResource($withTotals))
@@ -97,7 +95,7 @@ class WorkoutSessionController extends Controller
             return response()->json(['message' => 'This workout was deleted.'], 410);
         }
 
-        return new WorkoutSessionResource($saved->load(self::TREE));
+        return new WorkoutSessionResource($saved->load(self::tree()));
     }
 
     /**

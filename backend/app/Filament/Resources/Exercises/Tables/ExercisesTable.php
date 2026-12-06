@@ -31,7 +31,7 @@ class ExercisesTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['equipment', 'muscles', 'media']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(Exercise::CARD_RELATIONS))
             ->defaultSort(fn (Builder $query) => $query->orderByName())
             ->columns([
                 ImageColumn::make('photo')
