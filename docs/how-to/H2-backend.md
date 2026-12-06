@@ -33,7 +33,7 @@ Recipes for the Laravel API: endpoints that read and change data, a body shaped 
 1. **Resource:** `make artisan c="make:resource MuscleResource"`. Relations through `whenLoaded()`, counts through `whenCounted()`, exact decimals as strings.
 2. **Controller:** `make artisan c="make:controller MuscleController"`, or `--api --model=Exercise` for the five resource methods.
 3. **Route** in `routes/api.php`, inside the `verified` group, within `auth:sanctum`: only what the "Confirm your email" screen needs stays outside it ([C2.7.10](../concepts/C2-backend.md#c2710-confirming-the-address)).
-4. **A list:** the query's rules as scopes on the model; filters through `QueryBuilder` with `allowedFilters()` (anything else is a 400); a Form Request for the values (`per_page`, the filters'); relations eager-loaded for the page ([C2.5.2](../concepts/C2-backend.md#c252-lists-filters-and-pages)).
+4. **A list:** the query's rules as scopes on the model; filters through `QueryBuilder` with `allowedFilters()` (anything else is a 400); a Form Request for the values (`per_page`, the filters'); relations eager-loaded for the page, an exercise's as `Exercise::CARD_RELATIONS` ([C2.5.2](../concepts/C2-backend.md#c252-lists-filters-and-pages)).
 5. **Look at the JSON** before the frontend does: `make artisan c="route:list --path=api"`, then in tinker `(new MuscleResource($muscle))->response()->getContent()`.
 6. **Test:** a visitor gets 401, the list is the user's (`visibleTo`), the language follows `Accept-Language`, the query count does not grow with the rows.
 

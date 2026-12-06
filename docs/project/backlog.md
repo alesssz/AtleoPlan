@@ -24,7 +24,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-22 The active plan's days on Progress](#feat-22-the-active-plans-days-on-progress)
 - [BE](#be)
   - [BE-7 Sign-up says that an address is taken](#be-7-sign-up-says-that-an-address-is-taken)
-  - [BE-11 Exercise relations, plan changes and shapes written once](#be-11-exercise-relations-plan-changes-and-shapes-written-once)
   - [BE-12 Small helpers of the backend](#be-12-small-helpers-of-the-backend)
 
 ## How this page works
@@ -63,7 +62,7 @@ Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
-Code clean-up, a branch at a time between features, in this order: [BE-11](#be-11-exercise-relations-plan-changes-and-shapes-written-once), [BE-12](#be-12-small-helpers-of-the-backend) and [OPS-11](#ops-11-backend-tests-in-parallel).
+Code clean-up, a branch at a time between features, in this order: [BE-12](#be-12-small-helpers-of-the-backend) and [OPS-11](#ops-11-backend-tests-in-parallel).
 
 ## OPS
 
@@ -215,19 +214,6 @@ Code clean-up, a branch at a time between features, in this order: [BE-11](#be-1
 - B) Leave it: the limit per address slows a list down, and many apps answer the same way.
 
 **Recommended.** A before opening the app to other users (phase 2); until then it is not deployed, so nothing is exposed. Done when signing up with a known address and with a new one give the same answer, the owner gets the email, and no session or account is made for the known one.
-
-### BE-11 Exercise relations, plan changes and shapes written once
-
-**Priority:** low · **Kind:** refactoring · **Found:** 2026-12-04
-
-**What is missing.**
-- The relations loaded with an exercise (`equipment`, `muscles`, `media`) are listed in four places: one forgotten brings back a query per exercise.
-- "Change the schedule, clear the duration notice, raise the version" is written in two actions and two controller methods.
-- `new PlanResource($plan->loadCount('days'))` five times; the `{session, sets}` entry of an exercise's history twice.
-
-**Where.** `ExerciseController.php` (27), `ExercisesTable.php` (34), `PlanController.php` (35–37, 129–153, 136–203), `WorkoutSessionController.php` (38–40), `SaveWorkoutSession.php` (103–105), `SavePlan.php` (91–93), `ProgressController.php` (155–162, 199–207).
-
-**Recommended.** `Exercise::CARD_RELATIONS` (the export keeps leaving `media` out), `Plan::reschedule(array $attributes)`, a private `summary()` in `PlanController`, one builder of the history entry.
 
 ### BE-12 Small helpers of the backend
 

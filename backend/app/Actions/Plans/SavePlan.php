@@ -40,7 +40,7 @@ class SavePlan
         return DB::transaction(function () use ($user, $data) {
             // `id` only when the device sent one
             $plan = $user->plans()->make(Arr::only($data, ['id']));
-            $this->fillPlan($plan, $data);
+            $plan->fill([...$this->details($data), ...$this->schedule($data)]);
             $plan->save();
 
             $this->saveDays($plan, $data['days']);
@@ -62,9 +62,10 @@ class SavePlan
             $current = Plan::query()->whereKey($plan->id)->lockForUpdate()->value('version');
             $changedElsewhere = $data['version'] < $current;
 
-            $this->fillPlan($plan, $data);
-            $plan->version = $current + 1;
-            $plan->save();
+            $plan->fill($this->details($data));
+            // reschedule() adds the 1
+            $plan->version = $current;
+            $plan->reschedule($this->schedule($data));
 
             $this->saveDays($plan, $data['days']);
 
@@ -73,24 +74,31 @@ class SavePlan
     }
 
     /**
-     * A field left out is emptied: the body is the whole plan. A new duration
-     * or start is a new end, so a notice dismissed for the old one may come
-     * back.
+     * A field left out is emptied, here and in schedule(): the body is the
+     * whole plan.
      *
      * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
      */
-    private function fillPlan(Plan $plan, array $data): void
+    private function details(array $data): array
     {
-        $plan->fill([
+        return [
             'name' => $data['name'],
             'goal' => $data['goal'] ?? null,
             'notes' => $data['notes'] ?? null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{duration_weeks: int|null, starts_on: string|null}
+     */
+    private function schedule(array $data): array
+    {
+        return [
             'duration_weeks' => $data['duration_weeks'] ?? null,
             'starts_on' => $data['starts_on'] ?? null,
-        ]);
-        if ($plan->isDirty(['duration_weeks', 'starts_on'])) {
-            $plan->duration_notice_dismissed_at = null;
-        }
+        ];
     }
 
     /**

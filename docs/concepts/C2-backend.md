@@ -182,7 +182,7 @@ QueryBuilder::for(Exercise::visibleTo($request->user()))
         AllowedFilter::scope('equipment', 'usingEquipment'),
         AllowedFilter::scope('source', 'fromSource'),
     )
-    ->with(self::RELATIONS)                 // equipment, muscles, media
+    ->with(Exercise::CARD_RELATIONS)        // equipment, muscles, media
     ->orderByName()
     ->paginate($request->perPage());
 ```
@@ -192,7 +192,7 @@ QueryBuilder::for(Exercise::visibleTo($request->user()))
 - **Values** are validated by `ListExercisesRequest`: 422 for `filter[source]=everyone` or `per_page=500`.
 - **Pagination** is Laravel's (`data`, `links`, `meta`), with `withQueryString()`.
 
-**No N+1.** Relations are eager-loaded per page and Resources read them with `whenLoaded()`: a forgotten `with()` shows up as a missing key, not as a slow page.
+**No N+1.** Relations are eager-loaded per page and Resources read them with `whenLoaded()`: a forgotten `with()` shows up as a missing key, not as a slow page. What an exercise needs is listed once, `Exercise::CARD_RELATIONS`, used by the exercise endpoints, Progress and the panel's table; a plan's or a workout's tree takes it under its own path (`Exercise::cardRelationsUnder('days.items.exercise')`). The plan file leaves `media` out: it carries no photo.
 
 ### C2.5.3 Actions: the work outside the controller
 
@@ -204,7 +204,7 @@ public function store(StoreExerciseRequest $request, SavePersonalExercise $save)
     Gate::authorize('create', Exercise::class);
     $exercise = $save->create($request->user(), $request->validated());
 
-    return new ExerciseResource($exercise->load(self::RELATIONS));
+    return new ExerciseResource($exercise->load(Exercise::CARD_RELATIONS));
 }
 ```
 
@@ -276,7 +276,7 @@ Photos and Duplicate as mine: [C2.5.9](#c259-the-photos-of-an-exercise).
 
 **State changes are routes of their own** (`POST …/activate`), not `PATCH {"archived": true}`, which would mix them into the whole-plan save and its rules.
 
-**A plan's duration** ([D3.5.1](../design/D3-data-model.md#d351-plans)): `duration_weeks` and `starts_on` are whole-plan fields, saved by the editor (`PlanRequest`: 1 to 52, `Y-m-d`), and also changed by `extend`, by `activate` with `starts_on`, and by a plan's first workout (`SaveWorkoutSession`, [C2.5.7](#c257-the-workouts-endpoints)); each of those adds 1 to `version`, so an editor open elsewhere warns. A new duration or start empties `duration_notice_dismissed_at` (`SavePlan::fillPlan()`), so the notice comes back for the new end. The server works out no week: the app does, on the device's calendar (`lib/plan-schedule.ts`, [C1.18](C1-frontend.md#c118-home)).
+**A plan's duration** ([D3.5.1](../design/D3-data-model.md#d351-plans)): `duration_weeks` and `starts_on` are whole-plan fields, saved by the editor (`PlanRequest`: 1 to 52, `Y-m-d`), and also changed by `extend`, by `activate` with `starts_on`, and by a plan's first workout (`SaveWorkoutSession`, [C2.5.7](#c257-the-workouts-endpoints)); each of those goes through `Plan::reschedule()`, which adds 1 to `version`, so an editor open elsewhere warns, and empties `duration_notice_dismissed_at` when the duration or start did change, so the notice comes back for the new end. The server works out no week: the app does, on the device's calendar (`lib/plan-schedule.ts`, [C1.18](C1-frontend.md#c118-home)).
 
 **`PlanResource`:**
 

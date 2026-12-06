@@ -89,7 +89,6 @@ class SaveWorkoutSession
     /**
      * The day the workout began on the phone's calendar, read before the
      * moment is turned into UTC: 00:30 in Rome is still the day before in UTC.
-     * The start is an editor's field, hence the new version.
      *
      * @param  string  $startedAt  such as "2026-11-09T18:00:00+01:00"
      */
@@ -100,9 +99,7 @@ class SaveWorkoutSession
             return;
         }
 
-        $plan->starts_on = Carbon::parse($startedAt)->toDateString();
-        $plan->version++;
-        $plan->save();
+        $plan->reschedule(['starts_on' => Carbon::parse($startedAt)->toDateString()]);
     }
 
     /**

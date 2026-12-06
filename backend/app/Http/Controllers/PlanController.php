@@ -12,6 +12,7 @@ use App\Http\Requests\ListPlansRequest;
 use App\Http\Requests\StorePlanRequest;
 use App\Http\Requests\UpdatePlanRequest;
 use App\Http\Resources\PlanResource;
+use App\Models\Exercise;
 use App\Models\Plan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,14 +29,12 @@ class PlanController extends Controller
     /**
      * A whole plan, one query per relation whatever its size.
      *
-     * @var list<string>
+     * @return list<string>
      */
-    private const TREE = [
-        'days.items.sets',
-        'days.items.exercise.equipment',
-        'days.items.exercise.muscles',
-        'days.items.exercise.media',
-    ];
+    private static function tree(): array
+    {
+        return ['days.items.sets', ...Exercise::cardRelationsUnder('days.items.exercise')];
+    }
 
     /**
      * GET /api/plans: the plans in use, or with `?archived=1` the archived
@@ -60,7 +59,7 @@ class PlanController extends Controller
     {
         Gate::authorize('view', $plan);
 
-        return new PlanResource($plan->load(self::TREE));
+        return new PlanResource($plan->load(self::tree()));
     }
 
     /**
@@ -79,7 +78,7 @@ class PlanController extends Controller
         // The resource answers 201 only for a model created in this request
         $plan = $existing ?? $save->create($request->user(), $data);
 
-        return new PlanResource($plan->load(self::TREE));
+        return new PlanResource($plan->load(self::tree()));
     }
 
     /**
@@ -94,7 +93,7 @@ class PlanController extends Controller
 
         $changedElsewhere = $save->update($plan, $request->validated());
 
-        return (new PlanResource($plan->load(self::TREE)))
+        return (new PlanResource($plan->load(self::tree())))
             ->additional(['meta' => ['changed_elsewhere' => $changedElsewhere]]);
     }
 
@@ -116,7 +115,7 @@ class PlanController extends Controller
      * active at once.
      *
      * With `starts_on`, the plan starts again that day: a plan taken up after
-     * its end. The start is an editor's field, hence the new version.
+     * its end (Plan::reschedule).
      */
     public function activate(ActivatePlanRequest $request, Plan $plan): PlanResource
     {
@@ -126,37 +125,30 @@ class PlanController extends Controller
             $request->user()->activePlan()->associate($plan)->save();
 
             if ($request->has('starts_on')) {
-                $plan->starts_on = $request->validated('starts_on');
-                $plan->duration_notice_dismissed_at = null;
-                $plan->version++;
-                $plan->save();
+                $plan->reschedule(['starts_on' => $request->validated('starts_on')]);
             }
         });
 
-        return new PlanResource($plan->loadCount('days'));
+        return $this->summary($plan);
     }
 
     /**
      * POST /api/plans/{plan}/extend: weeks more, from the notice that the plan
-     * is ending. A new end, so the notice may come back for it; the duration
-     * is an editor's field, hence the new version.
+     * is ending (Plan::reschedule).
      */
     public function extend(ExtendPlanRequest $request, Plan $plan): PlanResource
     {
         Gate::authorize('update', $plan);
 
-        $plan->duration_weeks = ($plan->duration_weeks ?? 0) + $request->integer('weeks');
-        $plan->duration_notice_dismissed_at = null;
-        $plan->version++;
-        $plan->save();
+        $plan->reschedule(['duration_weeks' => ($plan->duration_weeks ?? 0) + $request->integer('weeks')]);
 
-        return new PlanResource($plan->loadCount('days'));
+        return $this->summary($plan);
     }
 
     /**
      * POST /api/plans/{plan}/dismiss-ending: "Ignore" on the notice that the
      * plan is ending. Kept on the server, so another device does not show it
-     * again; a new duration or start brings it back (SavePlan).
+     * again; a new duration or start brings it back (Plan::reschedule).
      */
     public function dismissEnding(Plan $plan): PlanResource
     {
@@ -165,7 +157,7 @@ class PlanController extends Controller
         $plan->duration_notice_dismissed_at = now();
         $plan->save();
 
-        return new PlanResource($plan->loadCount('days'));
+        return $this->summary($plan);
     }
 
     /**
@@ -187,7 +179,7 @@ class PlanController extends Controller
             }
         });
 
-        return new PlanResource($plan->loadCount('days'));
+        return $this->summary($plan);
     }
 
     /**
@@ -200,7 +192,7 @@ class PlanController extends Controller
         $plan->archived_at = null;
         $plan->save();
 
-        return new PlanResource($plan->loadCount('days'));
+        return $this->summary($plan);
     }
 
     /**
@@ -225,9 +217,18 @@ class PlanController extends Controller
 
         $result = $import->import($request->user(), $request->validated());
 
-        return (new PlanResource($result['plan']->load(self::TREE)))
+        return (new PlanResource($result['plan']->load(self::tree())))
             ->additional(['meta' => ['created_exercises' => $result['created']]])
             ->response()
             ->setStatusCode(201);
+    }
+
+    /**
+     * A plan as the list shows it, with its number of days: the answer of
+     * the actions that change only the plan's own row.
+     */
+    private function summary(Plan $plan): PlanResource
+    {
+        return new PlanResource($plan->loadCount('days'));
     }
 }
