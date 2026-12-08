@@ -49,6 +49,8 @@ The development stack ([`Dockerfile`](../../Dockerfile), [`compose.yaml`](../../
 | **Git** | | `git --version` |
 | **Make** | Runs the shortcuts of [S1.8](#s18-everyday-commands). Preinstalled on macOS; on Windows a separate install, e.g. `choco install make` | `make --version` |
 
+**To see the app on a phone** (optional): `make phone-setup` installs adb, scrcpy and Responsively App; what to turn on on the phone, and the commands, are in [H3.8.2](../how-to/H3-frontend.md#h382-phone-screens).
+
 **On Windows, run every command from Git Bash.** The `Makefile`'s recipes need `bash`, `grep` and `cp`: from the Command Prompt or PowerShell, `make` stops with `"grep" is not recognized`. A PHP or Composer installed on the host is not used: the project's PHP is the container's.
 
 Git for Windows may check files out with CRLF line endings (`core.autocrlf`). It is harmless: the repository keeps LF, and the hook and every check of `make check` pass.
@@ -230,10 +232,13 @@ Run from the repository root. Backend commands use `docker compose exec backend 
 | Logs | Laravel's: `tail -f backend/storage/logs/laravel.log`; the containers' (web server, worker): `make logs`, `make logs s=queue` |
 | React dev server | `make dev` |
 | The production build with its service worker, to try the app with no network ([H3.8.4](../how-to/H3-frontend.md#h384-the-app-with-no-network)) | `make fe-preview` |
-| An Android phone on USB opens the dev app at its own `localhost:5673` ([H3.8.2](../how-to/H3-frontend.md#h382-a-real-android-phone-over-usb)) | `make phone` |
+| Install what the phone commands need: adb, scrcpy, Responsively App ([H3.8.2](../how-to/H3-frontend.md#h382-phone-screens)) | `make phone-setup` |
+| An Android phone on USB opens the dev app at its own `localhost:5673` | `make phone` |
+| The same, the phone's screen in a window on the computer | `make phone-mirror` |
+| No phone: the pages at several phone and tablet sizes side by side | `make responsive` |
 | Tests, all or some | `make test`, `make test f=TestDatabase` |
 | Fix PHP format and ESLint problems automatically | `make fix` |
-| Every check before a merge: Pint, tests, lint, types, the docs' contents lists | `make check` (needs the stack up) |
+| Every check before a merge: Pint, tests (the scripts' too), lint, types, the docs' contents lists | `make check` (needs the stack up) |
 | Rebuild the contents list at the top of every doc, after adding, renaming or removing a heading | `make toc` |
 | Known vulnerabilities in the packages (report only) | `make audit` |
 | The repository's settings on GitHub and its last CI runs, against the ones decided (needs `gh`, signed in) | `make github-check` |
@@ -343,7 +348,7 @@ A Google Cloud project named `AtleoPlan` ([console.cloud.google.com](https://con
   http://localhost:5673/auth/google/callback
   ```
 
-  `http`, `localhost` (not `127.0.0.1`), Vite's port `5673` ([S1.4](#s14-ports)), no final `/`; anything else is `redirect_uri_mismatch`. The same address serves every developer machine, and a phone through `adb reverse` ([H3.8.2](../how-to/H3-frontend.md#h382-a-real-android-phone-over-usb)).
+  `http`, `localhost` (not `127.0.0.1`), Vite's port `5673` ([S1.4](#s14-ports)), no final `/`; anything else is `redirect_uri_mismatch`. The same address serves every developer machine, and a phone through `adb reverse` ([H3.8.2](../how-to/H3-frontend.md#h382-phone-screens)).
 
 The **Client ID** ends in `.apps.googleusercontent.com`, the **Client secret** starts with `GOCSPX-`. Google shows a new client's secret only once: download the JSON and keep it outside the repository (a password manager). A lost secret is replaced from the client's page.
 

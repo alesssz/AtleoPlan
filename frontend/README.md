@@ -15,3 +15,5 @@ npm run build        # production build in dist/ (make fe-build)
 ```
 
 From the repository root, `make check` runs everything, backend included.
+
+**On a phone:** `make phone` (an Android phone on USB), `make phone-mirror` (its screen on the computer) and `make responsive` (several sizes, no phone), after `make phone-setup` once: [H3.8.2](../docs/how-to/H3-frontend.md#h382-phone-screens).

@@ -7,8 +7,8 @@ SHELL := bash
 .DEFAULT_GOAL := help
 .PHONY: help doctor setup urls start up down down-v build restart ps logs shell \
         artisan composer vendor migrate fresh reset tinker routes clear psql test-db db-dump db-restore reference-data free-exercise-db exercises-import exercises-extra exercises-correct photos-private exercises-thumbnails exercises-translate plans-demo \
-        node-version dev phone fe-install fe-build fe-preview \
-        test pint pint-check lint lint-fix typecheck fe-test fix check audit github-check toc toc-check \
+        node-version dev fe-install fe-build fe-preview phone-setup phone phone-mirror responsive \
+        test pint pint-check lint lint-fix typecheck fe-test scripts-test fix check audit github-check toc toc-check \
         branch sync push merge
 
 DC      := docker compose
@@ -21,6 +21,11 @@ ARTISAN_NOW := $(DC) exec -e QUEUE_CONVERSIONS_BY_DEFAULT=false backend php arti
 # inside frontend/ resolve to D:\, and two copies of Vitest fail every test
 NPM     := cd frontend && npm
 BRANCH  := $(shell git branch --show-current)
+
+# ✔ ✖ ▸ as bash escapes: Windows' make garbles the non-ASCII characters of a command
+OK   := $$'\xe2\x9c\x94'
+FAIL := $$'\xe2\x9c\x96'
+STEP := $$'\xe2\x96\xb8'
 
 # Asks before deleting data, and stops on anything but yes; yes=1 answers for
 # the user. With no terminal to answer, read finds nothing: no.
@@ -71,8 +76,8 @@ setup: node-version ## New clone, or after a pull: Git hook, backend/.env and it
 	$(MAKE) --no-print-directory reference-data
 	$(ARTISAN) storage:link
 	@echo ""
-	@echo "✔ Ready. Admin: http://localhost:8500/admin · React: make dev (http://localhost:5673)"
-	@echo "  Git identity: docs/start/S1-setup.md S1.3 · then: make doctor"
+	@echo $(OK)" Ready. Admin: http://localhost:8500/admin - React: make dev (http://localhost:5673)"
+	@echo "  Git identity: docs/start/S1-setup.md S1.3 - then: make doctor"
 
 urls: ## The local addresses
 	@echo "Laravel API      http://localhost:8500/api/health"
@@ -138,13 +143,13 @@ fresh: ## Empty the development database and its photos, then seed it: demo and 
 	$(ARTISAN) migrate:fresh --seed
 	$(ARTISAN) media-library:clean --skip-conversions --quiet
 	$(ARTISAN) media-library:clean '' '' private_media --skip-conversions --quiet
-	@echo "✔ Database seeded, photos removed. The library: make exercises-import"
+	@echo $(OK)" Database seeded, photos removed. The library: make exercises-import"
 
 reset: ## As a new clone: fresh, then the exercise library imported again with its photos (asks first; yes=1 skips the question)
 	$(call confirm,$(RESET_WARNING))
 	$(MAKE) --no-print-directory fresh yes=1
 	$(MAKE) --no-print-directory exercises-import
-	@echo "✔ Reset. Example plans for the demo and test accounts: make plans-demo"
+	@echo $(OK)" Reset. Example plans for the demo and test accounts: make plans-demo"
 
 tinker: ## Interactive PHP console of the app
 	$(ARTISAN) tinker
@@ -162,7 +167,7 @@ psql: ## SQL console on the development database
 
 test-db: ## Create the test database atleoplan_test if missing
 	@$(DC) exec -T postgres psql -U atleoplan -tAc "select 1 from pg_database where datname = 'atleoplan_test'" | grep -q 1 \
-		&& echo "✔ atleoplan_test already exists" \
+		&& echo $(OK)" atleoplan_test already exists" \
 		|| $(DC) exec -T postgres psql -U atleoplan -c "CREATE DATABASE atleoplan_test OWNER atleoplan;"
 
 db-dump: ## Save the development database to backups/atleoplan-<date>.sql (e.g. before make fresh)
@@ -173,7 +178,7 @@ db-dump: ## Save the development database to backups/atleoplan-<date>.sql (e.g. 
 db-restore: ## Replace the development database with a dump: make db-restore f=backups/<file>.sql
 	@test -f "$(f)" || { echo 'Usage: make db-restore f=backups/<file>.sql'; exit 1; }
 	$(DC) exec -T postgres psql -U atleoplan -q -v ON_ERROR_STOP=1 atleoplan < $(f) > /dev/null
-	@echo "✔ Restored $(f)"
+	@echo $(OK)" Restored $(f)"
 
 # The public exercise library. The dataset is downloaded into
 # backend/storage/app/, which Git ignores, at a commit chosen by hand: what its
@@ -240,17 +245,10 @@ plans-demo: ## Give every user with no plans two example plans and weeks of work
 # lockfile (an older one drops the libc fields of the platform packages)
 node-version:
 	@want=$$(tr -d '\r\n' < .nvmrc); have=$$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null); \
-	[ "$$have" = "$$want" ] || { echo "✖ Node $${have:-not found}, the project wants $$want (.nvmrc): nvm use $$want" >&2; exit 1; }
+	[ "$$have" = "$$want" ] || { echo $(FAIL)" Node $${have:-not found}, the project wants $$want (.nvmrc): nvm use $$want" >&2; exit 1; }
 
 dev: node-version ## Start the React dev server (http://localhost:5673)
 	$(NPM) run dev
-
-# The adb on the PATH, or the copy unzipped into the home folder
-ADB := $(shell command -v adb 2>/dev/null || echo "$(HOME)/platform-tools/adb")
-
-phone: ## Android phone on USB: its own localhost:5673 opens this computer's dev app
-	@"$(ADB)" devices -l
-	@"$(ADB)" reverse tcp:5673 tcp:5673 >/dev/null && echo "✔ On the phone, in Chrome: http://localhost:5673 (until the cable is unplugged)"
 
 fe-install: node-version ## Install the frontend's npm packages
 	$(NPM) install
@@ -260,6 +258,65 @@ fe-build: node-version ## Production build of the React app
 
 fe-preview: fe-build ## The production build, service worker included, at http://localhost:4673
 	$(NPM) run preview
+
+# --- Phone screens --------------------------------------------------------------
+# Three ways to see the app of `make start` as a phone shows it:
+#   phone          the real phone (Android, USB), its own Chrome;
+#   phone-mirror   the same, its screen in a window here (scrcpy), driven with the mouse and keyboard;
+#   responsive     no phone: Responsively App draws the pages at several phone and tablet sizes at once.
+# `phone-setup` installs what they need.
+#
+# `phone`: adb forwards the phone's ports to this computer's: 5673 (the app, which
+# forwards the API itself), 4673 (the build of `make fe-preview`) and 8500 (the admin
+# panel). The phone opens its own http://localhost:5673 on purpose: Sanctum and Google
+# know that address only, and a browser grants localhost what it refuses a plain http://
+# address on the network (the screen wake lock, the service worker). The forwarding ends
+# with the cable; the phone's permission stays.
+#
+# adb's server is started on its own: started by get-state, it would mix its messages
+# into the state. A phone it has just found is "offline" for a moment, hence the wait.
+PHONE_PORTS := 5673 4673 8500
+
+phone-setup: ## Install what the phone commands need and this computer lacks: adb, scrcpy, Responsively App
+	node scripts/phone-setup.mjs
+
+phone: ## Open the app of `make start` on an Android phone on USB (run again after plugging it back in)
+	@command -v adb > /dev/null || { echo $(FAIL)" adb not found: make phone-setup installs it (then open a new terminal)"; exit 1; }
+	@adb start-server > /dev/null 2>&1; \
+	state=$$(adb get-state 2>&1); \
+	for try in 1 2 3 4 5; do \
+		case "$$state" in *offline*) sleep 1; state=$$(adb get-state 2>&1);; *) break;; esac; \
+	done; \
+	if [ "$$state" != "device" ]; then \
+		echo $(FAIL)" No phone ready: $$state"; \
+		echo "  Plug it in unlocked, with USB debugging on, and allow this computer on the phone (docs/how-to/H3-frontend.md H3.8.2)."; \
+		exit 1; \
+	fi
+	@for port in $(PHONE_PORTS); do adb reverse tcp:$$port tcp:$$port > /dev/null || exit 1; done
+	@echo $(OK)" On the phone, in Chrome: http://localhost:5673 (until the cable is unplugged)"
+
+# --stay-awake: the phone's screen stays on while it is mirrored and plugged in.
+# scrcpy ends with 2 when the phone goes away while mirrored (the cable, a USB reset):
+# said in words, any other failure passed on.
+phone-mirror: ## The same, with the phone's screen in a window here, its sound too (scrcpy; closing the window ends it)
+	@command -v scrcpy > /dev/null || { echo $(FAIL)" scrcpy not found: make phone-setup installs it (then open a new terminal)"; exit 1; }
+	@$(MAKE) --no-print-directory phone
+	@scrcpy --window-title "AtleoPlan - phone" --stay-awake; status=$$?; \
+	if [ $$status -eq 2 ]; then echo $(FAIL)" The phone was disconnected: plug it back in, then make phone-mirror"; exit 1; fi; \
+	exit $$status
+
+# Opened by name on macOS (`open`), by the command phone-setup adds on Linux; on Windows
+# it is started from the Start menu. An AppImage needs FUSE, unless told to extract itself.
+responsive: ## Responsively App: the pages at several phone and tablet sizes side by side, no phone needed
+	@if [ "$$(uname)" = Darwin ]; then \
+		open -Ra ResponsivelyApp 2> /dev/null || { echo $(FAIL)" Responsively App not found: make phone-setup installs it"; exit 1; }; \
+		open -a ResponsivelyApp; \
+	elif command -v responsively > /dev/null; then \
+		APPIMAGE_EXTRACT_AND_RUN=1 nohup responsively > /dev/null 2>&1 & \
+	else \
+		echo $(STEP)" Start Responsively App from the system's menu (make phone-setup installs it)."; \
+	fi
+	@echo $(OK)" In its address bar: http://localhost:5673"
 
 # --- Quality and tests --------------------------------------------------------
 
@@ -284,9 +341,12 @@ typecheck: node-version ## TypeScript check of the frontend
 fe-test: node-version ## Frontend tests (Vitest); npm run test:watch, in frontend/, reruns them on save
 	$(NPM) test
 
+scripts-test: node-version ## Tests of the scripts in scripts/ (Node's own test runner)
+	node --test "scripts/**/*.test.mjs"
+
 fix: pint lint-fix ## Fix what can be fixed automatically: PHP format and ESLint
 
-check: node-version pint-check test lint typecheck fe-test toc-check ## Everything before a merge (needs the stack up)
+check: node-version pint-check test lint typecheck fe-test scripts-test toc-check ## Everything before a merge (needs the stack up)
 
 # --- Docs ---------------------------------------------------------------------
 
