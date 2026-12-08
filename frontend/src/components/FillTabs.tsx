@@ -8,7 +8,9 @@ import { TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 
 export function FillTabsList({ className, ...props }: ComponentProps<typeof TabsList>) {
-  return <TabsList className={cn('h-auto! w-full min-w-0 justify-start overflow-x-auto rounded-xl p-1', className)} {...props} />
+  // overflow-x alone makes overflow-y `auto` too: on a screen scaled to 150% a tab's
+  // hidden underline sticks out by a fraction of a pixel, enough for a scrollbar
+  return <TabsList className={cn('h-auto! w-full min-w-0 justify-start overflow-x-auto overflow-y-hidden rounded-xl p-1', className)} {...props} />
 }
 
 interface FillTabsTriggerProps extends Omit<ComponentProps<typeof TabsTrigger>, 'title'> {
