@@ -132,9 +132,9 @@ WorkoutSession::factory()->for($user)->withSets($bench, [['reps' => 8], ['reps' 
 
 A factory used as a column's value creates the linked row only when the test gives none. **A shape built in more than one test becomes a state** of its factory, as above. A state that changes another model takes it as an argument (`activeFor($user)`) and changes that very object: the test's `$user` would otherwise stay stale, and a request made as it would not see the change.
 
-**Seeders** hold reference data only (muscles, equipment) and the development account:
+**Seeders** hold reference data only (muscles, equipment) and the development accounts:
 
-- **Idempotent:** `updateOrCreate()` on a stable key (`slug`), so running again changes nothing.
+- **Idempotent:** `updateOrCreate()` on a stable key (`slug`), so running again changes nothing. The development accounts are only created, never updated.
 - **Ordered in `DatabaseSeeder`:** a table before the ones pointing to it.
 - **On a database that already holds data,** never `make fresh` (it deletes everything): `make reference-data`, or one seeder with `make artisan c="db:seed --class=MuscleSeeder"`.
 - **Large imports are commands, not seeders** ([H1.8](#h18-the-exercise-librarys-data)): one transaction per row, so a failure is rolled back alone; files copied outside the transaction; a stable key (`external_id`) so a second run updates or skips; a row deleted by an admin left deleted.

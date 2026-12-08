@@ -97,7 +97,7 @@ Data made on a phone that may be offline, sent late and maybe twice ([C2.5.7](..
    Livewire::test(CreateExercise::class)->fillForm(['translations.en.name' => 'Hollow Rock'])->call('create')->assertHasNoFormErrors();
    Livewire::test(ListUsers::class)->callAction(TestAction::make('disable')->table($user));
    ```
-9. **In the browser:** http://localhost:8500/admin, signed in as an admin (`make artisan c="db:seed"` creates `test@example.com` / `password`), in two languages.
+9. **In the browser:** http://localhost:8500/admin, signed in as an admin (`make artisan c="db:seed"` creates `demo@atleoplan.local` / `atleoplan`), in two languages.
 
 ---
 
