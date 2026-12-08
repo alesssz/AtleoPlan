@@ -85,7 +85,7 @@ The repository is **public** and has **no licence**: the code can be read and st
 
 - secrets: `.env` files (ignored by `.gitignore`), Laravel's `APP_KEY`, the Google client secret ([S1.11.5](../start/S1-setup.md#s1115-the-two-lines-on-each-computer)), tokens, private keys;
 - database dumps: `make db-dump` writes to `backups/`, ignored;
-- a real person's data: test accounts use `example.com` addresses (`ann@example.com`), the development admin is `test@example.com`;
+- a real person's data: test accounts use `example.com` addresses (`ann@example.com`), the development admins are `demo@atleoplan.local` and `test@example.com`;
 - private details of the people working on it: a real email (commits use the noreply address, [P1.1](#p11-git)), user names and paths of a computer, an employer.
 
 A secret committed by mistake is **revoked first** (a new Google client secret, a new `APP_KEY`), then removed: rewriting the history does not help once it has been pushed.
@@ -99,7 +99,7 @@ Every command reads every commit of every branch (`git rev-list --all`), not onl
 | Authors and committers | `git log --all --format='%an <%ae> \| %cn <%ce>' \| sort \| uniq -c` | the noreply address as every author; as committer too, except `GitHub <noreply@github.com>` on the merges GitHub makes |
 | Files that look like secrets or dumps | `git log --all --diff-filter=A --name-only --format= \| grep -iE '(^\|/)\.env\|\.pem$\|\.key$\|id_rsa\|credentials\|\.sql$\|\.dump$\|secret' \| sort -u` | `backend/.env.example` and `docker/postgres/init/01-test-database.sql` only |
 | Secrets in any commit | see below | no output |
-| Email addresses in the current files | `git grep -nIhoE "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}" -- . ':!*.lock' ':!frontend/package-lock.json' \| sed 's/^[0-9]*://' \| sort \| uniq -c` | `example.com` addresses and the noreply one |
+| Email addresses in the current files | `git grep -nIhoE "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}" -- . ':!*.lock' ':!frontend/package-lock.json' \| sed 's/^[0-9]*://' \| sort \| uniq -c` | `example.com` addresses, `demo@atleoplan.local` and the noreply one |
 | Private words (a surname, a user name, an employer) | `git grep -nIw '<word>' $(git rev-list --all) -- .` | no output |
 | Size | `git count-objects -vH \| grep size-pack` | a few MiB |
 

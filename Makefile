@@ -133,7 +133,7 @@ migrate: ## Run the new migrations
 # of a disk that no media row owns, which after migrate:fresh is all of them;
 # neither disk holds anything else. With no rows it knows of no disk but
 # `public`, so the private one, of the users' own photos, is named.
-fresh: ## Empty the development database and its photos, then seed it: test account, muscles, equipment (asks first; yes=1 skips the question)
+fresh: ## Empty the development database and its photos, then seed it: demo and test accounts, muscles, equipment (asks first; yes=1 skips the question)
 	$(call confirm,$(FRESH_WARNING))
 	$(ARTISAN) migrate:fresh --seed
 	$(ARTISAN) media-library:clean --skip-conversions --quiet
@@ -144,7 +144,7 @@ reset: ## As a new clone: fresh, then the exercise library imported again with i
 	$(call confirm,$(RESET_WARNING))
 	$(MAKE) --no-print-directory fresh yes=1
 	$(MAKE) --no-print-directory exercises-import
-	@echo "✔ Reset. Example plans for the test account: make plans-demo"
+	@echo "✔ Reset. Example plans for the demo and test accounts: make plans-demo"
 
 tinker: ## Interactive PHP console of the app
 	$(ARTISAN) tinker

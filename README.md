@@ -66,11 +66,11 @@ Requires Docker and Node 24; on Windows, run the commands from Git Bash. `make d
 
 ```sh
 make setup             # images, packages, database
-make reset yes=1       # the development account and the exercise library (downloads free-exercise-db once)
+make reset yes=1       # the demo account and the exercise library (downloads free-exercise-db once)
 make start             # backend and React app with hot reload
 ```
 
-Open http://localhost:5673 and sign in with `test@example.com` / `password`; `make plans-demo` adds two example plans and weeks of workouts done with them. `make check` runs every check; `make help` lists every command. A new computer from scratch, ports and known problems: [S1. Setup](docs/start/S1-setup.md).
+Open http://localhost:5673 and sign in with the demo account, `demo@atleoplan.local` / `atleoplan`: an admin, so it opens the panel at http://localhost:8500/admin too. `make plans-demo` adds two example plans and weeks of workouts done with them. `make check` runs every check; `make help` lists every command. A new computer from scratch, ports and known problems: [S1. Setup](docs/start/S1-setup.md).
 
 ## Documentation
 

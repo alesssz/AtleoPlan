@@ -16,6 +16,8 @@ It runs only in Docker: PHP and Composer on your computer are neither needed nor
 
 The tables and their relations: [docs/design/D3-data-model.md](../docs/design/D3-data-model.md).
 
+**Demo account:** `demo@atleoplan.local` / `atleoplan`, an admin, for the app and for `/admin`. `make fresh` creates it; on a database to keep, `make artisan c="db:seed"`.
+
 Commands, from the repository root (`make help` lists them all):
 
 ```sh
