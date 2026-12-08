@@ -31,6 +31,8 @@ jobs:
       - uses: ./.github/actions/setup
       - run: node scripts/docs-toc.mjs --check
         working-directory: .
+      - run: node --test "scripts/**/*.test.mjs"
+        working-directory: .
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

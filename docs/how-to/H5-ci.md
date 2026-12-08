@@ -21,7 +21,7 @@ What GitHub runs on every push: the workflows and their triggers, the repository
 
 | File | Runs | Does | Fails when |
 |---|---|---|---|
-| `.github/workflows/ci.yml` | every push, to any branch; by hand | the checks of `make check`, in two jobs side by side: **Frontend and docs** (contents lists, ESLint, TypeScript, Vitest, the build), **Backend** (Pint, the Pest tests on Postgres) | any check fails |
+| `.github/workflows/ci.yml` | every push, to any branch; by hand | the checks of `make check`, in two jobs side by side: **Frontend and docs** (contents lists, the scripts' tests, ESLint, TypeScript, Vitest, the build), **Backend** (Pint, the Pest tests on Postgres) | any check fails |
 | `.github/workflows/audit.yml` | Mondays at 06:00 UTC; a push or pull request changing `package.json`, `package-lock.json`, `composer.json` or `composer.lock`; by hand | the npm and Composer packages against the advisory databases; a list of outdated packages in the run's summary | an advisory not reviewed (H5.4), or an abandoned Composer package |
 | `.github/dependabot.yml` | Mondays | a pull request with new versions of the actions the workflows use (`actions/checkout`, `actions/setup-node`, `actions/cache`) | never: it is a proposal, checked by its own CI run |
 | **CodeQL**, no file: GitHub's *default setup*, turned on in the settings | every push to `main`, and weekly | analyses the TypeScript and JavaScript code and the workflows for security issues | never fails a push: it opens **alerts** in **Security → Code scanning** |
@@ -64,6 +64,8 @@ steps:
   - uses: ./.github/actions/setup      # Node of .nvmrc, npm ci in frontend/
   - run: node scripts/docs-toc.mjs --check
     working-directory: .
+  - run: node --test "scripts/**/*.test.mjs"
+    working-directory: .
   - run: npm run lint
   - run: npm run typecheck
   - run: npm test
@@ -71,6 +73,7 @@ steps:
 ```
 
 - **`npm ci`** fails when `package-lock.json` does not match `package.json`, so a run never tests a lockfile nobody committed. The npm cache is keyed on the lockfile.
+- **The scripts' tests** are for `scripts/`, on Node's own test runner, with no package to install: a script's logic without side effects goes in `scripts/lib/`, its test beside it as `<name>.test.mjs`.
 - **The build** is the one check `make check` does not run: an import that Vitest resolves but Vite's build does not would fail only here.
 
 **The backend job**, in the backend's own Docker image, with Postgres:
@@ -267,6 +270,7 @@ It is empty. Composer also fails on an **abandoned** package (`audit.abandoned: 
 | The step that failed | Usually | On the computer |
 |---|---|---|
 | `node scripts/docs-toc.mjs --check` | A heading changed without `make toc` | `make toc`, commit |
+| `node --test` | A test of `scripts/` fails | `make scripts-test` |
 | `npm ci` | `package.json` changed, `package-lock.json` not committed | `npm install` in `frontend/`, commit the lockfile |
 | `npm run lint`, `typecheck`, `npm test`, `npm run build` | As on the computer | the same command in `frontend/` |
 | `docker compose build backend`, when the image is not in the cache | The `Dockerfile` changed and does not build, or Docker Hub is down | `make build` |
@@ -284,6 +288,7 @@ It is empty. Composer also fails on an **abandoned** package (`audit.abandoned: 
 | CI step | On the computer |
 |---|---|
 | contents lists | `make toc-check` |
+| the scripts' tests | `make scripts-test` |
 | `npm ci` | `npm ci` in `frontend/` (`make fe-install` runs `npm install`, which may change the lockfile) |
 | lint, types, tests | `make lint`, `make typecheck`, `make fe-test` |
 | build | `make fe-build` |

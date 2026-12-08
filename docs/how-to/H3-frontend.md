@@ -14,7 +14,7 @@ Recipes for the React app: a new page, data from the API, a form, tests, transla
   - [H3.7.1 A vulnerable package deep in the tree: overrides](#h371-a-vulnerable-package-deep-in-the-tree-overrides)
 - [H3.8 Checking in the browser](#h38-checking-in-the-browser)
   - [H3.8.1 Phone, tablet and desktop widths](#h381-phone-tablet-and-desktop-widths)
-  - [H3.8.2 A real Android phone over USB](#h382-a-real-android-phone-over-usb)
+  - [H3.8.2 Phone screens](#h382-phone-screens)
   - [H3.8.3 The README's screenshots](#h383-the-readmes-screenshots)
   - [H3.8.4 The app with no network](#h384-the-app-with-no-network)
 - [H3.9 A shadcn/ui component](#h39-a-shadcnui-component)
@@ -140,31 +140,76 @@ When an advisory is in a transitive dependency whose parents do not accept the f
 | 640–1024 px (`sm:`) | Icon sidebar | iPad Air (820 px) |
 | from 1024 px (`lg:`) | Sidebar with labels | the window itself |
 
-Device emulation also turns the pointer into a touch with no hover: a layout that breaks only there usually relies on hover.
+`make responsive` shows several widths side by side ([H3.8.2](#h382-phone-screens)). Device emulation also turns the pointer into a touch with no hover: a layout that breaks only there usually relies on hover.
 
-### H3.8.2 A real Android phone over USB
+### H3.8.2 Phone screens
 
-What only a real phone shows: the screen kept on (Wake Lock), the vibration and the beep at the end of a rest, the notch, a real finger. `adb reverse` makes the phone's `localhost:5673` the computer's, so the page is a secure context and the session works as on the computer.
+Three ways to see the app of `make start` as a phone shows it. Each answers a different question:
 
-**Once:** *USB debugging* on in the phone's developer options, and Google's platform-tools on the host: `brew install android-platform-tools` on macOS; on Windows, from Git Bash:
+| Command | The question |
+|---|---|
+| `make phone` | Does it work on a phone, in a phone's browser, by touch? |
+| `make phone-mirror` | The same, while working at the computer |
+| `make responsive` | Does the layout hold at every phone and tablet width? |
 
-```sh
-curl -L -o ~/platform-tools.zip https://dl.google.com/android/repository/platform-tools-latest-windows.zip
-powershell -command "Expand-Archive ~/platform-tools.zip -DestinationPath $HOME"
-```
+What they need is installed once, on the computer and on the phone ([Setup](#setup)).
 
-`make phone` finds `adb` on the PATH or in `~/platform-tools`. The phone shows `unauthorized` until *Allow USB debugging?* is accepted on it.
+#### The real phone: `make phone`
 
-**Each time:** `make start`, the phone plugged in, `make phone`, then Chrome on the phone at `http://localhost:5673`. The forwarding lasts until the cable is unplugged. `chrome://inspect/#devices` on the host opens DevTools for the phone's tab.
+An Android phone on a USB cable opens the app in its own Chrome, at `http://localhost:5673`: `adb` forwards the phone's ports to the computer's (`adb reverse`): 5673 (the app, which passes the API's calls on), 4673 (the build of `make fe-preview`, [H3.8.4](#h384-the-app-with-no-network)) and 8500 (the admin panel).
 
-**For workout mode:** screen timeout at 15 s and a workout left alone for a minute (the screen stays on); a short rest with sound and vibration on; nothing under the notch or the gesture bar.
+- **Pros:** the phone's own browser, fonts and screen height (the address bar coming and going, the notch); everything only a phone does works: a real finger, the vibration and the beep at the end of a rest, the screen kept on.
+- **Cons:** a cable and one phone at a time; Android only (an iPhone has no such forwarding); the forwarding ends with the cable, so `make phone` again after plugging back in.
+- **Use:** `make start`, plug the phone in, `make phone` in another terminal, then `http://localhost:5673` in the phone's Chrome, or any of its browsers: the forwarding is the phone's, not one app's. `chrome://inspect/#devices` on the computer, *inspect* under the phone's tab, opens DevTools on that page.
+
+**Why `localhost`, not the computer's address on the Wi-Fi.** Sanctum and Google's sign-in know only `localhost:5673`, and Vite listens only on the computer itself. And a browser treats a plain `http://192.168…` address as insecure: no screen wake lock and no service worker there, where `localhost` has them.
+
+**For workout mode:** screen timeout at 15 s and a workout left alone for a minute (the screen stays on; not under `make phone-mirror`, which keeps it on by itself); a short rest with sound and vibration on; nothing under the notch or the gesture bar.
+
+#### Its screen at the computer: `make phone-mirror`
+
+`make phone`, then the phone's screen in a window on the computer (scrcpy), until the window is closed. A click is a tap, the wheel scrolls, the keyboard types into the phone, and the sound comes through the computer (Android 11 and later). The phone's screen stays on while it is mirrored.
+
+- **Pros:** the real phone's checks without reaching for it; typing with the keyboard; the window beside the code and DevTools.
+- **Cons:** the phone still on the cable; gestures through a mouse (a swipe is a drag, a long press a held click, two fingers none); Android only.
+- **Use:** `make phone-mirror`. A phone that goes away while mirrored (the cable, a USB reset) ends it with a message: plug it back in and run it again. Chrome's incognito tabs stay black in the window: Android keeps them out of every screen capture.
+
+#### Several sizes, no phone: `make responsive`
+
+Responsively App draws the pages at several phone and tablet sizes side by side, and repeats a scroll or a click in all of them.
+
+- **Pros:** no phone; every width of [H3.8.1](#h381-phone-tablet-and-desktop-widths) at once, so what wraps, gets cut or moves shows at a glance; screenshots of every size together.
+- **Cons:** it is the desktop Chrome engine at a phone's size, not a phone's browser: no vibration, no wake lock, and its "iPhone" is a size, not Safari.
+- **Use:** `make responsive` opens it on macOS and Linux; on Windows start it from the Start menu. Type `http://localhost:5673` in its address bar: it takes no address from the command line.
+
+#### Setup
+
+**On the computer, once:** `make phone-setup`, then a new terminal (in VS Code, restart the editor). It installs what is missing of `adb` (`make phone` and `make phone-mirror`), scrcpy (`make phone-mirror`) and Responsively App (`make responsive`), printing each command before running it. On macOS it needs Homebrew, on Windows winget; on Linux `sudo` asks for the password, and what comes from a GitHub release (checked against its SHA-256) goes under `~/.local`. By hand, the same is:
+
+| | macOS | Linux | Windows |
+|---|---|---|---|
+| `adb` | `brew install --cask android-platform-tools` | Debian, Ubuntu: `sudo apt install adb android-sdk-platform-tools-common` (the second brings the USB rules), then `sudo usermod -aG plugdev $LOGNAME` and sign in again · Fedora: `sudo dnf install android-tools` · Arch: `sudo pacman -S android-tools` | `winget install --exact Google.PlatformTools`; if Windows does not recognise the phone, the USB driver from its maker ([Android's list](https://developer.android.com/studio/run/oem-usb)) |
+| scrcpy | `brew install scrcpy` | the release archive from the [project's page](https://github.com/Genymobile/scrcpy/blob/master/doc/linux.md) (the `apt` and `snap` packages are old) · Arch: `sudo pacman -S scrcpy` | `winget install --exact Genymobile.scrcpy` (brings its own `adb`) |
+| Responsively App | `brew install --cask responsively` | the AppImage from its [releases](https://github.com/responsively-org/responsively-app-releases/releases) | `winget install --exact Responsively.ResponsivelyApp` |
+
+On Windows the phone commands run from Git Bash, not WSL, which does not see a phone on USB.
+
+**On the phone, once.** Settings → About phone → tap **Build number** seven times (Developer options), then Settings → System → Developer options → **USB debugging** on. Plug it in, unlocked, and run `adb devices`: the phone asks "Allow USB debugging?". With "Always allow from this computer" ticked the permission stays, and `adb devices` lists the phone as `device`, not `unauthorized`.
+
+**Accounts.** The phone and Responsively App each keep their own session: sign in with the demo account ([S1.5](../start/S1-setup.md#s15-first-start-the-docker-stack)) or any local one.
+
+#### When it does not work
 
 | Symptom | Cause, fix |
 |---|---|
-| `adb devices` lists nothing | A charge-only cable, USB debugging off, or no debugging driver on Windows |
-| `unauthorized` and no question on the phone | Unlock it; or *Revoke USB debugging authorizations*, unplug, plug again |
-| *This site can't be reached*, though the host opens it | The cable was unplugged since `make phone`: run it again. Vite must listen on `127.0.0.1` (`server.host` in `vite.config.ts`): `adb reverse` does not reach `::1` |
+| `adb not found` or `scrcpy not found` after `make phone-setup` | The terminal was opened before the install: open a new one (in VS Code, restart the editor) |
+| `No phone ready: error: no devices/emulators found` | A charge-only cable, USB debugging off, or no debugging driver on Windows. Or `chrome://inspect` holds the phone: untick its *Discover USB devices* |
+| `No phone ready: … unauthorized`, and no question on the phone | Unlock it; or *Revoke USB debugging authorizations*, unplug, plug again |
+| `No phone ready: error: more than one device/emulator` | Leave one plugged in |
+| *This site can't be reached*, though the computer opens it | The cable was unplugged since `make phone`: run it again. Vite must listen on `127.0.0.1` (`server.host` in `vite.config.ts`): `adb reverse` does not reach `::1` |
 | The sign-in fails on the phone | The address must be exactly `localhost:5673`, the one Sanctum knows |
+
+**Not covered:** Safari on an iPhone, which would need an HTTPS tunnel.
 
 ### H3.8.3 The README's screenshots
 
@@ -186,7 +231,7 @@ The service worker exists only in the production build ([C1.21](../concepts/C1-f
 4. Offline, `/admin` and `/auth/google/redirect` fail as a page with no network does: they are Laravel's, never the React app.
 5. **With nothing kept** (**Application → Storage → Clear site data**, then online once to install the worker again): offline, the app still opens, on "Can't reach the server", and goes on by itself when Offline is unticked.
 
-After a new build the first reload still shows the old one (the worker swaps in the background); the next has it. On a phone, `adb reverse tcp:4673 tcp:4673` and Chrome at `http://localhost:4673` ([H3.8.2](#h382-a-real-android-phone-over-usb)).
+After a new build the first reload still shows the old one (the worker swaps in the background); the next has it. On a phone, `make phone` and Chrome at `http://localhost:4673` ([H3.8.2](#h382-phone-screens)).
 
 ---
 
@@ -255,7 +300,8 @@ Setup problems: [S1.10](../start/S1-setup.md#s110-troubleshooting).
 | A shadcn/ui component | `npx shadcn add name`, then `make fix` |
 | Production build | `make fe-build` |
 | The build with its service worker, http://localhost:4673 ([H3.8.4](#h384-the-app-with-no-network)) | `make fe-preview` |
-| A real phone | `make phone` |
+| What the phone commands need, once ([H3.8.2](#h382-phone-screens)) | `make phone-setup` |
+| A real phone; its screen on the computer; several sizes with no phone | `make phone`, `make phone-mirror`, `make responsive` |
 | Example data | `make exercises-import`, then `make plans-demo` |
 | Every check, backend included | `make check` |
 

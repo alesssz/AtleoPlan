@@ -72,6 +72,19 @@ make start             # backend and React app with hot reload
 
 Open http://localhost:5673 and sign in with the demo account, `demo@atleoplan.local` / `atleoplan`: an admin, so it opens the panel at http://localhost:8500/admin too. `make plans-demo` adds two example plans and weeks of workouts done with them. `make check` runs every check; `make help` lists every command. A new computer from scratch, ports and known problems: [S1. Setup](docs/start/S1-setup.md).
 
+### On a phone
+
+With `make start` running, in another terminal:
+
+```sh
+make phone-setup       # once: installs adb, scrcpy and Responsively App, then open a new terminal
+make phone             # an Android phone on USB opens the app at its own http://localhost:5673
+make phone-mirror      # the same, the phone's screen in a window on the computer
+make responsive        # no phone: the pages at several phone and tablet sizes side by side
+```
+
+The phone needs *USB debugging* turned on, once. How, and which command to use when: [H3.8.2](docs/how-to/H3-frontend.md#h382-phone-screens).
+
 ## Documentation
 
 | Section | Contents |
