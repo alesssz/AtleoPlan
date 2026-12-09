@@ -590,6 +590,16 @@
     "muscleSetsEmpty": "Ancora nessuna serie questa settimana.",
     "muscleSets_one": "{{count}} serie",
     "muscleSets_other": "{{count}} serie",
+    "planDays": {
+      "title": "I giorni della scheda attiva",
+      "hint": "{{plan}}, nell'ultimo anno: quante volte hai fatto ogni giorno, l'ultima volta e i minuti in media contro la stima.",
+      "count_one": "{{count}} volta",
+      "count_other": "{{count}} volte",
+      "never": "Non ancora fatto",
+      "minutes": "{{value}} min",
+      "onAverage": "in media",
+      "estimate": "stima {{value}} min"
+    },
     "exercises": {
       "emptyTitle": "Nessun esercizio ancora",
       "emptyText": "Finisci un allenamento, e ogni esercizio che hai fatto compare qui con i suoi progressi.",

@@ -6,7 +6,7 @@ import { lastWeeks, streakOf, weekTotals, type WeekTotals } from './weeks'
 const TODAY = new Date(2026, 11, 2, 10)
 
 function workout(started: Date, minutes = 60): CalendarSession {
-  return { id: started.toISOString(), started_at: started.toISOString(), duration_seconds: minutes * 60 }
+  return { id: started.toISOString(), started_at: started.toISOString(), duration_seconds: minutes * 60, plan_day_id: null }
 }
 
 /** Weeks with these workouts, oldest first. */

@@ -113,11 +113,12 @@ class WorkoutSessionController extends Controller
 
     /**
      * GET /api/sessions/calendar?from=…&to=…: the finished workouts started in
-     * the span, oldest first, with only what Home's calendar shows. No pages: the
-     * span is at most a year, so the days trained of a year view come in one
-     * answer rather than four pages of whole workouts.
+     * the span, oldest first, with only what Home's calendar and Progress's
+     * Overview show; the plan's day, null when deleted, for the active plan's
+     * days. No pages: the span is at most a year, so the days trained of a
+     * year view come in one answer rather than four pages of whole workouts.
      *
-     *     { "data": [ { "id": "0192…", "started_at": "…", "duration_seconds": 3540 } ] }
+     *     { "data": [ { "id": "0192…", "started_at": "…", "duration_seconds": 3540, "plan_day_id": "0192…" } ] }
      */
     public function calendar(SessionCalendarRequest $request): JsonResponse
     {
@@ -127,12 +128,13 @@ class WorkoutSessionController extends Controller
             ->where('started_at', '>=', $from)
             ->where('started_at', '<', $to)
             ->oldest('started_at')
-            ->get(['id', 'started_at', 'duration_seconds']);
+            ->get(['id', 'started_at', 'duration_seconds', 'plan_day_id']);
 
         return response()->json(['data' => $sessions->map(fn (WorkoutSession $session) => [
             'id' => $session->id,
             'started_at' => $session->started_at,
             'duration_seconds' => $session->duration_seconds,
+            'plan_day_id' => $session->plan_day_id,
         ])]);
     }
 

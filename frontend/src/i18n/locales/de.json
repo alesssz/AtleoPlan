@@ -590,6 +590,16 @@
     "muscleSetsEmpty": "Diese Woche noch keine Sätze.",
     "muscleSets_one": "{{count}} Satz",
     "muscleSets_other": "{{count}} Sätze",
+    "planDays": {
+      "title": "Die Tage des aktiven Plans",
+      "hint": "{{plan}}, im letzten Jahr: wie oft du jeden Tag gemacht hast, wann zuletzt und seine Minuten im Schnitt gegenüber der Schätzung.",
+      "count_one": "{{count}}-mal",
+      "count_other": "{{count}}-mal",
+      "never": "Noch nicht gemacht",
+      "minutes": "{{value}} Min.",
+      "onAverage": "im Schnitt",
+      "estimate": "Schätzung {{value}} Min."
+    },
     "exercises": {
       "emptyTitle": "Noch keine Übungen",
       "emptyText": "Beende ein Training, und jede Übung, die du gemacht hast, erscheint hier mit ihrem Fortschritt.",

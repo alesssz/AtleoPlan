@@ -400,7 +400,7 @@ The server side of workout mode, history and Home ([D1.4.2](../design/D1-ui.md#d
 |---|---|---|
 | `PUT /api/sessions/{uuid}` | Saves a whole workout, new or not | 201 new; 200 again; 410 deleted; 403; 422 |
 | `GET /api/sessions` | Mine, newest first, 20 per page, with totals. `?status=open` or `finished`; `from` and `to`, either or both, for those started in a span (history's filter by date) | 200; 422 |
-| `GET /api/sessions/calendar?from=…&to=…` | Mine, finished and started in the span, oldest first: only `id`, `started_at`, `duration_seconds`. No pages: the span is at most 367 days (a year in any zone, a leap one included), so a year view comes in one answer | 200; 422 |
+| `GET /api/sessions/calendar?from=…&to=…` | Mine, finished and started in the span, oldest first: only `id`, `started_at`, `duration_seconds` and `plan_day_id` (null when not from a plan, or its day deleted). No pages: the span is at most 367 days (a year in any zone, a leap one included), so a year view comes in one answer | 200; 422 |
 | `GET /api/sessions/{uuid}` | One whole workout with totals; `meta.last_sets`: last time for each exercise, before this workout; `meta.records`: the personal records it broke (`FindRecords::brokenIn()`) | 200; 403; 404, also when deleted |
 | `DELETE /api/sessions/{uuid}` | Soft-deletes it | 204; 403 |
 | `GET /api/sessions/last-sets?exercises=12,40` | Per exercise, the sets of the last finished workout that had it; each entry's `bests`, the records a set of its kind must beat (workout mode's badge) | 200; 422 |

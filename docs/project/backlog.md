@@ -21,7 +21,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-3 Workout mode and Home](#feat-3-workout-mode-and-home)
   - [FEAT-8 Write a plan in a spreadsheet, and import it](#feat-8-write-a-plan-in-a-spreadsheet-and-import-it)
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
-  - [FEAT-22 The active plan's days on Progress](#feat-22-the-active-plans-days-on-progress)
 - [BE](#be)
   - [BE-7 Sign-up says that an address is taken](#be-7-sign-up-says-that-an-address-is-taken)
 
@@ -57,7 +56,7 @@ This page is not a numbered section of the docs: it changes all the time, and it
 
 Phase 1 ([D1.8](../design/D1-ui.md#d18-release-phases-and-open-questions)) is built: the exercise library, sign-in (Google included), the admin panel, the plans, workout mode, Home, the summary and history, and offline the app, its screens already seen, the workouts and the preferences; the tables are in [D3. Data model](../design/D3-data-model.md). What remains of working offline is postponed: [FEAT-3](#feat-3-workout-mode-and-home).
 
-Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan), [UI-11](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room). Phase 2: the last of **Progress**, [FEAT-22](#feat-22-the-active-plans-days-on-progress); then [FEAT-11](#feat-11-videos-of-an-exercise), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
+Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan), [UI-11](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room). Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
@@ -189,16 +188,6 @@ Code clean-up, a branch between features: [OPS-11](#ops-11-backend-tests-in-para
 - B) Only the YouTube link, which already exists ([D1.4.5](../design/D1-ui.md#d145-exercise-editor)).
 
 **Recommended.** A in phase 2; B until then.
-
-### FEAT-22 The active plan's days on Progress
-
-**Priority:** low · **Kind:** feature, phase 2 · **Found:** 2026-11-30
-
-**What is missing.** At the bottom of Progress's Overview ([D1.4.12](../design/D1-ui.md#d1412-progress)), the active plan's days, one row each: how many times it was done, when last, its real duration on average against its estimate. Comparing the days is the point: which is skipped, which runs long. Durations rather than volumes, which add up unlike exercises ([D2.8](../design/D2-decisions.md#d28-workout-rules)).
-
-**Where.** `plan_day_id` added to `GET /api/sessions/calendar`'s rows; the estimates are `GET /api/home`'s days. The rows in the browser, as the Overview's weeks ([C1.22](../concepts/C1-frontend.md#c122-progress)).
-
-**Recommended.** At the bottom of the Overview, after the records. Done when each day of the active plan shows its count, last time and durations, a day never done says so, and no active plan shows nothing.
 
 ## BE
 

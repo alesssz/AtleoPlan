@@ -5,9 +5,11 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import type { HomeData } from '@/api/home'
 import type { CalendarSession } from '@/api/sessions'
 import { lastWeeks } from '@/components/progress/weeks'
 import { type FakeAnswer, fakeApi, ok, renderRoutes, signedInAs } from '@/test/auth-helpers'
+import { testPlanSummary } from '@/test/plan-helpers'
 import { HistoryPage } from './HistoryPage'
 import { ProgressLayout } from './ProgressLayout'
 import { ProgressPage } from './ProgressPage'
@@ -33,14 +35,19 @@ const routes = [
 const [twoWeeksAgo, lastWeek, thisWeek] = lastWeeks(new Date(), 3)
 
 /** A workout on the week's Tuesday at 18:00, local. */
-function workoutIn(week: { from: Date }, id: string, minutes: number): CalendarSession {
+function workoutIn(week: { from: Date }, id: string, minutes: number, dayId: string | null = null): CalendarSession {
   const started = new Date(week.from.getFullYear(), week.from.getMonth(), week.from.getDate() + 1, 18)
-  return { id, started_at: started.toISOString(), duration_seconds: minutes * 60 }
+  return { id, started_at: started.toISOString(), duration_seconds: minutes * 60, plan_day_id: dayId }
 }
 
-function answers(sessions: CalendarSession[]): Record<string, FakeAnswer> {
+function homeAnswer(changes: Partial<HomeData> = {}): FakeAnswer {
+  return ok({ active_plan: null, days: [], suggested_day_id: null, last_day: null, open_session: null, recent_sessions: [], ...changes })
+}
+
+function answers(sessions: CalendarSession[], home: FakeAnswer = homeAnswer()): Record<string, FakeAnswer> {
   return {
     'GET /api/user': signedInAs(),
+    'GET /api/home': home,
     'GET /api/sessions/calendar': ok(sessions),
     'GET /api/progress/muscle-sets': {
       status: 200,
@@ -81,6 +88,38 @@ describe('ProgressPage', () => {
     const paths = fake.mock.calls.map(([path]) => path)
     expect(paths).toContain(`/api/progress/muscle-sets?from=${encodeURIComponent(thisWeek!.from.toISOString())}&to=${encodeURIComponent(thisWeek!.to.toISOString())}`)
     expect(paths.find(path => path.startsWith('/api/sessions/calendar'))).toContain(`from=${encodeURIComponent(lastWeeks(new Date(), 52)[0]!.from.toISOString())}`)
+  })
+
+  it('ends with the active plan\'s days: how often, when last, the minutes against the estimate', async () => {
+    const plan = testPlanSummary({ name: 'Push Pull Legs' })
+    const days = [
+      { id: 'push', name: 'Push', exercises: 5, estimated_minutes: 55 },
+      { id: 'pull', name: 'Pull', exercises: 5, estimated_minutes: 50 },
+      { id: 'legs', name: 'Legs', exercises: 4, estimated_minutes: 0 },
+    ]
+    fakeApi(answers([
+      workoutIn(lastWeek!, 'a', 60, 'push'),
+      workoutIn(thisWeek!, 'b', 64, 'push'),
+      workoutIn(thisWeek!, 'c', 30),
+    ], homeAnswer({ active_plan: plan, days })))
+    renderRoutes(routes, '/progress')
+
+    const card = await screen.findByRole('region', { name: 'The active plan\'s days' })
+    expect(card).toHaveTextContent('Push Pull Legs, over the last year')
+    const rows = within(card).getAllByRole('listitem')
+    expect(rows.map(row => row.textContent)).toEqual([
+      expect.stringMatching(/^Push2 times · .+62 minon average · estimate 55 min$/),
+      'PullNot done yetestimate 50 min',
+      'LegsNot done yet',
+    ])
+  })
+
+  it('shows no plan days without an active plan', async () => {
+    fakeApi(answers([workoutIn(thisWeek!, 'c', 45)]))
+    renderRoutes(routes, '/progress')
+
+    expect(await screen.findByRole('region', { name: 'This week' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'The active plan\'s days' })).not.toBeInTheDocument()
   })
 
   it('leads to Home before the first workout', async () => {
