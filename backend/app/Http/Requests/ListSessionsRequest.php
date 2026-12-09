@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\Paginates;
+use App\Http\Requests\Concerns\ReadsMoments;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -19,6 +21,10 @@ use Illuminate\Validation\Rule;
  */
 class ListSessionsRequest extends FormRequest
 {
+    use Paginates, ReadsMoments;
+
+    private const PER_PAGE = 20;
+
     /**
      * @return array<string, array<int, mixed>>
      */
@@ -26,27 +32,17 @@ class ListSessionsRequest extends FormRequest
     {
         return [
             'status' => ['sometimes', 'in:open,finished'],
-            'page' => ['sometimes', 'integer', 'min:1'],
-            'per_page' => ['sometimes', 'integer', 'between:1,100'],
+            ...$this->pageRules(),
             'from' => ['sometimes', 'date'],
             'to' => ['sometimes', 'date', Rule::when($this->filled('from'), 'after:from')],
         ];
     }
 
     /**
-     * In UTC, as SessionCalendarRequest::span().
-     *
      * @return array{?CarbonImmutable, ?CarbonImmutable} the start, included, and the end, excluded; null where not asked
      */
     public function span(): array
     {
-        $moment = fn (string $key) => $this->filled($key) ? CarbonImmutable::parse((string) $this->query($key))->utc() : null;
-
-        return [$moment('from'), $moment('to')];
-    }
-
-    public function perPage(): int
-    {
-        return $this->integer('per_page', 20);
+        return [$this->moment('from'), $this->moment('to')];
     }
 }

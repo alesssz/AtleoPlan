@@ -105,7 +105,7 @@ backend/
 │   ├── Http/
 │   │   ├── Controllers/        (C2.5)
 │   │   ├── Middleware/         SetLocaleFromRequest (C2.7.7), SignOutDisabledAccount (C2.7.9), SetPanelLocale (C2.8.1)
-│   │   ├── Requests/           Form Requests; Concerns/ChecksListLengthsFirst (C2.5.6)
+│   │   ├── Requests/           Form Requests; Concerns/: their shared rules and readers (C2.5.6)
 │   │   ├── Resources/          API Resources
 │   │   └── Responses/          ResetLinkRequestedResponse (C2.7.5)
 │   ├── Models/               one per table (C2.6)
@@ -216,7 +216,7 @@ Actions are tested directly (`SavePersonalExerciseTest.php`) and reused: `Import
 
 | Method and path | What it does | Answers |
 |---|---|---|
-| `GET /api/muscles` | The 17 muscle groups, by name | 200 |
+| `GET /api/muscles` | The 17 muscle groups, by name in the request's language (`LocalSort::byName()`, as the panel's lists) | 200 |
 | `GET /api/equipment` | The 12 kinds of equipment, by name | 200 |
 | `GET /api/exercises` | Public exercises and mine, by name, 50 per page. `filter[search]` (name and aliases), `filter[muscle]` (primary, comma-separated slugs), `filter[equipment]` (slugs), `filter[source]` (`mine`, `public`); `page`, `per_page` (≤ 100) | 200; 422; 400 unknown filter |
 | `GET /api/exercises/{id}` | One exercise | 200; 404, someone else's too |
@@ -436,7 +436,7 @@ PUT /api/sessions/0192…f30  { started_at, finished_at, exercises: [ { sets: [ 
 - **Exercises and sets are complete lists,** as for a plan: a set unticked on the phone is not sent and its row is deleted. Unlike plan sets, logged sets have device UUIDs and are updated in place.
 - **Values fit the logging type** ([D3.6.3](../design/D3-data-model.md#d363-logged_sets)): `REQUIRED_BY_LOGGING` and `OPTIONAL_BY_LOGGING` in `SaveSessionRequest` (reps for `weight_reps` and `reps`, with optional seconds for reps done as fast as possible; a time; a distance; each with an optional weight, lifted, added, held or carried); any other value field must be empty. The rule spans two tables, beyond a check constraint, so it runs in `after()`.
 - **Moments are converted to UTC before saving.** Laravel writes `Y-m-d H:i:s` without the offset, so `2026-11-09T18:00:00+01:00` would otherwise be stored an hour late.
-- **A span is the device's.** `from` and `to` of the list and of the calendar are the device's midnights, since only it knows where the user's day begins; `span()` in `ListSessionsRequest` and `SessionCalendarRequest` converts them to UTC before the query, for the same reason.
+- **A span is the device's.** `from` and `to` of the list and of the calendar are the device's midnights, since only it knows where the user's day begins; `span()` in `ListSessionsRequest` and `SessionCalendarRequest` converts them to UTC before the query (`Concerns\ReadsMoments`, as `from` of an exercise's sets), for the same reason.
 
 **Totals are computed by the database** ([D3.8](../design/D3-data-model.md#d38-computed-never-stored)): `exercises_done`, `sets_done`, `reps_done`, `volume_kg`, warm-ups excluded. `WorkoutSession::withTotals()` adds them as `SELECT` subqueries, so a page of 20 is still one query; the resource sends them with `whenHas()`. The screens show reps rather than `volume_kg` (it adds unlike exercises and counts nothing bodyweight, [D2.8](../design/D2-decisions.md#d28-workout-rules)); it stays in the answer, exact, for per-exercise uses.
 
@@ -516,14 +516,14 @@ Export and import ([D3.5.8](../design/D3-data-model.md#d358-the-plan-file)): `Ex
 | `GET /api/exercises/{id}/photos/{photo}/{size}` | `size`: `thumb`, `large`, `original` | The file; 404 to anyone who may not see the exercise, for another exercise's photo, and for a copy not made yet |
 | `POST /api/exercises/{id}/duplicate` | | 201, the copy; 403 for one's own (`ExercisePolicy::duplicate()`) |
 
-**Rules** (`StoreExercisePhotoRequest`, `ReorderExercisePhotosRequest`, the action `ExercisePhotos`):
+**Rules** (`StoreExercisePhotoRequest`, `ReorderExercisePhotosRequest`, the action `ExercisePhotos`). The limits and checks are written once, in `ExercisePhotos` (`MAX`, `MAX_KILOBYTES`, `MAX_PIXELS`, `MIME_TYPES`, `isFull()`, `isWholeOrder()`), and read by the requests, the action, the media collection and the panel's field:
 
 | Rule | Message (422 on the field) |
 |---|---|
-| `File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(10 * 1024)`: checked by content | Laravel's `image`, `mimes`, `max.file` |
+| `File::image()->types(ExercisePhotos::MIME_TYPES)->max(ExercisePhotos::MAX_KILOBYTES)`: JPEG, PNG or WebP by content, 10 MB | Laravel's `image`, `mimes`, `max.file` |
 | At most 50 megapixels (`PhotoPixels`, also on the panel's field): a PNG of a few megabytes can declare 20,000 × 20,000 pixels, which GD needs gigabytes to open; `getimagesize()` reads only the header | `validation.photo_too_large` |
-| At most 5 photos, in `after()` | `validation.too_many_photos` |
-| The order lists exactly the exercise's photos (`present`, since `[]` is the right order for none) | `validation.photo_order` |
+| At most 5 photos, in `after()` (`isFull()`) | `validation.too_many_photos` |
+| The order lists exactly the exercise's photos (`isWholeOrder()`; `present`, since `[]` is the right order for none) | `validation.photo_order` |
 
 The stored name is `photo.<extension>` (`usingFileName()`), the extension guessed from content; `IMG_4032.JPG` says nothing. The stored file is the photo drawn again by GD (`ExercisePhotos::withoutMetadata()`, JPEG and WebP at quality 90), which writes no metadata: a phone's photo carries its GPS position, and the original is kept. Loading applies the Exif orientation first, so the pixels stand as the phone showed them. The admin panel's uploads, the library's, keep theirs. `Media::setNewOrder($ids)` reorders; `$media->delete()` removes row and files.
 
@@ -877,7 +877,7 @@ The pages fill and save through `SavePublicExercise::formState()` / `update()` /
 | **Reviewed by a person** off adds the language to `machine_translated`; on removes it | The import's flag ([C2.14.4](#c2144-the-translation-of-the-library)) is cleared by a person, language by language |
 | Never English, nor an empty language, in `machine_translated` | English is the original; an empty language has nothing to review |
 | A new exercise has its switches on | The admin wrote it |
-| A muscle in both lists stays primary | As in the import |
+| A muscle in both lists stays primary | As in the import (`MuscleRole::pivotRows()`) |
 | Only public exercises | `update()` on a personal one throws |
 
 `search_text` follows through the model's `saving` event ([C2.6](#c26-database-migrations-models-factories-seeders)).
@@ -888,7 +888,7 @@ The pages fill and save through `SavePublicExercise::formState()` / `update()` /
 SpatieMediaLibraryFileUpload::make('photos')
     ->collection('photos')
     ->multiple()->reorderable()->maxFiles(ExercisePhotos::MAX)
-    ->image()->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])->maxSize(10 * 1024)
+    ->image()->acceptedFileTypes(ExercisePhotos::MIME_TYPES)->maxSize(ExercisePhotos::MAX_KILOBYTES)
     ->conversion('thumb')
 ```
 

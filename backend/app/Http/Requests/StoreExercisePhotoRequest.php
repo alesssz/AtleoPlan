@@ -12,24 +12,22 @@ use Illuminate\Validation\Validator;
 /**
  * POST /api/exercises/{exercise}/photos: one photo, multipart field `photo`.
  *
- * JPEG, PNG or WebP, at most 10 MB and ExercisePhotos::MAX_PIXELS, at most
- * ExercisePhotos::MAX per exercise.
- * No HEIC: GD cannot read it, and an iPhone's browser sends a JPEG unless the
- * form asks for HEIC.
+ * ExercisePhotos' limits: its types, size and pixels, and its number per
+ * exercise.
  *
  * Like every request here, no authorize(): the controller asks the policy.
  */
 class StoreExercisePhotoRequest extends FormRequest
 {
     /**
-     * File::image() judges the content, not the name; max() is in kilobytes.
+     * File::image() judges the content, not the name.
      *
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
         return [
-            'photo' => ['required', File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(10 * 1024), new PhotoPixels],
+            'photo' => ['required', File::image()->types(ExercisePhotos::MIME_TYPES)->max(ExercisePhotos::MAX_KILOBYTES), new PhotoPixels],
         ];
     }
 
@@ -44,7 +42,7 @@ class StoreExercisePhotoRequest extends FormRequest
         return [function (Validator $validator) {
             $exercise = $this->route('exercise');
 
-            if ($exercise instanceof Exercise && $exercise->getMedia('photos')->count() >= ExercisePhotos::MAX) {
+            if ($exercise instanceof Exercise && ExercisePhotos::isFull($exercise)) {
                 $validator->errors()->add('photo', __('validation.too_many_photos', ['max' => ExercisePhotos::MAX]));
             }
         }];

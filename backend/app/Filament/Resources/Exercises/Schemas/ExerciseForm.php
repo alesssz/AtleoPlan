@@ -9,6 +9,7 @@ use App\Models\Equipment;
 use App\Models\Exercise;
 use App\Models\Muscle;
 use App\Rules\PhotoPixels;
+use App\Support\LocalSort;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
@@ -56,7 +57,7 @@ class ExerciseForm
                         // A closure, so the names are read in the admin's language
                         Select::make('equipment_id')
                             ->label(__('admin.exercises.equipment'))
-                            ->options(fn () => Equipment::all()->sortBy('name')->pluck('name', 'id')->all()),
+                            ->options(fn () => LocalSort::byName(Equipment::all())->pluck('name', 'id')->all()),
                         // A muscle chosen in both lists stays primary
                         // (SavePublicExercise)
                         Select::make('primary_muscles')
@@ -80,8 +81,8 @@ class ExerciseForm
                     ->schema([
                         // Reads and writes the `photos` collection itself, so
                         // the files never pass through SavePublicExercise;
-                        // Filament saves it after the exercise. The same limits
-                        // as the app's upload (StoreExercisePhotoRequest)
+                        // Filament saves it after the exercise. ExercisePhotos'
+                        // limits, as the app's upload
                         SpatieMediaLibraryFileUpload::make('photos')
                             ->hiddenLabel()
                             ->collection('photos')
@@ -89,8 +90,8 @@ class ExerciseForm
                             ->reorderable()
                             ->maxFiles(ExercisePhotos::MAX)
                             ->image()
-                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
-                            ->maxSize(10 * 1024)
+                            ->acceptedFileTypes(ExercisePhotos::MIME_TYPES)
+                            ->maxSize(ExercisePhotos::MAX_KILOBYTES)
                             ->rule(new PhotoPixels)
                             ->conversion('thumb')
                             ->panelLayout('grid')
@@ -184,6 +185,6 @@ class ExerciseForm
      */
     private static function muscleOptions(): array
     {
-        return Muscle::all()->sortBy('name')->pluck('name', 'id')->all();
+        return LocalSort::byName(Muscle::all())->pluck('name', 'id')->all();
     }
 }

@@ -33,7 +33,7 @@ class ReorderExercisePhotosRequest extends FormRequest
     }
 
     /**
-     * Exactly the exercise's photos: none missing, none of another exercise.
+     * ExercisePhotos::isWholeOrder().
      *
      * @return list<callable(Validator): void>
      */
@@ -45,12 +45,9 @@ class ReorderExercisePhotosRequest extends FormRequest
                 return;
             }
 
-            // Sorted, to compare them as sets
             $exercise = $this->route('exercise');
-            $current = $exercise instanceof Exercise ? $exercise->getMedia('photos')->pluck('id')->sort()->values()->all() : [];
-            $sent = collect($this->input('ids'))->map(fn ($id) => (int) $id)->sort()->values()->all();
 
-            if ($current !== $sent) {
+            if ($exercise instanceof Exercise && ! ExercisePhotos::isWholeOrder($exercise, $this->input('ids'))) {
                 $validator->errors()->add('ids', __('validation.photo_order'));
             }
         }];

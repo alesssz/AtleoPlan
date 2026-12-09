@@ -9,6 +9,7 @@ use App\Filament\Resources\Exercises\Schemas\ExerciseForm;
 use App\Models\Equipment;
 use App\Models\Exercise;
 use App\Models\Muscle;
+use App\Support\LocalSort;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -75,10 +76,10 @@ class ExercisesTable
             ->filters([
                 SelectFilter::make('equipment_id')
                     ->label(__('admin.exercises.equipment'))
-                    ->options(fn () => Equipment::all()->sortBy('name')->pluck('name', 'id')->all()),
+                    ->options(fn () => LocalSort::byName(Equipment::all())->pluck('name', 'id')->all()),
                 SelectFilter::make('primary_muscle')
                     ->label(__('admin.exercises.primary_muscles'))
-                    ->options(fn () => Muscle::all()->sortBy('name')->pluck('name', 'slug')->all())
+                    ->options(fn () => LocalSort::byName(Muscle::all())->pluck('name', 'slug')->all())
                     ->query(fn (Builder $query, array $data) => filled($data['value'])
                         ? $query->withPrimaryMuscle($data['value'])
                         : $query),

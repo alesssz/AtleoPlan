@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ReadsMoments;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -13,6 +14,8 @@ use Illuminate\Validation\Validator;
  */
 class SessionCalendarRequest extends FormRequest
 {
+    use ReadsMoments;
+
     /**
      * A year in the device's time zone, plus a day for the hour a daylight
      * saving change adds and for a leap year: the answer has no pages, so its
@@ -51,13 +54,12 @@ class SessionCalendarRequest extends FormRequest
     }
 
     /**
-     * In UTC: a query writes a date without its offset, so `+01:00` kept
-     * would move the span by an hour.
+     * Both required, so neither is null.
      *
      * @return array{CarbonImmutable, CarbonImmutable} the start, included, and the end, excluded
      */
     public function span(): array
     {
-        return [CarbonImmutable::parse((string) $this->query('from'))->utc(), CarbonImmutable::parse((string) $this->query('to'))->utc()];
+        return [$this->moment('from'), $this->moment('to')];
     }
 }
