@@ -135,11 +135,13 @@ export interface SessionPage {
   meta: { current_page: number, last_page: number, total: number }
 }
 
-/** One workout of GET /api/sessions/calendar: only what the calendar shows. */
+/** One workout of GET /api/sessions/calendar: only what the calendar and Progress's Overview show. */
 export interface CalendarSession {
   id: string
   started_at: string
   duration_seconds: number | null
+  /** Null when not from a plan, or its day was deleted. */
+  plan_day_id: string | null
 }
 
 /** The backend's default. */

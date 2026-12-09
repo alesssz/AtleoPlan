@@ -9,6 +9,7 @@
 
 use App\Models\Exercise;
 use App\Models\LoggedSet;
+use App\Models\Plan;
 use App\Models\SessionExercise;
 use App\Models\User;
 use App\Models\WorkoutSession;
@@ -110,11 +111,12 @@ it('refuses a span ending before it starts, or a moment that is not one', functi
     'not a date' => ['from=yesterday-ish', 'from'],
 ]);
 
-it('gives the calendar the finished workouts of a span, oldest first, with only what it shows', function () {
+it('gives the calendar the finished workouts of a span, oldest first, with only what it shows and their plan day', function () {
     $user = User::factory()->create();
     $first = startedAt($user, '2026-11-18T23:30:00Z');
     $second = startedAt($user, '2026-11-19T17:00:00Z');
-    $second->update(['duration_seconds' => 3540]);
+    $day = Plan::factory()->for($user)->withDays()->create()->days->first();
+    $second->update(['duration_seconds' => 3540, 'plan_id' => $day->plan_id, 'plan_day_id' => $day->id]);
     startedAt($user, '2026-11-19T23:00:00Z');
     WorkoutSession::factory()->for($user)->open()->create(['started_at' => '2026-11-19T12:00:00Z']);
     startedAt(User::factory()->create(), '2026-11-19T10:00:00Z');
@@ -122,7 +124,8 @@ it('gives the calendar the finished workouts of a span, oldest first, with only 
     $this->actingAs($user)->getJson('/api/sessions/calendar?'.ROME_DAY)
         ->assertOk()
         ->assertJsonPath('data.*.id', [$first->id, $second->id])
-        ->assertJsonPath('data.1', ['id' => $second->id, 'started_at' => $second->started_at->toJSON(), 'duration_seconds' => 3540]);
+        ->assertJsonPath('data.0.plan_day_id', null)
+        ->assertJsonPath('data.1', ['id' => $second->id, 'started_at' => $second->started_at->toJSON(), 'duration_seconds' => 3540, 'plan_day_id' => $day->id]);
 });
 
 it('gives the calendar at most a year and a day', function () {

@@ -590,6 +590,16 @@
     "muscleSetsEmpty": "No sets this week yet.",
     "muscleSets_one": "{{count}} set",
     "muscleSets_other": "{{count}} sets",
+    "planDays": {
+      "title": "The active plan's days",
+      "hint": "{{plan}}, over the last year: how often each day was done, when last, and its minutes on average against the estimate.",
+      "count_one": "{{count}} time",
+      "count_other": "{{count}} times",
+      "never": "Not done yet",
+      "minutes": "{{value}} min",
+      "onAverage": "on average",
+      "estimate": "estimate {{value}} min"
+    },
     "exercises": {
       "emptyTitle": "No exercises done yet",
       "emptyText": "Finish a workout, and each exercise you did shows here with its progress.",

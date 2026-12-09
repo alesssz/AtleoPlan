@@ -10,7 +10,7 @@ const TODAY = new Date(2026, 10, 19, 18, 0)
 
 /** A finished workout at a local moment. Months from 1. */
 function workout(id: string, month: number, day: number, minutes = 45): CalendarSession {
-  return { id, started_at: new Date(2026, month - 1, day, 18).toISOString(), duration_seconds: minutes * 60 }
+  return { id, started_at: new Date(2026, month - 1, day, 18).toISOString(), duration_seconds: minutes * 60, plan_day_id: null }
 }
 
 /** GET /api/sessions/calendar's answer. */

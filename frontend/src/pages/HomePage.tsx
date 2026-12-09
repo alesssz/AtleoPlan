@@ -34,7 +34,7 @@ export function HomePage() {
   const [active, setActive] = useState(loadActiveSession)
   const ended = (useLocation().state as Partial<WorkoutEndState> | null)?.workout
   // This month's workouts, for the calendar
-  const recent = (data?.recent_sessions ?? []).map(session => ({ ...session, duration_seconds: session.duration_seconds ?? null }))
+  const recent = (data?.recent_sessions ?? []).map(session => ({ ...session, duration_seconds: session.duration_seconds ?? null, plan_day_id: session.plan_day_id ?? null }))
 
   return (
     <>
