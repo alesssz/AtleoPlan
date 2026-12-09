@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users;
 
+use App\Filament\Resources\Concerns\NamesActions;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Tables\UsersTable;
 use App\Models\User;
@@ -22,6 +23,8 @@ use UnitEnum;
  */
 class UserResource extends Resource
 {
+    use NamesActions;
+
     protected static ?string $model = User::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
@@ -66,7 +69,7 @@ class UserResource extends Resource
      */
     public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
     {
-        $name = $action instanceof BackedEnum ? $action->value : ($action instanceof UnitEnum ? $action->name : $action);
+        $name = self::actionName($action);
 
         return in_array($name, ['viewAny', 'view'], true) ? Response::allow() : Response::deny();
     }

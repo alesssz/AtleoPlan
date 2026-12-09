@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\Exercises\ExercisePhotos;
 use App\Enums\LoggingType;
 use App\Enums\MuscleRole;
 use App\Support\SearchText;
@@ -320,10 +321,9 @@ class Exercise extends Model implements HasMedia
      */
     public function registerMediaCollections(): void
     {
-        // The first photo is the cover. No HEIC: GD cannot read it, and an
-        // iPhone's browser uploads a JPEG anyway
+        // The first photo is the cover
         $this->addMediaCollection('photos')
-            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp']);
+            ->acceptsMimeTypes(ExercisePhotos::MIME_TYPES);
 
         $this->addMediaCollection('videos')
             ->acceptsMimeTypes(['video/mp4', 'video/quicktime', 'video/webm']);

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Exercises;
 
+use App\Filament\Resources\Concerns\NamesActions;
 use App\Filament\Resources\Exercises\Pages\CreateExercise;
 use App\Filament\Resources\Exercises\Pages\EditExercise;
 use App\Filament\Resources\Exercises\Pages\ListExercises;
@@ -35,6 +36,8 @@ use UnitEnum;
  */
 class ExerciseResource extends Resource
 {
+    use NamesActions;
+
     protected static ?string $model = Exercise::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
@@ -115,7 +118,7 @@ class ExerciseResource extends Resource
      */
     public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
     {
-        $name = $action instanceof BackedEnum ? $action->value : ($action instanceof UnitEnum ? $action->name : $action);
+        $name = self::actionName($action);
 
         if (in_array($name, ['forceDelete', 'forceDeleteAny', 'replicate', 'reorder'], true)) {
             return Response::deny();

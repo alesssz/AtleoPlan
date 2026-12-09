@@ -35,7 +35,7 @@ use LogicException;
  *   not. English is the original and never there. A language with no text is
  *   never there either.
  * - **Muscles in two lists**, primary and secondary; a muscle in both stays
- *   primary, as in the import (ImportFreeExercise::muscleRoles()).
+ *   primary (MuscleRole::pivotRows()).
  * - **Public only.** The owner stays empty; changing a personal exercise
  *   here is a mistake of the caller, and throws.
  */
@@ -153,15 +153,7 @@ class SavePublicExercise
 
         $exercise->save();
 
-        // Secondary first, so a muscle in both lists ends up primary
-        $roles = [];
-        foreach ($data['secondary_muscles'] ?? [] as $id) {
-            $roles[(int) $id] = ['role' => MuscleRole::Secondary];
-        }
-        foreach ($data['primary_muscles'] ?? [] as $id) {
-            $roles[(int) $id] = ['role' => MuscleRole::Primary];
-        }
-        $exercise->muscles()->sync($roles);
+        $exercise->muscles()->sync(MuscleRole::pivotRows($data['primary_muscles'] ?? [], $data['secondary_muscles'] ?? []));
     }
 
     /**

@@ -181,26 +181,8 @@ class ImportFreeExercise
 
         $exercise->save();
 
-        $exercise->muscles()->sync($this->muscleRoles($row));
-    }
-
-    /**
-     * A muscle listed as both primary and secondary stays primary.
-     *
-     * @param  array<string, mixed>  $row
-     * @return array<int, array{role: MuscleRole}>
-     */
-    private function muscleRoles(array $row): array
-    {
-        $roles = [];
-        foreach ($row['secondaryMuscles'] ?? [] as $name) {
-            $roles[$this->muscleId($name)] = ['role' => MuscleRole::Secondary];
-        }
-        foreach ($row['primaryMuscles'] ?? [] as $name) {
-            $roles[$this->muscleId($name)] = ['role' => MuscleRole::Primary];
-        }
-
-        return $roles;
+        $ids = fn (string $key): array => array_map($this->muscleId(...), $row[$key] ?? []);
+        $exercise->muscles()->sync(MuscleRole::pivotRows($ids('primaryMuscles'), $ids('secondaryMuscles')));
     }
 
     /**

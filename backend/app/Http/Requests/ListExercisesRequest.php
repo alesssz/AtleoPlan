@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\Paginates;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -16,6 +17,10 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class ListExercisesRequest extends FormRequest
 {
+    use Paginates;
+
+    private const PER_PAGE = 50;
+
     /**
      * @return array<string, array<int, mixed>>
      */
@@ -28,13 +33,7 @@ class ListExercisesRequest extends FormRequest
             'filter.muscle' => ['sometimes', 'string', 'max:255'],
             'filter.equipment' => ['sometimes', 'string', 'max:255'],
             'filter.source' => ['sometimes', 'in:mine,public'],
-            'page' => ['sometimes', 'integer', 'min:1'],
-            'per_page' => ['sometimes', 'integer', 'between:1,100'],
+            ...$this->pageRules(),
         ];
-    }
-
-    public function perPage(): int
-    {
-        return $this->integer('per_page', 50);
     }
 }

@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\MuscleResource;
 use App\Models\Muscle;
-use Collator;
+use App\Support\LocalSort;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
@@ -14,17 +14,11 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 class MuscleController extends Controller
 {
     /**
-     * GET /api/muscles, sorted by name in the request's language. In PHP
-     * rather than SQL: a handful of rows, with translated names, and Collator
-     * puts accents and capitals where a reader of that language expects.
+     * GET /api/muscles, sorted by name in the request's language (LocalSort).
      */
     public function index(): AnonymousResourceCollection
     {
-        $collator = new Collator(app()->getLocale());
-
-        $muscles = Muscle::all()
-            ->sort(fn (Muscle $a, Muscle $b) => $collator->compare($a->name, $b->name))
-            ->values();
+        $muscles = LocalSort::byName(Muscle::all());
 
         return MuscleResource::collection($muscles);
     }

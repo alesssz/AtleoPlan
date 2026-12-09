@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\EquipmentResource;
 use App\Models\Equipment;
-use Collator;
+use App\Support\LocalSort;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
@@ -17,11 +17,7 @@ class EquipmentController extends Controller
      */
     public function index(): AnonymousResourceCollection
     {
-        $collator = new Collator(app()->getLocale());
-
-        $equipment = Equipment::all()
-            ->sort(fn (Equipment $a, Equipment $b) => $collator->compare($a->name, $b->name))
-            ->values();
+        $equipment = LocalSort::byName(Equipment::all());
 
         return EquipmentResource::collection($equipment);
     }

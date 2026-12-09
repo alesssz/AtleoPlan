@@ -33,6 +33,17 @@ class ExercisePhotos
      */
     public const MAX_PIXELS = 50_000_000;
 
+    /** The file's size, in kilobytes as Laravel's and Filament's rules count. */
+    public const MAX_KILOBYTES = 10 * 1024;
+
+    /**
+     * Judged from the content, not the name. No HEIC: GD cannot read it, and
+     * an iPhone's browser sends a JPEG unless the form asks for HEIC.
+     *
+     * @var list<string>
+     */
+    public const MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
     /** config/filesystems.php; ExercisePhotoController::show() serves it. */
     public const PRIVATE_DISK = 'private_media';
 
@@ -45,6 +56,25 @@ class ExercisePhotos
         return $exercise->isPublic() ? 'public' : self::PRIVATE_DISK;
     }
 
+    public static function isFull(Exercise $exercise): bool
+    {
+        return $exercise->getMedia('photos')->count() >= self::MAX;
+    }
+
+    /**
+     * Exactly the exercise's photos: none missing, none of another exercise.
+     *
+     * @param  array<int, mixed>  $ids  as sent, numbers or digits
+     */
+    public static function isWholeOrder(Exercise $exercise, array $ids): bool
+    {
+        // Sorted, to compare them as sets
+        $current = $exercise->getMedia('photos')->pluck('id')->sort()->values()->all();
+        $sent = collect($ids)->map(fn ($id) => (int) $id)->sort()->values()->all();
+
+        return $current === $sent;
+    }
+
     /**
      * Last in the order. The phone's file name ("IMG_4032.JPG") says nothing
      * and may hold characters a URL does not like, so it is replaced. The
@@ -54,7 +84,7 @@ class ExercisePhotos
      */
     public function add(Exercise $exercise, UploadedFile $photo): Media
     {
-        if ($exercise->getMedia('photos')->count() >= self::MAX) {
+        if (self::isFull($exercise)) {
             throw new InvalidArgumentException('An exercise has at most '.self::MAX.' photos.');
         }
 
@@ -136,11 +166,7 @@ class ExercisePhotos
      */
     public function reorder(Exercise $exercise, array $ids): void
     {
-        // Sorted, to compare them as sets
-        $current = $exercise->getMedia('photos')->pluck('id')->sort()->values()->all();
-        $sent = collect($ids)->map(fn ($id) => (int) $id)->sort()->values()->all();
-
-        if ($current !== $sent) {
+        if (! self::isWholeOrder($exercise, $ids)) {
             throw new InvalidArgumentException('The order must list every photo of the exercise once.');
         }
 

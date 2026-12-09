@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ReadsMoments;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -11,6 +12,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class ExerciseSetsRequest extends FormRequest
 {
+    use ReadsMoments;
+
     /**
      * @return array<string, array<int, string>>
      */
@@ -21,11 +24,8 @@ class ExerciseSetsRequest extends FormRequest
         ];
     }
 
-    /** In UTC, as SessionCalendarRequest::span(). */
     public function from(): ?CarbonImmutable
     {
-        $from = $this->query('from');
-
-        return $from === null ? null : CarbonImmutable::parse((string) $from)->utc();
+        return $this->moment('from');
     }
 }
