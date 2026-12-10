@@ -246,10 +246,10 @@ Fifteen screens, each with its purpose, content and actions. Workout mode (D1.4.
 - **Set types:** each set of an exercise has a type: **normal**, **warm-up (W)**, **drop set (D)**, **to failure (F)**. The default is normal, shown as the set's number; a tap on it opens a list of the four, each with its letter, its name and a line on what it means, and the one chosen shows its letter in place of the number. A list in words, not a tap cycling through the letters: the letters mean nothing to someone who does not know them already.
 - **Supersets** come from a selection: each row of a day with two exercises or more has a tick; once something is ticked, a bar under the list says how many, with **Clear selection** and **Join in superset (2)**, which needs two. Nothing to tick, no bar: a button always in sight for a rare action would only take room.
 - **As fast as possible:** an exercise counted in reps (push-ups, sit-ups, squat jumps) has a switch, **As fast as possible**: its reps become a fixed amount, "50", and the time taken is the result, timed in workout mode. On the plan's item, not on the exercise: the same push-ups are done for reps on one day and for time on another, and stay one exercise with one history. The exercise's line says "1 × 50 · as fast as possible · 90 s", the switch's own words.
-- **On desktop:** two columns, the library on the left and the plan on the right, dragging from the library into a day.
+- **On a wide screen,** in the second step, two columns once the step is 56rem wide (a laptop; not a tablet held sideways, D1.5 "Breakpoints"): the library on the left, kept in sight, and the open day on the right. A row's **+** adds its exercise to the open day at once, a check marks those already in it; **Add** and its window are then not needed. A tap rather than dragging across: the day's order is set by dragging inside it.
 - The draft is saved automatically; **Discard changes** goes back to the last saved version.
 - Opened from an exercise's **Add to plan** ([D1.4.4](#d144-exercise-details)), the editor starts on the chosen day with the exercise already added at the end.
-- Implemented ([C1.16](../concepts/C1-frontend.md#c116-the-plan-editor)): the two steps, days as tabs, exercises from the library's select mode in a window, dragged by a handle (dnd-kit, mouse, finger and keyboard), the list of set types and the RPE switch ([C1.16.9](../concepts/C1-frontend.md#c1169-set-types-and-the-rpe-field)), supersets, the draft kept in the browser. Waiting: the desktop's two columns, in the second step ([UI-2](../project/backlog.md#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan)).
+- Implemented ([C1.16](../concepts/C1-frontend.md#c116-the-plan-editor)): the two steps, days as tabs, exercises from the library's select mode in a window, or from the library's column on a wide screen, dragged by a handle (dnd-kit, mouse, finger and keyboard), the list of set types and the RPE switch ([C1.16.9](../concepts/C1-frontend.md#c1169-set-types-and-the-rpe-field)), supersets, the draft kept in the browser.
 
 ### D1.4.9 Workout mode
 
@@ -556,10 +556,10 @@ Every screen handles five states: empty, loading, error, offline and syncing.
 |---|---|---|
 | < 640 px (phone) | Tab bar at the bottom, one column | The reference layout |
 | 640–1024 px (tablet) | Compact sidebar with icons | Lists in two columns |
-| > 1024 px (desktop) | Sidebar with labels | Plan editor in two columns, Progress as a grid |
+| > 1024 px (desktop) | Sidebar with labels | Pages in columns once their own room allows (below) |
 
 - Workout mode always stays one column, centred, at most 480 px wide, desktop included.
-- Home's two columns go by the room Home has, not by the window: beside the sidebar with labels, a tablet held sideways is too narrow for them ([UI-11](../project/backlog.md#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room)).
+- **Columns go by the page's own room, not by the window:** Home's two columns, the plan editor's library beside the day, Progress's grids, the forms' fields side by side. The sidebar gets its labels at 1024 px and takes 240 px, so a tablet held sideways (1024–1280 px) keeps one column where a laptop gets two; a narrow window on a large screen does too. The window's width decides only the frame: tab bar, sidebar, its labels.
 - On iPhones, safe areas (notch, home bar) are respected with `env(safe-area-inset-*)`.
 - Longer words in German and Spanish: buttons and tabs are checked in every language, and labels wrap or shorten instead of overflowing.
 

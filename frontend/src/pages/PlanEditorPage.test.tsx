@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { PlanInput } from '@/api/plans'
 import { fakeApi, ok, renderRoutes, sentBody, signedInAs, testUser } from '@/test/auth-helpers'
 import { choose, optionsOf } from '@/test/select-helpers'
@@ -83,6 +83,30 @@ describe('PlanEditorPage', () => {
     // (the details, the exercises) are gone from the history
     await act(() => router.navigate(-1))
     expect(router.state.location.pathname).toBe('/plans')
+  })
+
+  it('shows the library beside the day on a wide screen, each tap adding one exercise', async () => {
+    // jsdom lays nothing out: every element is measured as wide as a laptop's page
+    const measure = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 600))
+    fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/exercises': library })
+    renderRoutes(routes, '/plans/new?day=1')
+    const user = userEvent.setup()
+
+    const column = await screen.findByRole('region', { name: 'Library' })
+    expect(column).toHaveTextContent('Tap an exercise to add it to Day A.')
+    // No window to open: Add is the column
+    expect(screen.queryByRole('button', { name: 'Add exercises' })).not.toBeInTheDocument()
+
+    await user.click(await within(column).findByRole('button', { name: 'Add Barbell Squat to Day A' }))
+    await user.click(within(column).getByRole('button', { name: 'Add Barbell Bench Press to Day A' }))
+    // Added in the order tapped, and marked as in the day
+    expect(screen.getAllByRole('button', { name: /^Barbell (Squat|Bench Press)/ }).map(button => button.textContent)).toEqual([
+      expect.stringMatching(/^Barbell Squat/),
+      expect.stringMatching(/^Barbell Bench Press/),
+    ])
+    expect(within(column).getByRole('button', { name: 'Add Barbell Squat to Day A again, already in it' })).toBeInTheDocument()
+    expect(column).toHaveTextContent('Barbell Bench Press added to Day A')
+    measure.mockRestore()
   })
 
   it('hides the RPE field unless wanted, or already filled in', async () => {

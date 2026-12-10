@@ -358,7 +358,15 @@
       "add": "Add",
       "selection": "Selected exercises",
       "selected_one": "{{count}} exercise selected",
-      "selected_other": "{{count}} exercises selected"
+      "selected_other": "{{count}} exercises selected",
+      "library": {
+        "title": "Library",
+        "hint": "Tap an exercise to add it to {{day}}.",
+        "full": "{{day}} is full.",
+        "add": "Add {{name}} to {{day}}",
+        "addAgain": "Add {{name}} to {{day}} again, already in it",
+        "added": "{{name}} added to {{day}}"
+      }
     },
     "lastUsed": "Used {{when}}",
     "neverUsed": "Never used yet",

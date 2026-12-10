@@ -52,6 +52,7 @@ The stack's rationale is in [D2.2](../design/D2-decisions.md#d22-stack), the scr
   - [C1.16.8 Creating an exercise from the picker](#c1168-creating-an-exercise-from-the-picker)
   - [C1.16.9 Set types and the RPE field](#c1169-set-types-and-the-rpe-field)
   - [C1.16.10 Adding from an exercise's page](#c11610-adding-from-an-exercises-page)
+  - [C1.16.11 The library beside the day](#c11611-the-library-beside-the-day)
 - [C1.17 Workout mode](#c117-workout-mode)
   - [C1.17.1 The pieces](#c1171-the-pieces)
   - [C1.17.2 Starting: the plan becomes a workout](#c1172-starting-the-plan-becomes-a-workout)
@@ -747,7 +748,9 @@ PlanEditorPage            /plans/new: an empty draft; /plans/:id/edit: loads the
     │                     bottom (FormActions): Discard, Cancel, Save
     ├── EditorOverview    step 1: name, goal, notes; duration; number of days and their names; confirm before removing
     │                     days with exercises
-    └── EditorDays        step 2: the days (DayTabs) up to Add (ExercisePicker, for the open day)
+    └── EditorDays        step 2: the days (DayTabs) up to Add (ExercisePicker, for the open day); from 56rem of its own
+        │                 width, LibraryColumn on the left instead of Add (C1.16.11)
+        ├── LibraryColumn the picker's body (PickerBody) kept in sight: a row's "+" adds it to the open day
         └── EditorDay     the open tab: drag and drop; a tick per row, and the selection's bar to join a superset
             ├── EditorItem    an exercise: drag handle, summary; expanded: "As fast as possible" (C1.17.9), sets, rest,
             │   │             notes, move to another day, leave the superset, remove
@@ -761,8 +764,6 @@ PlanEditorPage            /plans/new: an empty draft; /plans/:id/edit: loads the
 | `components/plans/draft-storage.ts` | The persisted draft |
 | `components/plans/SetTypeSelect.tsx` | Set number and type list, shared with workout mode |
 | `api/plans.ts` | `useCreatePlan()`, `useUpdatePlan(id)`, the body type `PlanInput` |
-
-**Not built yet:** the desktop layout with the library beside the plan ([UI-2](../project/backlog.md#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan)). On every width, exercises come from the picker, or from an exercise's page (C1.16.10).
 
 ### C1.16.2 The draft and its reducer
 
@@ -816,6 +817,7 @@ D1.4.8 asks for auto-saved drafts. After every change an effect writes the draft
 
 - **The reducer** (`plan-draft.test.ts`): `run(draft, action1, action2…)` applies actions in turn.
 - **The page** (`PlanEditorPage.test.tsx`) types, opens the picker (`findByRole('dialog', { name: 'Add exercises' })`), ticks, changes set types, saves; `sentBody(fake, '/api/plans')` is compared with what the backend expects.
+- **The wide layout:** `vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')` returning a laptop's width shows the library's column (`findByRole('region', { name: 'Library' })`).
 - **Persistence:** render, type, `unmount()`, render again, find the change and the banner.
 - **History:** `await act(() => router.navigate(-1))` stands in for the phone's Back; `router.state.location.search` tells which step and tab are open.
 - **Dragging** is not tested in jsdom (no layout); `moveItem` is tested in the reducer.
@@ -937,6 +939,16 @@ const draft = draftReducer(base, { type: 'addExercises', day, exercises: [adding
 - **Then `add` leaves the address:** `setSearchParams({ day }, { replace: true })`. The draft is now dirty and kept (C1.16.4), so a reload restores it with the exercise rather than adding it again, and Back still returns to the exercise's page.
 - **A banner says what happened:** "«Bench press» added at the end of Day B. Save to keep it.", or, as an error, that the day was full or the exercise could not be read. The plan then opens as it was. Discard changes takes the exercise away and the banner with it.
 - **A `?day=` that names no day** puts the exercise in the first.
+
+### C1.16.11 The library beside the day
+
+On a wide screen the second step is two columns ([D1.4.8](../design/D1-ui.md#d148-plan-editor)): `LibraryColumn` on the left, 20rem, sticky with its list scrolling inside, and the open day on the right; **Add** and its window go.
+
+- **By the step's own width,** 56rem (`TWO_COLUMNS_WIDTH`), not the window's: a laptop gets two columns, a tablet held sideways keeps one, as the sidebar takes 240 px from 1024 ([D1.5 "Breakpoints"](../design/D1-ui.md#d15-design-system)).
+- **Measured in JavaScript** (`useWiderThan()`, `lib/useWiderThan.ts`, a `ResizeObserver` on the step), not with a CSS container query: a column hidden by CSS would still mount, and ask for the library on every phone. The ref measures once before the first paint, so a laptop does not see the narrow layout for a frame; jsdom measures 0, so tests see the window unless they mock `getBoundingClientRect`.
+- **The picker's body, a third way of picking** (`PickerBody`'s `pick`): `tick` (the window, Add (n)), `swap` (workout mode, a tap replaces) and `one`, the column's, where a row is a button that adds its exercise at once. A check marks those already in the open day; a tap adds it again, as the window allows. **Create «…»** opens the exercise form inside the column, and the exercise created goes into the day.
+- **Each addition is announced** (`aria-live`, "Bench press added to Day A"): the day grows out of a screen reader's sight. The row's name says the day ("Add Bench press to Day A"), and "again, already in it" when it is.
+- **A full day** disables the rows and says so under the title.
 
 ---
 

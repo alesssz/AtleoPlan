@@ -358,7 +358,15 @@
       "add": "Hinzufügen",
       "selection": "Ausgewählte Übungen",
       "selected_one": "{{count}} Übung ausgewählt",
-      "selected_other": "{{count}} Übungen ausgewählt"
+      "selected_other": "{{count}} Übungen ausgewählt",
+      "library": {
+        "title": "Bibliothek",
+        "hint": "Tippe auf eine Übung, um sie zu {{day}} hinzuzufügen.",
+        "full": "{{day}} ist voll.",
+        "add": "{{name}} zu {{day}} hinzufügen",
+        "addAgain": "{{name}} erneut zu {{day}} hinzufügen, schon enthalten",
+        "added": "{{name}} zu {{day}} hinzugefügt"
+      }
     },
     "lastUsed": "Zuletzt {{when}} genutzt",
     "neverUsed": "Noch nie genutzt",
