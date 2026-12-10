@@ -2,9 +2,11 @@
  * The exercise library in a dialog: tick exercises to add them in the order
  * ticked or, with `replacing` (workout mode's Swap), pick one with a tap. It
  * uses the Exercises page's query, so the two share the cache, and can create
- * a missing exercise without leaving the plan.
+ * a missing exercise without leaving the plan. Its body is also the plan
+ * editor's library column on a wide screen (LibraryColumn), each row adding
+ * its exercise at once.
  */
-import { ArrowLeft, Plus, X } from 'lucide-react'
+import { ArrowLeft, Check, Plus, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCreateExercise, useExercises, type Exercise } from '@/api/exercises'
@@ -75,7 +77,7 @@ export function ExercisePicker({ trigger, open: openProp, onOpenChange, disabled
         {/* Drawn only while open: closing forgets the search and the ticks */}
         {open && (
           <PickerBody
-            replacing={replacing}
+            pick={replacing ? { kind: 'swap', replacing } : { kind: 'tick' }}
             creating={creating}
             onCreatingChange={setCreating}
             onAdd={(exercises) => {
@@ -89,9 +91,25 @@ export function ExercisePicker({ trigger, open: openProp, onOpenChange, disabled
   )
 }
 
+/**
+ * How a row is chosen: ticked, then Add (n); tapped, to swap `replacing`; or
+ * added at once with its "+", for the editor's library column.
+ */
+export type PickMode
+  = | { kind: 'tick' }
+    | { kind: 'swap', replacing: Exercise }
+    | {
+      kind: 'one'
+      /** The "+"'s name for a screen reader: "Add Bench press to Day A". */
+      addLabel: (exercise: Exercise) => string
+      /** Already in the open day: marked, and still added again on a tap. */
+      added: (exercise: Exercise) => boolean
+      /** True when the day is full. */
+      disabled: boolean
+    }
+
 interface PickerBodyProps {
-  /** The exercise being swapped; undefined when adding. */
-  replacing?: Exercise
+  pick: PickMode
   /** True to show the form of a new exercise instead of the list. */
   creating: boolean
   /** Shows the form (true) or goes back to the list (false). */
@@ -100,7 +118,8 @@ interface PickerBodyProps {
   onAdd: (exercises: Exercise[]) => void
 }
 
-function PickerBody({ replacing, creating, onCreatingChange, onAdd }: PickerBodyProps) {
+export function PickerBody({ pick, creating, onCreatingChange, onAdd }: PickerBodyProps) {
+  const replacing = pick.kind === 'swap' ? pick.replacing : undefined
   const { t, i18n } = useTranslation()
   const [search, setSearch] = useState('')
   const create = useCreateExercise()
@@ -175,14 +194,29 @@ function PickerBody({ replacing, creating, onCreatingChange, onAdd }: PickerBody
             return (
               <li key={exercise.id}>
                 {/* Swapping: the row is a button, and a tap picks it */}
-                {replacing && (
+                {pick.kind === 'swap' && (
                   <button type="button" onClick={() => onAdd([exercise])} className="flex min-h-14 w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-muted">
                     <ExerciseThumb photo={cover} size="sm" lazy />
                     <span className="min-w-0 flex-1 truncate font-semibold">{exercise.name}</span>
                   </button>
                 )}
+                {/* One at a time: the row is the "+", a tap adds it */}
+                {pick.kind === 'one' && (
+                  <button
+                    type="button"
+                    disabled={pick.disabled}
+                    onClick={() => onAdd([exercise])}
+                    aria-label={pick.addLabel(exercise)}
+                    className="flex min-h-14 w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+                  >
+                    <ExerciseThumb photo={cover} size="sm" lazy />
+                    <span className="min-w-0 flex-1 truncate font-semibold">{exercise.name}</span>
+                    {pick.added(exercise) && <Check aria-hidden="true" className="size-4 shrink-0 text-primary" />}
+                    <Plus aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+                  </button>
+                )}
                 {/* The whole row is the tick box's label */}
-                {!replacing && (
+                {pick.kind === 'tick' && (
                   <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl p-2 hover:bg-muted">
                     <Checkbox checked={ticked} onCheckedChange={value => toggle(exercise, value === true)} aria-label={t('plans.editor.picker.choose', { name: exercise.name })} className="size-5" />
                     <ExerciseThumb photo={cover} size="sm" lazy />
@@ -211,8 +245,8 @@ function PickerBody({ replacing, creating, onCreatingChange, onAdd }: PickerBody
         )}
       </div>
 
-      {/* Add (n), when adding; swapping needs none, a tap is enough */}
-      {!replacing && (
+      {/* Add (n), when ticking; a tap is enough otherwise */}
+      {pick.kind === 'tick' && (
         <DialogFooter>
           <Button size="xl" disabled={chosen.length === 0} onClick={() => onAdd(chosen)}>
             {t('plans.editor.picker.add', { number: chosen.length })}

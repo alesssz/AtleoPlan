@@ -14,9 +14,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [OPS-3 Deploy to the free server](#ops-3-deploy-to-the-free-server)
   - [OPS-6 Drop the glob override](#ops-6-drop-the-glob-override)
   - [OPS-11 Backend tests in parallel](#ops-11-backend-tests-in-parallel)
-- [UI](#ui)
-  - [UI-2 Plan editor on a wide screen: the library beside the plan](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan)
-  - [UI-11 The sidebar with labels leaves a tablet in landscape too little room](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room)
 - [FEAT](#feat)
   - [FEAT-3 Workout mode and Home](#feat-3-workout-mode-and-home)
   - [FEAT-8 Write a plan in a spreadsheet, and import it](#feat-8-write-a-plan-in-a-spreadsheet-and-import-it)
@@ -56,7 +53,7 @@ This page is not a numbered section of the docs: it changes all the time, and it
 
 Phase 1 ([D1.8](../design/D1-ui.md#d18-release-phases-and-open-questions)) is built: the exercise library, sign-in (Google included), the admin panel, the plans, workout mode, Home, the summary and history, and offline the app, its screens already seen, the workouts and the preferences; the tables are in [D3. Data model](../design/D3-data-model.md). What remains of working offline is postponed: [FEAT-3](#feat-3-workout-mode-and-home).
 
-Refinements of what exists, not blocking the MVP: [UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan), [UI-11](#ui-11-the-sidebar-with-labels-leaves-a-tablet-in-landscape-too-little-room). Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
+Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise), [BE-7](#be-7-sign-up-says-that-an-address-is-taken).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
@@ -117,32 +114,6 @@ Code clean-up, a branch between features: [OPS-11](#ops-11-backend-tests-in-para
 - B) Leave it: 40 s, and CI's longest wait was the image (now cached).
 
 **Recommended.** A only if the backend's job is again the slow one; the guard is the delicate part, checked by pointing a test run at `atleoplan` and seeing it refused.
-
-## UI
-
-### UI-2 Plan editor on a wide screen: the library beside the plan
-
-**Priority:** low · **Kind:** desktop layout · **Found:** 2026-11-07
-
-**What is missing.** [D1.4.8](../design/D1-ui.md#d148-plan-editor) asks, on desktop, for two columns: the library on the left, the plan on the right, exercises dragged from the library into a day. The editor ([C1.16](../concepts/C1-frontend.md#c116-the-plan-editor)) adds exercises from a picker window on every width, which works but leaves a wide screen half empty. Since the editor has two steps ([C1.16.7](../concepts/C1-frontend.md#c1167-two-steps-one-draft)), the columns belong in the second: the library on the left, the open tab's exercises on the right.
-
-**Options.**
-- A) From 1024 px, the picker's list as a left column, and dnd-kit dragging from it into the open day: a second kind of draggable, and each day a droppable.
-- B) The same two columns, adding with a "+" on each library row, without dragging across.
-
-**Recommended.** B first: it gives the layout for a fraction of the work, reusing `ExercisePicker`'s list; dragging across can follow if it is missed.
-
-### UI-11 The sidebar with labels leaves a tablet in landscape too little room
-
-**Priority:** low · **Kind:** tablets · **Found:** 2026-11-30
-
-**What is missing.** The sidebar gets its labels, and grows from 72 to 240 px, at 1024 px ([D1.5 "Breakpoints"](../design/D1-ui.md#d15-design-system)). Between 1024 and 1280 px are mostly tablets held sideways (an iPad about 1080, an iPad Air 1180) and narrow windows: they count as desktops and lose 240 px to labels, so a page in two columns does not fit. Home already goes by its own width and stays in one column there ([C1.18.1](../concepts/C1-frontend.md#c1181-the-pieces)); the plan editor's two columns ([UI-2](#ui-2-plan-editor-on-a-wide-screen-the-library-beside-the-plan)) and Progress's grid would meet the same limit.
-
-**Options.**
-- A) Labels from 1280 px: icons from 640 to 1280, so a tablet sideways keeps about 930 px and two columns fit. Every page changes in that band, and the breakpoints' table with it.
-- B) Keep 1024 px, and let each page in columns go by its own width with a container query, as Home does.
-
-**Recommended.** Decide with UI-2, which is the next page in two columns: A if tablets sideways should get the columns, B otherwise.
 
 ## FEAT
 

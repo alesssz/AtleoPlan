@@ -3,16 +3,26 @@
  * long plan) with their exercises, and Add on the days' row, for the open
  * day (D1.5: the tabs fill the row up to their actions). The open day lives
  * in the address (`?day=2`, as on the plan's page), owned by PlanEditor.
+ *
+ * Wide enough, the library is a column on the left instead of Add's window
+ * (LibraryColumn). By the step's own width, not the window's: a tablet held
+ * sideways loses 240 px to the sidebar's labels and keeps one column.
  */
 import { Plus } from 'lucide-react'
 import type { Dispatch } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { Exercise } from '@/api/exercises'
 import { DayTabs } from '@/components/plans/DayTabs'
 import { Button } from '@/components/ui/button'
 import type { WeightUnit } from '@/lib/format'
+import { useWiderThan } from '@/lib/useWiderThan'
 import { dayName, LIMITS, type DraftAction, type PlanDraft } from '../plan-draft'
 import { EditorDay } from './EditorDay'
 import { ExercisePicker } from './ExercisePicker'
+import { LibraryColumn } from './LibraryColumn'
+
+/** 56rem: a 20rem library, the gap, and a day as wide as a phone's at least. */
+const TWO_COLUMNS_WIDTH = 896
 
 interface EditorDaysProps {
   /** The whole draft: its days are the tabs. */
@@ -40,7 +50,9 @@ interface EditorDaysProps {
 export function EditorDays(props: EditorDaysProps) {
   const { draft, openDay, dispatch, errorOf, hasErrors, unit, showRpe, defaultRestSeconds, language, onOpenDay } = props
   const { t } = useTranslation()
+  const [ref, wide] = useWiderThan<HTMLDivElement>(TWO_COLUMNS_WIDTH)
   const full = (draft.days[openDay]?.items.length ?? 0) >= LIMITS.items
+  const add = (exercises: Exercise[]) => dispatch({ type: 'addExercises', day: openDay, exercises })
 
   // Only the exercises' errors: one in the day's name shows in the first step
   const days = draft.days.map((day, index) => ({
@@ -49,7 +61,7 @@ export function EditorDays(props: EditorDaysProps) {
     invalid: hasErrors(`days.${index}.items.`),
   }))
 
-  return (
+  const tabs = (
     <DayTabs
       days={days}
       open={openDay}
@@ -59,10 +71,10 @@ export function EditorDays(props: EditorDaysProps) {
       pickerClassName="flex-1"
       // Its name beside the icon from 640 px; on a phone the icon, named for
       // screen readers
-      actions={(
+      actions={!wide && (
         <ExercisePicker
           disabled={full}
-          onAdd={exercises => dispatch({ type: 'addExercises', day: openDay, exercises })}
+          onAdd={add}
           trigger={(
             <Button size="xl" variant="outline" disabled={full} aria-label={t('plans.editor.addExercises')} className="shrink-0 max-sm:w-12 max-sm:px-0">
               <Plus aria-hidden="true" />
@@ -89,5 +101,23 @@ export function EditorDays(props: EditorDaysProps) {
         )
       }}
     />
+  )
+
+  return (
+    <div ref={ref}>
+      {wide
+        ? (
+            <div className="grid grid-cols-[20rem_minmax(0,1fr)] items-start gap-6">
+              <LibraryColumn
+                dayName={days[openDay]?.name ?? ''}
+                inDay={draft.days[openDay]?.items.map(item => item.exercise.id) ?? []}
+                full={full}
+                onAdd={add}
+              />
+              {tabs}
+            </div>
+          )
+        : tabs}
+    </div>
   )
 }

@@ -358,7 +358,15 @@
       "add": "Aggiungi",
       "selection": "Esercizi selezionati",
       "selected_one": "{{count}} esercizio selezionato",
-      "selected_other": "{{count}} esercizi selezionati"
+      "selected_other": "{{count}} esercizi selezionati",
+      "library": {
+        "title": "Libreria",
+        "hint": "Tocca un esercizio per aggiungerlo a {{day}}.",
+        "full": "{{day}} è al completo.",
+        "add": "Aggiungi {{name}} a {{day}}",
+        "addAgain": "Aggiungi di nuovo {{name}} a {{day}}, già presente",
+        "added": "{{name}} aggiunto a {{day}}"
+      }
     },
     "lastUsed": "Usato {{when}}",
     "neverUsed": "Mai usato",
