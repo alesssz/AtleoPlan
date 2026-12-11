@@ -38,7 +38,11 @@ return [
     'numeric' => 'Das Feld :attribute muss eine Zahl sein.',
     'password' => [
         'uncompromised' => 'Dieses :attribute ist in einem Datenleck aufgetaucht: Wähle bitte ein anderes.',
+        'mixed' => 'Das :attribute muss mindestens einen Groß- und einen Kleinbuchstaben enthalten.',
+        'numbers' => 'Das :attribute muss mindestens eine Ziffer enthalten.',
+        'symbols' => 'Das :attribute muss mindestens ein Sonderzeichen enthalten.',
     ],
+    'password_personal' => 'Das :attribute darf weder deinen Namen noch deine E-Mail-Adresse enthalten.',
     'present' => 'Das Feld :attribute muss vorhanden sein.',
     'regex' => 'Das Format von :attribute ist ungültig.',
     'required' => 'Das Feld :attribute ist erforderlich.',

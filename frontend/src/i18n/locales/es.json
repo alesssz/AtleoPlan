@@ -743,12 +743,19 @@
       "email": "Correo",
       "password": "Contraseña",
       "newPassword": "Nueva contraseña",
-      "passwordConfirmation": "Repite la contraseña"
+      "passwordConfirmation": "Repite la contraseña",
+      "showPassword": "Mostrar la contraseña",
+      "hidePassword": "Ocultar la contraseña"
     },
     "errors": {
       "required": "Este campo es obligatorio.",
       "email": "Introduce un correo válido.",
       "passwordLength": "Usa al menos {{count}} caracteres.",
+      "passwordTooLong": "Usa como máximo {{count}} caracteres.",
+      "passwordCases": "Añade una letra mayúscula y una minúscula.",
+      "passwordNumber": "Añade un número.",
+      "passwordSymbol": "Añade un símbolo, como ! ? - o un espacio.",
+      "passwordPersonal": "No uses tu nombre ni tu dirección de correo en la contraseña.",
       "passwordMatch": "Las dos contraseñas no coinciden.",
       "network": "Sin conexión con el servidor. Comprueba tu red e inténtalo de nuevo.",
       "tooMany": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
@@ -767,7 +774,15 @@
       "title": "Crea tu cuenta",
       "description": "Crea tus rutinas y registra cada serie.",
       "submit": "Crear cuenta",
-      "haveAccount": "¿Ya tienes cuenta? Inicia sesión"
+      "haveAccount": "¿Ya tienes cuenta? Inicia sesión",
+      "sent": {
+        "eyebrow": "Último paso",
+        "title": "Revisa tu correo",
+        "text": "Hemos enviado un correo a {{email}}: ábrelo para continuar.",
+        "next": "Cuando hayas confirmado la dirección, inicia sesión. ¿No ves nada? Mira en la carpeta de spam, o inicia sesión para que te enviemos el enlace de nuevo.",
+        "signIn": "Ir a iniciar sesión",
+        "startAgain": "¿Dirección equivocada? Empieza de nuevo"
+      }
     },
     "forgotPassword": {
       "eyebrow": "No pasa nada",
@@ -809,6 +824,24 @@
         "unverified": "Google no ha verificado este correo, así que no se puede usar para iniciar sesión.",
         "disabled": "Esta cuenta ha sido desactivada."
       }
+    },
+    "passwordHelp": {
+      "rules": "La contraseña necesita",
+      "length": "Al menos {{count}} caracteres",
+      "cases": "Una letra mayúscula y una minúscula",
+      "number": "Un número",
+      "symbol": "Un símbolo, como ! ? - o un espacio",
+      "met": ", hecho",
+      "missing": ", falta",
+      "weak": "Débil",
+      "fair": "Aceptable",
+      "good": "Buena",
+      "strong": "Fuerte",
+      "start": "Empieza a escribir",
+      "summary": "Al menos {{count}} caracteres, con una mayúscula, una minúscula, un número y un símbolo.",
+      "allMet": "Requisitos cumplidos",
+      "stillMissing_one": "Falta {{count}} requisito",
+      "stillMissing_other": "Faltan {{count}} requisitos"
     }
   },
   "workout": {

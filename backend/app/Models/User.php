@@ -7,6 +7,7 @@ use App\Enums\Theme;
 use App\Enums\TimerTick;
 use App\Enums\TimerTone;
 use App\Enums\WeightUnit;
+use App\Notifications\ConfirmAddressEmail;
 use App\Notifications\ResetPasswordEmail;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
@@ -132,5 +133,14 @@ class User extends Authenticatable implements FilamentUser, HasLocalePreference,
     public function sendPasswordResetNotification($token): void
     {
         $this->notify(new ResetPasswordEmail($token));
+    }
+
+    /**
+     * Through the queue (ConfirmAddressEmail), so that signing up answers as
+     * fast for a new address as for a taken one.
+     */
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new ConfirmAddressEmail);
     }
 }

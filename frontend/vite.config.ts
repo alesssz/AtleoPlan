@@ -32,6 +32,9 @@ export default defineConfig({
       workbox: {
         // The fonts too, or the first offline start draws in a fallback face
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        // The password-strength dictionaries, megabytes for a screen used
+        // once and online only (build.rolldownOptions below)
+        globIgnores: ['**/zxcvbn-*.js'],
         // Laravel's pages, which share the origin in production: a navigation
         // there must reach the server, not get the React app
         navigateFallbackDenylist: [/^\/api\//, /^\/sanctum\//, /^\/storage\//, /^\/auth\//, /^\/admin(\/|$)/],
@@ -57,6 +60,17 @@ export default defineConfig({
       },
     }),
   ],
+
+  build: {
+    rolldownOptions: {
+      output: {
+        // Named, so the service worker can leave them out
+        chunkFileNames: chunk => chunk.moduleIds.some(id => id.includes('/@zxcvbn-ts/'))
+          ? 'assets/zxcvbn-[hash].js'
+          : 'assets/[name]-[hash].js',
+      },
+    },
+  },
 
   resolve: {
     // Mirrors `paths` in tsconfig.app.json

@@ -153,12 +153,13 @@ frontend/
     │   │                     useStartWorkout.ts, usePrepareWorkouts.ts and ResumeBanner, shared with Home (C1.18)
     │   └── *.tsx             shared across pages: PageHeader, EmptyState, LoadError, Loading, CardSection, BackLink,
     │                         ConfirmDeleteDialog, SegmentedButtons, ShowMoreButton, ComingSoon, SettingRow, FormField,
-    │                         FormSection, FormActions, FillTabs, FormBanner…
+    │                         PasswordField, NewPasswordField, FormSection, FormActions, FillTabs, FormBanner…
     ├── pages/              one component per route; auth-schemas.ts
     ├── routes/             RequireAuth, RequireGuest, useAccountPreferences, useDeviceOwner (C1.13)
     ├── i18n/               setup, languages.ts, i18next.d.ts (typed keys), locales/{it,en,es,de}.json
     ├── lib/                framework-free helpers (http, query-client, query-persistence, form, format, week, download, alarm,
-    │                       pending-sessions, pending-preferences, sync-state, shown-data, device-owner, plan-schedule) and app-wide hooks (useDebouncedValue, useNow,
+    │                       pending-sessions, pending-preferences, sync-state, shown-data, device-owner, plan-schedule,
+    │                       password-rules, password-strength) and app-wide hooks (useDebouncedValue, useNow,
     │                       useWakeLock, usePendingSessions, useSyncState, useServerWatch)
     ├── theme/              theme logic, context, provider, hook
     └── test/               setup.ts; fake API and page rendering (auth-helpers.tsx); AppSelect's choose() and
@@ -451,9 +452,11 @@ signIn.mutate(values, {
 
 **4. Server refusals: `showRequestError`** (`src/lib/form.ts`). A message about a visible field goes under it; anything else goes to `errors.root`, shown by `FormBanner`: no connection, throttling, or an error on a field that is not on screen (the email in the reset link).
 
-**Validated twice.** The browser's check is for speed and language; the server's is the one that counts. The rules match: `PASSWORD_MIN_LENGTH` here, `Password::defaults()` there (10 characters, [C2.7.3](C2-backend.md#c273-signing-up)). Whether a password was in a data leak only the server can say: its message arrives under the field.
+**Validated twice.** The browser's check is for speed and language; the server's is the one that counts. The password rules match: `src/lib/password-rules.ts` here, with Laravel's character classes and lengths in characters as PHP counts them, `Password::defaults()` and `PasswordAvoidsAccount` there ([C2.7.3](C2-backend.md#c273-signing-up)). The form shows one message at a time: the length, then each kind of character, then the name or address. Whether a password was in a data leak only the server can say: its message arrives under the field.
 
-`FormField` links label, 48 px input and error through `htmlFor`, `aria-invalid` and `aria-describedby`.
+**A new password** (sign-up, reset) is a `NewPasswordField`: a `PasswordField` with a panel under it while the field or its eye has the focus. The panel lists the rules, crossing each off as it is met, so nobody learns them one error at a time, and has a bar of how hard the password is to guess: weak, fair, good, strong, with zxcvbn-ts's reason in the user's language ("This is a commonly used password"), or "Start typing". Away from the field one line stays: the rules in a sentence while it is empty, then how many are missing, or "Requirements met" and the strength. The input's `aria-describedby` names the list (`FormField` adds it after the error's id), so a screen reader hears the rules on entering it. The rules count kinds of character; zxcvbn knows words, names, dates, keyboard runs and l33t, and the name and email typed. It advises and refuses nothing. The bar keeps its last answer while the next is worked out (200 ms after the last key), so it moves rather than vanishing at each key. Its dictionaries (`src/lib/password-strength.ts`: the common one, English, and the user's language) weigh about 1 MB gzipped, so they load on the first key typed, and their chunks, named `zxcvbn-*` in `vite.config.ts`, stay out of the service worker's precache ([C1.21](#c121-opening-with-no-network)). The strength is checked in an effect, never in a TanStack query: the cache is kept on the phone, and a password must not be. The page tests mock it; `password-strength.test.ts` runs the real one.
+
+`FormField` links label, 48 px input and error through `htmlFor`, `aria-invalid` and `aria-describedby`; its `action` puts a 48 px button inside the input's right end. `PasswordField` is a `FormField` with an eye there that switches the input between `password` and `text`, its name saying which (Show password, Hide password), and with capitals and corrections off for when it is text. Tapping the eye leaves the focus in the input (`preventDefault()` on `mousedown`), so a phone's keyboard stays open; Tab still reaches it. Sending the form hides it again (a `submit` listener on the eye's form): a password manager offers to save only a password field.
 
 ### C1.13.4 Preferences on the account
 
@@ -510,6 +513,7 @@ So `useUpdatePreferences` is optimistic and never writes an answer into the cach
 **Sign-in, in the Account tab** (`SignInMethods`), reads `google` and `has_password` from `GET /api/user`. An account made with Google has no password: **Send the link** posts to `POST /api/user/password-link` (`useSendPasswordLink`), which emails Forgot password's link, and the row then says where it went; a 429 within a minute of the last says to look in the inbox. Forgot password itself is for visitors, on the server and in the app. The link opens `ResetPasswordPage`, which therefore has no guard: signed in, it says that saving signs out everywhere, and signs out (`useSignOut`) before posting the reset, which Laravel takes from visitors only. Nothing is lost: the reset ends every session anyway, and workouts not yet sent stay on the phone for their owner (`useDeviceOwner`, [C1.13.2](#c1132-the-guards)).
 ### C1.13.5 Details that are easy to miss
 
+- **Signing up signs nobody in** (`useSignUp()`): `RegisterPage` then says to check the inbox, with the address typed, and **Go to sign in**; **Start again** goes back to the form as filled in. The server answers an address that has an account as a new one, and a session for the new one only would tell them apart ([C2.7.3](C2-backend.md#c273-signing-up)).
 - **`remember: true` is always sent.** A session lasts two hours, and a phone at the gym must not ask for a password; there is no checkbox.
 - **A 419 gets a second try** (`request()`), so a sign-in page left open for hours still works.
 - **`Accept-Language`** on every request makes Laravel answer in the user's language ([C2.7.7](C2-backend.md#c277-messages-in-the-users-language)).
@@ -1563,7 +1567,7 @@ When nothing changes on screen during a request, the app looks frozen and the an
 
 The production build has a service worker, made by **vite-plugin-pwa** (Workbox, `generateSW`) from `vite.config.ts`. The first visit online stores the app's files; from then on the app opens with no network ([D2.7](../design/D2-decisions.md#d27-offline-and-sync)). Together with the data kept on the phone, below, the screens already opened work with no network too.
 
-- **What it keeps:** the build's files, `index.html`, the JavaScript, the CSS, the Inter fonts and the favicon (`globPatterns`), about 1.3 MB, most of it the one JavaScript chunk ([C1.11](#c111-known-limits)). Nothing from the API: server data is TanStack Query's.
+- **What it keeps:** the build's files, `index.html`, the JavaScript, the CSS, the Inter fonts and the favicon (`globPatterns`), about 1.3 MB, most of it the one JavaScript chunk ([C1.11](#c111-known-limits)). Not the password-strength dictionaries (`globIgnores: ['**/zxcvbn-*.js']`), megabytes for screens that need the network anyway ([C1.13.3](#c1133-anatomy-of-a-form)). Nothing from the API: server data is TanStack Query's.
 - **Exercise photos** (`runtimeCaching`, cache `photos`): images under `/storage/` and a user's own from `/api/exercises/{id}/photos/{photo}/{size}`, kept once seen online or downloaded ahead for the active plan ([C1.18.2](#c1182-starting-from-home-one-hook-for-two-pages)). Cache first, since a new photo gets a new address; at most 500, the least recently used going first, each for 30 days, so a conversion made again shows within a month. Images only: videos are read in ranges, which a cache-first route breaks.
 - **Any address opens the app.** A navigation gets `index.html` from the cache and the router takes it from there, so `/plans/abc` opens with no network too. Not Laravel's paths, which share the origin in production (`navigateFallbackDenylist`: `/api/`, `/sanctum/`, `/storage/`, `/auth/`, `/admin`): Google's sign-in and the admin panel must reach the server, and offline they fail as any page would.
 - **Updates without a reload** (`registerType: 'autoUpdate'`). A new build's worker installs in the background and takes over at once (`skipWaiting`, `clientsClaim`), but an open page keeps the code it loaded: the new version shows at the next opening, never in the middle of a workout or of an unsaved form. The registration is the plugin's `registerSW.js`, which the build adds to `index.html`.
