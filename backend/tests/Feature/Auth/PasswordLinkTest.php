@@ -53,11 +53,11 @@ it('emails an account with no password the link to choose one, which sets it', f
     $this->postJson('/api/auth/reset-password', [
         'token' => $token,
         'email' => 'ann@example.com',
-        'password' => 'a new long password',
-        'password_confirmation' => 'a new long password',
+        'password' => 'A new long pa55',
+        'password_confirmation' => 'A new long pa55',
     ])->assertOk();
 
-    expect(Hash::check('a new long password', $user->fresh()->password))->toBeTrue();
+    expect(Hash::check('A new long pa55', $user->fresh()->password))->toBeTrue();
 });
 
 it('sends nothing to an account that has a password, with the same answer', function () {

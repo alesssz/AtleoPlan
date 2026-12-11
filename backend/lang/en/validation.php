@@ -16,6 +16,8 @@ return [
     'too_many_photos' => 'An exercise can have at most :max photos.',
     'photo_too_large' => 'The photo is too large: at most :max megapixels.',
     'photo_order' => 'The order must list every photo of the exercise once.',
+    // PasswordAvoidsAccount's message
+    'password_personal' => 'The :attribute must not contain your name or email address.',
 
     // How each field is called inside a message
     'attributes' => [

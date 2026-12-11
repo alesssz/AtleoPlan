@@ -124,7 +124,7 @@ export async function fetchCurrentUser(signal?: AbortSignal): Promise<User | nul
   }
 }
 
-/** After signing in or up; the guards see the new user and move on. */
+/** After signing in; the guards see the new user and move on. */
 async function refreshCurrentUser(queryClient: QueryClient): Promise<void> {
   await queryClient.fetchQuery({ queryKey: authKeys.user, queryFn: () => fetchCurrentUser(), staleTime: 0 })
 }
@@ -165,15 +165,17 @@ export function useSignIn() {
   })
 }
 
-/** Fortify signs the new user in. */
+/**
+ * Signs nobody in: the server answers a taken address as a new one, and a
+ * session for the one only would tell them apart. The user signs in once the
+ * address is confirmed.
+ */
 export function useSignUp() {
-  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (data: SignUpData) => {
       await ensureCsrfCookie()
       await request<void>('/api/auth/register', { method: 'POST', body: data })
     },
-    onSuccess: () => refreshCurrentUser(queryClient),
   })
 }
 

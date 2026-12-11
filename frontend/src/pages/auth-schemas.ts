@@ -5,16 +5,20 @@
  */
 import type { TFunction } from 'i18next'
 import { z } from 'zod'
-
-/** Shortest password accepted; the same as the backend's Password::default(). */
-const PASSWORD_MIN_LENGTH = 10
+import { holdsAccountWord, isTooLong, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PASSWORD_RULES } from '@/lib/password-rules'
 
 function emailField(t: TFunction) {
   return z.email({ error: t('auth.errors.email') })
 }
 
+/** The form shows the first message: the length, then each kind of character. */
 function newPasswordField(t: TFunction) {
-  return z.string().min(PASSWORD_MIN_LENGTH, { error: t('auth.errors.passwordLength', { count: PASSWORD_MIN_LENGTH }) })
+  return z.string()
+    .refine(PASSWORD_RULES.length, { error: t('auth.errors.passwordLength', { count: PASSWORD_MIN_LENGTH }) })
+    .refine(password => !isTooLong(password), { error: t('auth.errors.passwordTooLong', { count: PASSWORD_MAX_LENGTH }) })
+    .refine(PASSWORD_RULES.cases, { error: t('auth.errors.passwordCases') })
+    .refine(PASSWORD_RULES.number, { error: t('auth.errors.passwordNumber') })
+    .refine(PASSWORD_RULES.symbol, { error: t('auth.errors.passwordSymbol') })
 }
 
 /**
@@ -36,6 +40,9 @@ export function signUpSchema(t: TFunction) {
     email: emailField(t),
     password: newPasswordField(t),
     password_confirmation: z.string(),
+  }).refine(values => !holdsAccountWord(values.password, [values.name, values.email]), {
+    error: t('auth.errors.passwordPersonal'),
+    path: ['password'],
   }).refine(values => values.password === values.password_confirmation, {
     error: t('auth.errors.passwordMatch'),
     path: ['password_confirmation'],
@@ -50,11 +57,17 @@ export function forgotPasswordSchema(t: TFunction) {
 
 export type ForgotPasswordValues = z.infer<ReturnType<typeof forgotPasswordSchema>>
 
-/** The email and the token come from the link. */
-export function resetPasswordSchema(t: TFunction) {
+/**
+ * The email and the token come from the link. The name is not known here: the
+ * server refuses a password that holds it.
+ */
+export function resetPasswordSchema(t: TFunction, email: string) {
   return z.object({
     password: newPasswordField(t),
     password_confirmation: z.string(),
+  }).refine(values => !holdsAccountWord(values.password, [email]), {
+    error: t('auth.errors.passwordPersonal'),
+    path: ['password'],
   }).refine(values => values.password === values.password_confirmation, {
     error: t('auth.errors.passwordMatch'),
     path: ['password_confirmation'],

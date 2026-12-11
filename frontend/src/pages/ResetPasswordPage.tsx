@@ -8,13 +8,14 @@
  * phone for their owner.
  */
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useCurrentUser, useResetPassword, useSignOut } from '@/api/auth'
 import { FormBanner } from '@/components/FormBanner'
-import { FormField } from '@/components/FormField'
+import { NewPasswordField } from '@/components/NewPasswordField'
 import { PageHeader } from '@/components/PageHeader'
+import { PasswordField } from '@/components/PasswordField'
 import { Button } from '@/components/ui/button'
 import { showRequestError } from '@/lib/form'
 import { resetPasswordSchema, type ResetPasswordValues } from './auth-schemas'
@@ -30,10 +31,11 @@ export function ResetPasswordPage() {
   const signOut = useSignOut()
   const signedIn = useCurrentUser().data != null
   const form = useForm<ResetPasswordValues>({
-    resolver: zodResolver(resetPasswordSchema(t)),
+    resolver: zodResolver(resetPasswordSchema(t, email ?? '')),
     defaultValues: { password: '', password_confirmation: '' },
   })
   const { errors } = form.formState
+  const password = useWatch({ control: form.control, name: 'password' })
 
   /**
    * On success, /login, with a note in the router's state for the confirmation.
@@ -73,8 +75,8 @@ export function ResetPasswordPage() {
         {errors.root?.message && <FormBanner variant="error">{errors.root.message}</FormBanner>}
         {signedIn && <p className="text-sm text-muted-foreground">{t('auth.resetPassword.signsOut')}</p>}
 
-        <FormField label={t('auth.fields.newPassword')} type="password" autoComplete="new-password" error={errors.password?.message} {...form.register('password')} />
-        <FormField label={t('auth.fields.passwordConfirmation')} type="password" autoComplete="new-password" error={errors.password_confirmation?.message} {...form.register('password_confirmation')} />
+        <NewPasswordField label={t('auth.fields.newPassword')} autoComplete="new-password" error={errors.password?.message} password={password} userInputs={[email]} {...form.register('password')} />
+        <PasswordField label={t('auth.fields.passwordConfirmation')} autoComplete="new-password" error={errors.password_confirmation?.message} {...form.register('password_confirmation')} />
 
         <Button type="submit" size="xl" pending={signOut.isPending || resetPassword.isPending}>{t('auth.resetPassword.submit')}</Button>
       </form>

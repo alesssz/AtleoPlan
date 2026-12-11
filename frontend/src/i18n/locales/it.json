@@ -743,12 +743,19 @@
       "email": "Email",
       "password": "Password",
       "newPassword": "Nuova password",
-      "passwordConfirmation": "Ripeti la password"
+      "passwordConfirmation": "Ripeti la password",
+      "showPassword": "Mostra la password",
+      "hidePassword": "Nascondi la password"
     },
     "errors": {
       "required": "Questo campo è obbligatorio.",
       "email": "Inserisci un indirizzo email valido.",
       "passwordLength": "Usa almeno {{count}} caratteri.",
+      "passwordTooLong": "Usa al massimo {{count}} caratteri.",
+      "passwordCases": "Aggiungi una lettera maiuscola e una minuscola.",
+      "passwordNumber": "Aggiungi un numero.",
+      "passwordSymbol": "Aggiungi un simbolo, come ! ? - o uno spazio.",
+      "passwordPersonal": "Non usare il tuo nome o il tuo indirizzo email nella password.",
       "passwordMatch": "Le due password non coincidono.",
       "network": "Nessuna connessione al server. Controlla la rete e riprova.",
       "tooMany": "Troppi tentativi. Aspetta un minuto e riprova.",
@@ -767,7 +774,15 @@
       "title": "Crea il tuo account",
       "description": "Costruisci le tue schede e registra ogni serie.",
       "submit": "Crea l'account",
-      "haveAccount": "Hai già un account? Accedi"
+      "haveAccount": "Hai già un account? Accedi",
+      "sent": {
+        "eyebrow": "Ultimo passo",
+        "title": "Controlla la tua email",
+        "text": "Abbiamo mandato un'email a {{email}}: aprila per andare avanti.",
+        "next": "Dopo aver confermato l'indirizzo, accedi. Non trovi niente? Guarda nello spam, oppure accedi per farti rimandare il link.",
+        "signIn": "Vai all'accesso",
+        "startAgain": "Indirizzo sbagliato? Ricomincia"
+      }
     },
     "forgotPassword": {
       "eyebrow": "Nessun problema",
@@ -809,6 +824,24 @@
         "unverified": "Google non ha verificato questo indirizzo email, quindi non si può usare per accedere.",
         "disabled": "Questo account è stato disattivato."
       }
+    },
+    "passwordHelp": {
+      "rules": "Alla password servono",
+      "length": "Almeno {{count}} caratteri",
+      "cases": "Una lettera maiuscola e una minuscola",
+      "number": "Un numero",
+      "symbol": "Un simbolo, come ! ? - o uno spazio",
+      "met": ", fatto",
+      "missing": ", manca",
+      "weak": "Debole",
+      "fair": "Discreta",
+      "good": "Buona",
+      "strong": "Forte",
+      "start": "Inizia a scrivere",
+      "summary": "Almeno {{count}} caratteri, con una maiuscola, una minuscola, un numero e un simbolo.",
+      "allMet": "Requisiti a posto",
+      "stillMissing_one": "Manca {{count}} requisito",
+      "stillMissing_other": "Mancano {{count}} requisiti"
     }
   },
   "workout": {

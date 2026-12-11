@@ -11,5 +11,12 @@
     "Choose a new password": "Scegli una nuova password",
     "Someone, hopefully you, asked to choose a new password for the AtleoPlan account of :email.": "Qualcuno, speriamo tu, ha chiesto di scegliere una nuova password per l'account AtleoPlan di :email.",
     "The link works once and for :count minutes. If you did not ask for it, ignore this email: your password stays as it is.": "Il link funziona una sola volta e per :count minuti. Se non l'hai chiesto tu, ignora questa email: la password resta quella di prima.",
+    "You already have an AtleoPlan account": "Hai già un account AtleoPlan",
+    "No new account was made: sign in with the one you have.": "Non è stato creato un nuovo account: accedi con quello che hai.",
+    "Signing up": "Registrazione",
+    "You already have an account": "Hai già un account",
+    "Someone, hopefully you, tried to create an AtleoPlan account with :email, which already has one. No new account was made: sign in with the one you have.": "Qualcuno, speriamo tu, ha provato a creare un account AtleoPlan con :email, che ne ha già uno. Non è stato creato un nuovo account: accedi con quello che hai.",
+    "Sign in": "Accedi",
+    "Forgot the password? The sign-in page can send you a link to choose a new one. If it was not you, ignore this email: nothing has changed.": "Hai dimenticato la password? Dalla pagina di accesso puoi farti mandare un link per sceglierne una nuova. Se non eri tu, ignora questa email: non è cambiato nulla.",
     "If the button does not work, open this address:": "Se il pulsante non funziona, apri questo indirizzo:"
 }

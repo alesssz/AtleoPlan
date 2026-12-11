@@ -743,12 +743,19 @@
       "email": "Email",
       "password": "Password",
       "newPassword": "New password",
-      "passwordConfirmation": "Repeat the password"
+      "passwordConfirmation": "Repeat the password",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
     },
     "errors": {
       "required": "This field is required.",
       "email": "Enter a valid email address.",
       "passwordLength": "Use at least {{count}} characters.",
+      "passwordTooLong": "Use at most {{count}} characters.",
+      "passwordCases": "Add an uppercase and a lowercase letter.",
+      "passwordNumber": "Add a number.",
+      "passwordSymbol": "Add a symbol, such as ! ? - or a space.",
+      "passwordPersonal": "Don't use your name or email address in the password.",
       "passwordMatch": "The two passwords don't match.",
       "network": "No connection to the server. Check your network and try again.",
       "tooMany": "Too many attempts. Wait a minute and try again.",
@@ -767,7 +774,15 @@
       "title": "Create your account",
       "description": "Build your plans and log every set.",
       "submit": "Create account",
-      "haveAccount": "Already have an account? Sign in"
+      "haveAccount": "Already have an account? Sign in",
+      "sent": {
+        "eyebrow": "One last step",
+        "title": "Check your email",
+        "text": "We've sent an email to {{email}}: open it to go on.",
+        "next": "Once your address is confirmed, sign in. Nothing in the inbox? Look in the spam folder, or sign in to have the link sent again.",
+        "signIn": "Go to sign in",
+        "startAgain": "Wrong address? Start again"
+      }
     },
     "forgotPassword": {
       "eyebrow": "No problem",
@@ -809,6 +824,24 @@
         "unverified": "Google hasn't verified this email address, so it can't be used to sign in.",
         "disabled": "This account has been disabled."
       }
+    },
+    "passwordHelp": {
+      "rules": "The password needs",
+      "length": "At least {{count}} characters",
+      "cases": "An uppercase and a lowercase letter",
+      "number": "A number",
+      "symbol": "A symbol, such as ! ? - or a space",
+      "met": ", done",
+      "missing": ", missing",
+      "weak": "Weak",
+      "fair": "Fair",
+      "good": "Good",
+      "strong": "Strong",
+      "start": "Start typing",
+      "summary": "At least {{count}} characters, with an uppercase and a lowercase letter, a number and a symbol.",
+      "allMet": "Requirements met",
+      "stillMissing_one": "{{count}} requirement missing",
+      "stillMissing_other": "{{count}} requirements missing"
     }
   },
   "workout": {

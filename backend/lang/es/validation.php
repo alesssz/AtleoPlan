@@ -38,7 +38,11 @@ return [
     'numeric' => 'El campo :attribute debe ser un número.',
     'password' => [
         'uncompromised' => 'Esta :attribute ha aparecido en una filtración de datos: elige otra.',
+        'mixed' => 'La :attribute debe tener al menos una letra mayúscula y una minúscula.',
+        'numbers' => 'La :attribute debe tener al menos un número.',
+        'symbols' => 'La :attribute debe tener al menos un símbolo.',
     ],
+    'password_personal' => 'La :attribute no puede contener tu nombre ni tu dirección de correo.',
     'present' => 'El campo :attribute debe estar presente.',
     'regex' => 'El formato de :attribute no es válido.',
     'required' => 'El campo :attribute es obligatorio.',

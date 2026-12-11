@@ -38,9 +38,9 @@ return [
     // The React app draws every screen
     'views' => false,
 
-    // The rest stays off until a feature needs it
+    // The rest stays off until a feature needs it. Sign-up is the app's own
+    // (SignUpController): Fortify's signs the new user in
     'features' => [
-        Features::registration(),
         Features::resetPasswords(),
     ],
 ];
