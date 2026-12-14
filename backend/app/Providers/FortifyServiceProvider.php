@@ -2,7 +2,6 @@
 
 namespace App\Providers;
 
-use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Responses\ResetLinkRequestedResponse;
 use App\Models\User;
@@ -23,9 +22,9 @@ use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Fortify;
 
 /**
- * Fortify serves sign-up, sign-in, sign-out and password reset with no views:
- * the React app draws the screens. Confirming the address is the app's own
- * (EmailVerificationController).
+ * Fortify serves sign-in, sign-out and password reset with no views: the
+ * React app draws the screens. Signing up (SignUpController) and confirming
+ * the address (EmailVerificationController) are the app's own.
  */
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -47,7 +46,6 @@ class FortifyServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        Fortify::createUsersUsing(CreateNewUser::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
 
         // Fortify's own check, plus one rule: a disabled account cannot sign

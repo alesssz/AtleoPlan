@@ -2,8 +2,8 @@
 
 /**
  * The JSON API of the React app, under /api, authenticated with Sanctum's
- * session cookie. Sign-in, sign-up, sign-out and password reset are Fortify's,
- * under /api/auth (config/fortify.php).
+ * session cookie. Sign-in, sign-out and password reset are Fortify's, under
+ * /api/auth (config/fortify.php); sign-up is here, beside them.
  */
 
 use App\Http\Controllers\CurrentUserController;
@@ -15,12 +15,17 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MuscleController;
 use App\Http\Controllers\PlanController;
 use App\Http\Controllers\ProgressController;
+use App\Http\Controllers\SignUpController;
 use App\Http\Controllers\WorkoutSessionController;
 use Illuminate\Support\Facades\Route;
 
 // Public: proves the whole chain answers (browser → Vite or Caddy → Laravel);
 // shown on Profile (frontend/src/api/health.ts)
 Route::get('/health', fn () => response()->json(['status' => 'ok']))->name('health');
+
+// Where Fortify's would be, with its guard and its limit per address
+Route::post('/auth/register', SignUpController::class)
+    ->middleware(['guest:'.config('fortify.guard'), 'throttle:fortify']);
 
 // Limits per user (AppServiceProvider::configureRateLimiting()): `api` on
 // every route, tighter ones where a request costs disk or many rows

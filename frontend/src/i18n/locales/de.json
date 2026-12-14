@@ -743,12 +743,19 @@
       "email": "E-Mail",
       "password": "Passwort",
       "newPassword": "Neues Passwort",
-      "passwordConfirmation": "Passwort wiederholen"
+      "passwordConfirmation": "Passwort wiederholen",
+      "showPassword": "Passwort anzeigen",
+      "hidePassword": "Passwort verbergen"
     },
     "errors": {
       "required": "Dieses Feld ist erforderlich.",
       "email": "Gib eine gültige E-Mail-Adresse ein.",
       "passwordLength": "Verwende mindestens {{count}} Zeichen.",
+      "passwordTooLong": "Verwende höchstens {{count}} Zeichen.",
+      "passwordCases": "Füge einen Groß- und einen Kleinbuchstaben hinzu.",
+      "passwordNumber": "Füge eine Ziffer hinzu.",
+      "passwordSymbol": "Füge ein Sonderzeichen hinzu, etwa ! ? - oder ein Leerzeichen.",
+      "passwordPersonal": "Verwende weder deinen Namen noch deine E-Mail-Adresse im Passwort.",
       "passwordMatch": "Die beiden Passwörter stimmen nicht überein.",
       "network": "Keine Verbindung zum Server. Prüfe dein Netzwerk und versuche es erneut.",
       "tooMany": "Zu viele Versuche. Warte eine Minute und versuche es erneut.",
@@ -767,7 +774,15 @@
       "title": "Erstelle dein Konto",
       "description": "Erstelle deine Pläne und erfasse jeden Satz.",
       "submit": "Konto erstellen",
-      "haveAccount": "Schon ein Konto? Anmelden"
+      "haveAccount": "Schon ein Konto? Anmelden",
+      "sent": {
+        "eyebrow": "Ein letzter Schritt",
+        "title": "Schau in dein Postfach",
+        "text": "Wir haben eine E-Mail an {{email}} geschickt: Öffne sie, um weiterzumachen.",
+        "next": "Sobald deine Adresse bestätigt ist, melde dich an. Nichts angekommen? Schau im Spam-Ordner nach oder melde dich an, um den Link noch einmal zu bekommen.",
+        "signIn": "Zur Anmeldung",
+        "startAgain": "Falsche Adresse? Neu beginnen"
+      }
     },
     "forgotPassword": {
       "eyebrow": "Kein Problem",
@@ -809,6 +824,24 @@
         "unverified": "Google hat diese E-Mail-Adresse nicht bestätigt, daher kann sie nicht zur Anmeldung verwendet werden.",
         "disabled": "Dieses Konto wurde deaktiviert."
       }
+    },
+    "passwordHelp": {
+      "rules": "Das Passwort braucht",
+      "length": "Mindestens {{count}} Zeichen",
+      "cases": "Einen Groß- und einen Kleinbuchstaben",
+      "number": "Eine Ziffer",
+      "symbol": "Ein Sonderzeichen wie ! ? - oder ein Leerzeichen",
+      "met": ", erfüllt",
+      "missing": ", fehlt",
+      "weak": "Schwach",
+      "fair": "Mittel",
+      "good": "Gut",
+      "strong": "Stark",
+      "start": "Fang an zu tippen",
+      "summary": "Mindestens {{count}} Zeichen, mit einem Groß- und einem Kleinbuchstaben, einer Ziffer und einem Sonderzeichen.",
+      "allMet": "Anforderungen erfüllt",
+      "stillMissing_one": "{{count}} Anforderung fehlt",
+      "stillMissing_other": "{{count}} Anforderungen fehlen"
     }
   },
   "workout": {

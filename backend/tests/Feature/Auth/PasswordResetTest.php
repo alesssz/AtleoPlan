@@ -68,11 +68,11 @@ it('sets the new password with a valid token', function () {
     $this->postJson('/api/auth/reset-password', [
         'token' => $token,
         'email' => 'ann@example.com',
-        'password' => 'a-brand-new-password',
-        'password_confirmation' => 'a-brand-new-password',
+        'password' => 'A-brand-new-pa55',
+        'password_confirmation' => 'A-brand-new-pa55',
     ])->assertOk();
 
-    expect(Hash::check('a-brand-new-password', $user->fresh()->password))->toBeTrue();
+    expect(Hash::check('A-brand-new-pa55', $user->fresh()->password))->toBeTrue();
 });
 
 it('refuses a wrong token', function () {
@@ -81,8 +81,8 @@ it('refuses a wrong token', function () {
     $this->postJson('/api/auth/reset-password', [
         'token' => 'not-the-token',
         'email' => 'ann@example.com',
-        'password' => 'a-brand-new-password',
-        'password_confirmation' => 'a-brand-new-password',
+        'password' => 'A-brand-new-pa55',
+        'password_confirmation' => 'A-brand-new-pa55',
     ])->assertUnprocessable()->assertJsonValidationErrors('email');
 
     expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
@@ -93,8 +93,8 @@ it('uses a token only once', function () {
     $data = [
         'token' => Password::createToken($user),
         'email' => 'ann@example.com',
-        'password' => 'a-brand-new-password',
-        'password_confirmation' => 'a-brand-new-password',
+        'password' => 'A-brand-new-pa55',
+        'password_confirmation' => 'A-brand-new-pa55',
     ];
 
     $this->postJson('/api/auth/reset-password', $data)->assertOk();

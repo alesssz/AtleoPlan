@@ -4,7 +4,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Outlet } from 'react-router'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import i18n from '@/i18n'
 import { fakeApi, renderRoutes, sentBody, signedInAs, visitor, type FakeAnswer } from '@/test/auth-helpers'
 import { RequireAuth } from '@/routes/RequireAuth'
@@ -13,6 +13,11 @@ import { ForgotPasswordPage } from './ForgotPasswordPage'
 import { LoginPage } from './LoginPage'
 import { RegisterPage } from './RegisterPage'
 import { ResetPasswordPage } from './ResetPasswordPage'
+
+// The real one downloads dictionaries of megabytes (lib/password-strength.test.ts)
+vi.mock('@/lib/password-strength', () => ({
+  checkStrength: vi.fn(async (password: string) => ({ score: password.length > 14 ? 4 : 1, warning: password.length > 14 ? null : 'This is a commonly used password.' })),
+}))
 
 /** The same shape as src/router.tsx, with plain text for the signed-in pages. */
 const routes = [
@@ -137,6 +142,36 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('This link has expired or doesn\'t work.')
   })
 
+  it('shows the password on the eye, and hides it again', async () => {
+    fakeApi({ 'GET /api/user': visitor })
+    renderRoutes(routes, '/login')
+
+    const password = await screen.findByLabelText('Password')
+    expect(password).toHaveAttribute('type', 'password')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show password' }))
+    expect(password).toHaveAttribute('type', 'text')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Hide password' }))
+    expect(password).toHaveAttribute('type', 'password')
+  })
+
+  it('hides the password again when the form is sent, for the password manager', async () => {
+    fakeApi({
+      'GET /api/user': visitor,
+      'POST /api/auth/login': { status: 422, body: { message: 'Invalid', errors: { email: ['These credentials do not match our records.'] } } },
+    })
+    renderRoutes(routes, '/login')
+
+    await userEvent.type(await screen.findByLabelText('Email'), 'ann@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'Long-enough-pa55')
+    await userEvent.click(screen.getByRole('button', { name: 'Show password' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password')
+    expect(screen.getByRole('button', { name: 'Show password' })).toBeInTheDocument()
+  })
+
   it('speaks the user\'s language', async () => {
     await i18n.changeLanguage('it')
     fakeApi({ 'GET /api/user': visitor })
@@ -150,31 +185,126 @@ describe('RegisterPage', () => {
   async function fillIn(confirmation: string) {
     await userEvent.type(await screen.findByLabelText('Name'), 'Ann')
     await userEvent.type(screen.getByLabelText('Email'), 'ann@example.com')
-    await userEvent.type(screen.getByLabelText('Password'), 'long-enough-password')
+    await userEvent.type(screen.getByLabelText('Password'), 'Long-enough-pa55')
     await userEvent.type(screen.getByLabelText('Repeat the password'), confirmation)
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
   }
 
-  it('creates the account in the current language and enters the app', async () => {
+  it('creates the account in the current language and says to check the inbox', async () => {
     await i18n.changeLanguage('es')
-    const session = fakeSession()
     const fake = fakeApi({
-      'GET /api/user': session.answer,
-      'POST /api/auth/register': () => {
-        session.signIn()
-        return { status: 201, body: {} }
-      },
+      'GET /api/user': visitor,
+      'POST /api/auth/register': { status: 202 },
     })
     renderRoutes(routes, '/register')
 
     await userEvent.type(await screen.findByLabelText('Nombre'), 'Ann')
     await userEvent.type(screen.getByLabelText('Correo'), 'ann@example.com')
-    await userEvent.type(screen.getByLabelText('Contraseña'), 'long-enough-password')
-    await userEvent.type(screen.getByLabelText('Repite la contraseña'), 'long-enough-password')
+    await userEvent.type(screen.getByLabelText('Contraseña'), 'Long-enough-pa55')
+    await userEvent.type(screen.getByLabelText('Repite la contraseña'), 'Long-enough-pa55')
     await userEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }))
 
-    expect(await screen.findByText('home')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Revisa tu correo' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Hemos enviado un correo a ann@example.com')
+    expect(screen.getByRole('link', { name: 'Ir a iniciar sesión' })).toHaveAttribute('href', '/login')
     expect(sentBody(fake, '/api/auth/register')).toMatchObject({ name: 'Ann', email: 'ann@example.com', locale: 'es' })
+    // Nobody is signed in: the user is not asked for again
+    expect(fake.mock.calls.filter(([path]) => path === '/api/user')).toHaveLength(1)
+  })
+
+  it('goes back to the form as it was filled in, to correct the address', async () => {
+    fakeApi({
+      'GET /api/user': visitor,
+      'POST /api/auth/register': { status: 202 },
+    })
+    renderRoutes(routes, '/register')
+
+    await fillIn('Long-enough-pa55')
+    await userEvent.click(await screen.findByRole('button', { name: 'Wrong address? Start again' }))
+
+    expect(await screen.findByLabelText('Email')).toHaveValue('ann@example.com')
+    expect(screen.getByLabelText('Name')).toHaveValue('Ann')
+  })
+
+  it('opens the rules while the password is typed, crosses them off and says how strong it is', async () => {
+    fakeApi({ 'GET /api/user': visitor })
+    renderRoutes(routes, '/register')
+
+    // Away from the field, one line
+    expect(await screen.findByText('At least 10 characters, with an uppercase and a lowercase letter, a number and a symbol.')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'The password needs' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByLabelText('Password'))
+    const rules = screen.getByRole('list', { name: 'The password needs' })
+    expect(rules).toHaveTextContent('At least 10 characters, missing')
+    expect(screen.getByText('Start typing')).toBeInTheDocument()
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(/At least 10 characters/)
+
+    await userEvent.type(screen.getByLabelText('Password'), 'Password-1')
+    expect(rules).toHaveTextContent('At least 10 characters, done')
+    expect(rules).toHaveTextContent('An uppercase and a lowercase letter, done')
+    expect(rules).toHaveTextContent('A number, done')
+    expect(rules).toHaveTextContent('A symbol, such as ! ? - or a space, done')
+    expect(await screen.findByText('Weak')).toBeInTheDocument()
+    expect(screen.getByText(/This is a commonly used password/)).toBeInTheDocument()
+
+    // The bar stays while the next answer is worked out
+    await userEvent.type(screen.getByLabelText('Password'), '-')
+    expect(screen.getByText('Weak')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Password'), 'and-more')
+    expect(await screen.findByText('Strong')).toBeInTheDocument()
+
+    // The eye keeps the focus in the field, and the panel open
+    await userEvent.click(screen.getAllByRole('button', { name: 'Show password' })[0]!)
+    expect(screen.getByLabelText('Password')).toHaveFocus()
+    expect(screen.getByRole('list', { name: 'The password needs' })).toBeInTheDocument()
+    // Reached with Tab, it keeps it open too
+    await userEvent.tab()
+    expect(screen.getByRole('button', { name: 'Hide password' })).toHaveFocus()
+    expect(screen.getByRole('list', { name: 'The password needs' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByLabelText('Repeat the password'))
+    expect(screen.queryByRole('list', { name: 'The password needs' })).not.toBeInTheDocument()
+    expect(screen.getByText('Requirements met')).toBeInTheDocument()
+    expect(screen.getByText('· Strong')).toBeInTheDocument()
+  })
+
+  it('says how many rules are still missing, away from the field', async () => {
+    fakeApi({ 'GET /api/user': visitor })
+    renderRoutes(routes, '/register')
+
+    await userEvent.type(await screen.findByLabelText('Password'), 'abcdefghij1')
+    await userEvent.click(screen.getByLabelText('Repeat the password'))
+
+    expect(screen.getByText('2 requirements missing')).toBeInTheDocument()
+  })
+
+  it('catches a password missing a kind of character before sending', async () => {
+    const fake = fakeApi({ 'GET /api/user': visitor })
+    renderRoutes(routes, '/register')
+
+    await userEvent.type(await screen.findByLabelText('Name'), 'Ann')
+    await userEvent.type(screen.getByLabelText('Email'), 'ann@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'long-enough-pa55')
+    await userEvent.type(screen.getByLabelText('Repeat the password'), 'long-enough-pa55')
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+    expect(await screen.findByText('Add an uppercase and a lowercase letter.')).toBeInTheDocument()
+    expect(fake.mock.calls.some(([path]) => path === '/api/auth/register')).toBe(false)
+  })
+
+  it('catches the name in the password before sending', async () => {
+    const fake = fakeApi({ 'GET /api/user': visitor })
+    renderRoutes(routes, '/register')
+
+    await userEvent.type(await screen.findByLabelText('Name'), 'Anna Rossi')
+    await userEvent.type(screen.getByLabelText('Email'), 'ann@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'Rossi-2026-abc')
+    await userEvent.type(screen.getByLabelText('Repeat the password'), 'Rossi-2026-abc')
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+    expect(await screen.findByText('Don\'t use your name or email address in the password.')).toBeInTheDocument()
+    expect(fake.mock.calls.some(([path]) => path === '/api/auth/register')).toBe(false)
   })
 
   it('catches two different passwords before sending', async () => {
@@ -187,17 +317,17 @@ describe('RegisterPage', () => {
     expect(fake.mock.calls.some(([path]) => path === '/api/auth/register')).toBe(false)
   })
 
-  it('shows an email already in use under the field', async () => {
+  it('shows the server\'s refusal under its field', async () => {
     fakeApi({
       'GET /api/user': visitor,
-      'POST /api/auth/register': { status: 422, body: { message: 'Invalid', errors: { email: ['Already in use.'] } } },
+      'POST /api/auth/register': { status: 422, body: { message: 'Invalid', errors: { password: ['Seen in a data leak.'] } } },
     })
     renderRoutes(routes, '/register')
 
-    await fillIn('long-enough-password')
+    await fillIn('Long-enough-pa55')
 
-    expect(await screen.findByText('Already in use.')).toBeInTheDocument()
-    expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true')
+    expect(await screen.findByText('Seen in a data leak.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Password')).toHaveAttribute('aria-invalid', 'true')
   })
 })
 
@@ -293,8 +423,8 @@ describe('ResetPasswordPage', () => {
   const link = '/reset-password?token=the-token&email=ann%2Bgym%40example.com'
 
   async function chooseNewPassword() {
-    await userEvent.type(await screen.findByLabelText('New password'), 'a-brand-new-password')
-    await userEvent.type(screen.getByLabelText('Repeat the password'), 'a-brand-new-password')
+    await userEvent.type(await screen.findByLabelText('New password'), 'A-brand-new-pa55')
+    await userEvent.type(screen.getByLabelText('Repeat the password'), 'A-brand-new-pa55')
     await userEvent.click(screen.getByRole('button', { name: 'Save the password' }))
   }
 
@@ -310,8 +440,8 @@ describe('ResetPasswordPage', () => {
       token: 'the-token',
       // The + came through the link intact
       email: 'ann+gym@example.com',
-      password: 'a-brand-new-password',
-      password_confirmation: 'a-brand-new-password',
+      password: 'A-brand-new-pa55',
+      password_confirmation: 'A-brand-new-pa55',
     })
   })
 
