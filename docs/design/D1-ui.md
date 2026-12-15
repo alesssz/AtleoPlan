@@ -257,7 +257,8 @@ Full screen, no tab bar, and the screen stays on (Wake Lock API).
 
 ```
 ┌────────────────────────────────────┐
-│ ✕   Day A – Push   32:15  ⏸  Finish│
+│ ✕   Day A – Push          ⏸  Finish│
+│     32:15                          │
 ├────────────────────────────────────┤
 │ ●●●○○○  exercise 3 of 6            │
 │                                    │

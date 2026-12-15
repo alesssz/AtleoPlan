@@ -19,7 +19,8 @@ import type { WeightUnit } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 import { LIMITS, canBeForTime, draftItemAsPlanItem, type DraftAction, type DraftDay, type DraftItem } from '../plan-draft'
-import { formatSeconds, itemSummary, warmUpCount } from '../plan-format'
+import { formatSeconds, itemSummary, SUMMARY_SEPARATOR, warmUpCount } from '../plan-format'
+import { SummaryParts } from '../SummaryParts'
 import { EditorSet } from './EditorSet'
 
 interface EditorItemProps {
@@ -92,7 +93,7 @@ export function EditorItem(props: EditorItemProps) {
         <button
           type="button"
           aria-label={t('plans.editor.dragHandle', { name: item.exercise.name })}
-          className="grid size-12 shrink-0 cursor-grab touch-none place-items-center rounded-xl text-muted-foreground hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing"
+          className="grid h-12 w-10 shrink-0 cursor-grab sm:w-12 touch-none place-items-center rounded-xl text-muted-foreground hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing"
           {...attributes}
           {...listeners}
         >
@@ -100,7 +101,7 @@ export function EditorItem(props: EditorItemProps) {
         </button>
 
         {selecting && (
-          <div className="grid size-12 shrink-0 place-items-center">
+          <div className="grid h-12 w-10 shrink-0 place-items-center sm:w-12">
             <Checkbox
               aria-label={t('plans.editor.selectItem', { name: item.exercise.name })}
               checked={chosen}
@@ -119,10 +120,11 @@ export function EditorItem(props: EditorItemProps) {
         >
           <ExerciseThumb photo={cover} size="sm" lazy />
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold">{item.exercise.name}</span>
-            <span className="block truncate text-sm text-muted-foreground tabular-nums">
-              {summary}
-              {warmUps > 0 && ` · ${t('plans.detail.warmUps', { count: warmUps })}`}
+            {/* Two lines each rather than "…": on a phone the handle, the tick
+                and the photo leave the text little room */}
+            <span className="line-clamp-2 font-semibold break-words">{item.exercise.name}</span>
+            <span className="line-clamp-2 text-sm text-muted-foreground tabular-nums">
+              <SummaryParts text={warmUps > 0 ? `${summary}${SUMMARY_SEPARATOR}${t('plans.detail.warmUps', { count: warmUps })}` : summary} />
             </span>
             {item.superset_group !== null && (
               <span className="text-xs font-bold tracking-wider text-primary uppercase">{t('plans.editor.supersetTag', { number: item.superset_group })}</span>

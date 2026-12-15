@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { PlanItem } from '@/api/plans'
 import { itemSummary, warmUpCount } from '@/components/plans/plan-format'
+import { SummaryParts } from '@/components/plans/SummaryParts'
 import type { WeightUnit } from '@/lib/format'
 import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 
@@ -28,7 +29,7 @@ export function PlanItemRow({ item, weightUnit, defaultRestSeconds }: PlanItemRo
           {item.exercise.name}
         </Link>
         <p className="text-sm text-muted-foreground tabular-nums">
-          {itemSummary(item, { language: i18n.language, weightUnit, defaultRestSeconds, t })}
+          <SummaryParts text={itemSummary(item, { language: i18n.language, weightUnit, defaultRestSeconds, t })} />
           {warmUps > 0 && <span className="ml-2 font-semibold text-foreground/80">{t('plans.detail.warmUps', { count: warmUps })}</span>}
         </p>
         {item.notes && <p className="mt-1 text-sm whitespace-pre-line italic">{item.notes}</p>}

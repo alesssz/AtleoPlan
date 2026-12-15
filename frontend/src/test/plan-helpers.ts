@@ -116,3 +116,11 @@ export function testPlan(changes: Partial<Plan> = {}): Plan {
     ...changes,
   }
 }
+
+/**
+ * Finds the paragraph holding an exercise's summary line: SummaryParts puts
+ * each part in a span of its own, so no single text node holds the line.
+ */
+export function summaryLine(line: string) {
+  return (_: string, element: Element | null) => element?.tagName === 'P' && (element.textContent ?? '').includes(line)
+}

@@ -146,7 +146,7 @@ frontend/
     │   ├── home/             Home's pieces; week-summary.ts (C1.18)
     │   ├── history/          summary and history pieces; totals.ts, compare.ts, feeling.ts (C1.19)
     │   ├── exercises/        library pieces; exercise-form.ts (C1.14)
-    │   ├── plans/            plan screens' pieces; plan-format.ts (C1.15), plan-draft.ts, draft-storage.ts (C1.16),
+    │   ├── plans/            plan screens' pieces; plan-format.ts and SummaryParts (C1.15), plan-draft.ts, draft-storage.ts (C1.16),
     │   │                     plan-file.ts (C1.15.6)
     │   │   └── editor/         the plan editor (C1.16)
     │   ├── workout/          workout mode: workout-session.ts, session-storage.ts, the screen's pieces (C1.17);
@@ -680,6 +680,7 @@ The open day has **Start Day A – Push**, beside the tabs ([C1.17](#c117-workou
 | 8–10 at 82.5 kg, RPE 8.5, for a reader in pounds | `1 × 8–10 · 181.88 lb · RPE 8.5 · 90 sec`; in Italian `1 × 8–10 · 181,88 lb · RPE 8,5 · 90 s` |
 
 - **Plain functions** taking `t`; `plan-format.test.ts` covers every row above.
+- **Wrapped between parts only:** `SummaryParts` draws the line with each part, and the "·" after it, in a `whitespace-nowrap` span, so a narrow row (the editor's on a phone, beside an exercise's photo in workout mode) breaks at a " · ", never inside "90 sec". The plan's page, the editor and workout mode use it.
 - **Warm-ups never count** in the line or the day's set count ([D2.8](../design/D2-decisions.md#d28-workout-rules)): `workingSets()` drops them.
 - **Units from `Intl`:** `formatSeconds()` and `formatDistance()` use `style: 'unit'`, so each language writes its own ("90 s", "90 sec", "90 Sek."). A time target past a minute that is not whole minutes is a clock, "1 × 14:30" (`durationText()`, [C1.17.10](#c11710-times-up-next-how-to-do-it)); rests stay in seconds. Weights go through `weightIn()` (1 lb = 0.45359237 kg) and `formatWeight()`.
 - **User settings:** an exercise without its own rest shows `default_rest_seconds` (`useCurrentUser()`); weights follow `weight_unit` (`useWeightUnit()`, kilograms until the user is loaded).

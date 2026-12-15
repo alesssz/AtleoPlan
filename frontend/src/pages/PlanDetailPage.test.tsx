@@ -6,7 +6,7 @@ import { startSession } from '@/components/workout/workout-session'
 import { dayKey } from '@/lib/calendar'
 import { type FakeAnswer, fakeApi, ok, refresh, renderRoutes, sentBody, signedInAs, testUser } from '@/test/auth-helpers'
 import { choose } from '@/test/select-helpers'
-import { testPlan, testPlanItem } from '@/test/plan-helpers'
+import { summaryLine, testPlan, testPlanItem } from '@/test/plan-helpers'
 import { PlanDetailPage } from './PlanDetailPage'
 
 /** The page, and plain stand-ins for where its links go. */
@@ -102,7 +102,7 @@ describe('PlanDetailPage', () => {
     // The server's estimate, warm-ups included
     expect(within(day).getByText('3 exercises · 7 sets · about 25 min')).toBeInTheDocument()
     // The bench press: its line, its warm-ups, its notes, a link to it
-    expect(within(day).getByText(/4 × 8–10 · 80 kg · 90 sec/)).toBeInTheDocument()
+    expect(within(day).getByText(summaryLine('4 × 8–10 · 80 kg · 90 sec'))).toBeInTheDocument()
     expect(within(day).getByText('+ 2 warm-up')).toBeInTheDocument()
     expect(within(day).getByText('Shoulder blades back')).toBeInTheDocument()
     expect(within(day).getByRole('link', { name: 'Barbell Bench Press' })).toHaveAttribute('href', '/exercises/12')
@@ -111,9 +111,9 @@ describe('PlanDetailPage', () => {
     // have no rest of their own, so the user's default (90 s) is shown
     const superset = within(day).getByRole('region', { name: 'Superset' })
     expect(within(superset).getAllByRole('link').map(link => link.textContent)).toEqual(['Bent Over Barbell Row', 'Pullups'])
-    expect(within(superset).getByText('2 × 10/8 · 60–70 kg · 90 sec')).toBeInTheDocument()
+    expect(within(superset).getByText(summaryLine('2 × 10/8 · 60–70 kg · 90 sec'))).toBeInTheDocument()
     // Pull-ups to failure with no target: the sets are only counted
-    expect(within(superset).getByText('1 set · 90 sec')).toBeInTheDocument()
+    expect(within(superset).getByText(summaryLine('1 set · 90 sec'))).toBeInTheDocument()
   })
 
   it('opens another day, and keeps it in the address', async () => {
@@ -166,7 +166,7 @@ describe('PlanDetailPage', () => {
     fakeApi({ 'GET /api/user': signedInAs({ ...testUser, weight_unit: 'lb' }), 'GET /api/plans/plan-ppl': planAnswer() })
     renderRoutes(routes, '/plans/plan-ppl')
 
-    expect(await screen.findByText(/4 × 8–10 · 176.37 lb · 90 sec/)).toBeInTheDocument()
+    expect(await screen.findByText(summaryLine('4 × 8–10 · 176.37 lb · 90 sec'))).toBeInTheDocument()
   })
 
   it('reads ahead last time\'s sets of each day, for a workout started offline', async () => {
