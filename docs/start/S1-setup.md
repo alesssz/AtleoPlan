@@ -141,7 +141,8 @@ How the backend is built: [C2. Backend](../concepts/C2-backend.md). What is set 
 - **A separate database for the tests.** Tests run on `atleoplan_test`, in the same Postgres container, so `RefreshDatabase` never empties the development data:
   - `docker/postgres/init/01-test-database.sql` creates it when the Postgres volume is new; on an older volume, `make test-db`;
   - `backend/phpunit.xml` points the tests at it. The variables set by `compose.yaml` are in `$_SERVER`, which Laravel reads first, so they are overridden with `<server>` entries as well as `<env force="true">`; `<env>` alone is not enough;
-  - `tests/Feature/TestDatabaseTest.php` fails if the tests are ever on another database.
+  - `tests/Feature/TestDatabaseTest.php` fails if the tests are ever on another database;
+  - in parallel (`make test`), each process has a copy of its own, `atleoplan_test_test_1`, `_2`…, one per CPU, which Laravel creates and migrates itself.
 
 ---
 
@@ -194,7 +195,7 @@ Run from the repository root. Backend commands use `docker compose exec backend 
 | Add a package (then copied to `backend/vendor/` for the editor) | `docker compose exec backend composer require <package>` |
 | Copy the packages to `backend/vendor/` by hand | `make vendor` ([H2.10](../how-to/H2-backend.md#h210-adding-a-package)) |
 | Interactive console | `docker compose exec backend php artisan tinker` |
-| Tests (on the `atleoplan_test` database) | `docker compose exec backend php artisan test` |
+| Tests (on the `atleoplan_test` database) | `docker compose exec backend php artisan test --parallel` |
 | Format the code (Pint) | `docker compose exec backend vendor/bin/pint` |
 | List the routes | `docker compose exec backend php artisan route:list` |
 
@@ -236,7 +237,7 @@ Run from the repository root. Backend commands use `docker compose exec backend 
 | An Android phone on USB opens the dev app at its own `localhost:5673` | `make phone` |
 | The same, the phone's screen in a window on the computer | `make phone-mirror` |
 | No phone: the pages at several phone and tablet sizes side by side | `make responsive` |
-| Tests, all or some | `make test`, `make test f=TestDatabase` |
+| Tests, all (in parallel) or some (in one process) | `make test`, `make test f=TestDatabase` |
 | Fix PHP format and ESLint problems automatically | `make fix` |
 | Every check before a merge: Pint, tests (the scripts' too), lint, types, the docs' contents lists | `make check` (needs the stack up) |
 | Rebuild the contents list at the top of every doc, after adding, renaming or removing a heading | `make toc` |

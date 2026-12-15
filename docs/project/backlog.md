@@ -13,7 +13,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [OPS-2 Check that the AtleoPlan name is free](#ops-2-check-that-the-atleoplan-name-is-free)
   - [OPS-3 Deploy to the free server](#ops-3-deploy-to-the-free-server)
   - [OPS-6 Drop the glob override](#ops-6-drop-the-glob-override)
-  - [OPS-11 Backend tests in parallel](#ops-11-backend-tests-in-parallel)
 - [FEAT](#feat)
   - [FEAT-3 Workout mode and Home](#feat-3-workout-mode-and-home)
   - [FEAT-8 Write a plan in a spreadsheet, and import it](#feat-8-write-a-plan-in-a-spreadsheet-and-import-it)
@@ -54,8 +53,6 @@ Phase 1 ([D1.8](../design/D1-ui.md#d18-release-phases-and-open-questions)) is bu
 Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
-
-Code clean-up, a branch between features: [OPS-11](#ops-11-backend-tests-in-parallel).
 
 ## OPS
 
@@ -98,20 +95,6 @@ Code clean-up, a branch between features: [OPS-11](#ops-11-backend-tests-in-para
 **What is missing.** `frontend/package.json` forces `workbox-build`'s `glob` to 14 ([H3.7.1](../how-to/H3-frontend.md#h371-a-vulnerable-package-deep-in-the-tree-overrides)): its own range, `^11.0.1`, has an advisory (GHSA-3g3m-2fjr-6pw4) and brings `minimatch` 10, which has another (GHSA-g3hv-75wg-m249); 14 fixes both. Build time only, but a version `workbox-build` was not tested with. Checked on 2026-11-27: `workbox-build` 7.4.1, the latest, still asks for `^11.0.1`.
 
 **Recommended.** When `workbox-build` (through `vite-plugin-pwa`) accepts `glob` 14, remove the override and the `"//"` note, `npm install`, `npm ls glob minimatch`, then `make fe-build` must still list the precached files; in a `chore/…` branch with `make check`.
-
-### OPS-11 Backend tests in parallel
-
-**Priority:** low · **Kind:** CI, speed · **Found:** 2026-12-04
-
-**What is missing.** The Pest tests take 35–40 s in CI and more on a busy computer, one process at a time.
-
-**Where.** `backend/composer.json` (`brianium/paratest`), `make test`, `.github/workflows/ci.yml`, `tests/Feature/TestDatabaseTest.php`, `backend/phpunit.xml`.
-
-**Options.**
-- A) `php artisan test --parallel`: Laravel makes a database per process (`atleoplan_test_test_1`, `_2`…). The guard that the tests run on `atleoplan_test` must accept those names, and only those, without weakening `phpunit.xml`'s overrides.
-- B) Leave it: 40 s, and CI's longest wait was the image (now cached).
-
-**Recommended.** A only if the backend's job is again the slow one; the guard is the delicate part, checked by pointing a test run at `atleoplan` and seeing it refused.
 
 ## FEAT
 

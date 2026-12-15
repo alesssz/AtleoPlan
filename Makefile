@@ -320,8 +320,8 @@ responsive: ## Responsively App: the pages at several phone and tablet sizes sid
 
 # --- Quality and tests --------------------------------------------------------
 
-test: ## Backend tests (Pest, on atleoplan_test); only some: make test f=TestDatabase
-	$(ARTISAN) test $(if $(f),--filter=$(f))
+test: ## Backend tests (Pest, in parallel, on atleoplan_test); only some, in one process: make test f=TestDatabase
+	$(ARTISAN) test $(if $(f),--filter=$(f),--parallel)
 
 pint: ## Format the PHP code
 	$(DC) exec backend vendor/bin/pint

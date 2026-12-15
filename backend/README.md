@@ -26,7 +26,7 @@ make artisan c="route:list"      # any Artisan command, run in the container
 make composer c="require x/y"    # any Composer command
 make migrate                     # run new migrations; make fresh rebuilds the database with seed data
 make tinker                      # PHP console with the app loaded
-make test                        # Pest tests, on the atleoplan_test database
+make test                        # Pest tests in parallel, on the atleoplan_test database
 make pint                        # format the PHP code
 make logs                        # follow the backend's logs (make logs s=queue for the worker)
 ```
