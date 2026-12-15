@@ -67,18 +67,20 @@ export function EditorDays(props: EditorDaysProps) {
       open={openDay}
       onOpen={onOpenDay}
       label={t('plans.editor.daysLabel')}
-      rowClassName="flex items-center gap-3"
-      pickerClassName="flex-1"
-      // Its name beside the icon from 640 px; on a phone the icon, named for
-      // screen readers
+      // The days fill the row up to Add, as on the plan's page; on a phone Add
+      // goes under them, the whole width, since beside them it cut three days'
+      // names short
+      rowClassName="flex flex-col gap-3 sm:flex-row sm:items-center"
+      pickerClassName="sm:flex-1"
       actions={!wide && (
         <ExercisePicker
           disabled={full}
           onAdd={add}
           trigger={(
-            <Button size="xl" variant="outline" disabled={full} aria-label={t('plans.editor.addExercises')} className="shrink-0 max-sm:w-12 max-sm:px-0">
+            <Button size="xl" variant="outline" disabled={full} aria-label={t('plans.editor.addExercises')} className="shrink-0">
               <Plus aria-hidden="true" />
-              <span className="max-sm:sr-only">{t('plans.editor.add')}</span>
+              <span className="sm:hidden">{t('plans.editor.addExercises')}</span>
+              <span className="max-sm:hidden">{t('plans.editor.add')}</span>
             </Button>
           )}
         />

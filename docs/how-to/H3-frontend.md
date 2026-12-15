@@ -215,11 +215,13 @@ On Windows the phone commands run from Git Bash, not WSL, which does not see a p
 
 The screenshots in `docs/screenshots/` show a demo account, never a real one: plans, names and history of real users are private ([P1.5](../project/P1-conventions.md#p15-a-public-repository)).
 
-1. **The demo user:** in tinker, `User::firstOrCreate(['email' => 'ada@example.com'], ['name' => 'Ada', 'password' => 'password', 'locale' => 'en'])`; then `make plans-demo` gives it the two example plans, Push Pull Legs active, with seven weeks of workouts up to yesterday.
-2. **History to show:** the workouts `make plans-demo` wrote, so Home suggests the next day, its calendar is full and workout mode has last time's values. Run it on the day of the shots: the last workout is yesterday's.
-3. **The shots:** Playwright, installed in a folder outside the repository (`npm install playwright`, `npx playwright install chromium`), signed in as Ada with `make start` running: phone screens at 390 × 844, desktop at 1280 × 800, `deviceScaleFactor: 2`, `colorScheme: 'dark'`, `locale: 'en-US'`.
-4. **Hide the TanStack Query Devtools button,** which only development shows: a style `[class*="tsqd"] { display: none }` added by `context.addInitScript()`.
-5. **Review each image** before committing.
+1. **The demo user:** in tinker, `User::firstOrCreate(['email' => 'ada@example.com'], ['name' => 'Ada', 'password' => 'password', 'locale' => 'en'])->forceFill(['email_verified_at' => now()])->save()`: an unconfirmed address cannot use the app. Then `make plans-demo` gives it the two example plans, Push Pull Legs active, with weeks of workouts up to yesterday; it gives them to every other user with no plans too.
+2. **History to show:** the workouts `make plans-demo` wrote, so Home suggests the next day, Progress has its charts and records, and workout mode has last time's values. Run it on the day of the shots: the last workout is yesterday's.
+3. **The shots:** Playwright, installed in a folder outside the repository (`npm install playwright`, `npx playwright install chromium`), signed in as Ada with `make start` running: phone screens at 390 × 844, desktop at 1280 × 800, `deviceScaleFactor: 2`, `colorScheme: 'dark'`, `locale: 'en-US'`, the viewport only, never the full page.
+4. **The screens:** on the phone, Home; workout mode on the bench press, its two warm-ups and first set ticked so the rest timer runs; the bench press's page in Progress, scrolled so its chart clears the bottom bar. On the desktop, the active plan's editor on its Exercises step, the library beside the day.
+5. **Workout mode in one browser context:** started from Home's Start and ticked in the same context, since a workout lives on the device until it is finished; another context opens it on "This workout is not on this device".
+6. **Hide the TanStack Query Devtools button,** which only development shows: a style `[class*="tsqd"] { display: none }` added by `context.addInitScript()`. Blur the focused element before each shot, so a clicked tab shows no focus ring.
+7. **Review each image** before committing.
 
 ### H3.8.4 The app with no network
 

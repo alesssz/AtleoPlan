@@ -17,13 +17,13 @@
 AtleoPlan builds training plans from a library of almost 900 exercises, follows them set by set on the phone, and compares each exercise with last time. A Laravel API and a React + TypeScript single-page app, in four languages, designed phone first. In development, not deployed yet.
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="Home: the active plan with the suggested day, Start, and a chip for each day" width="240">
+  <img src="docs/screenshots/home.png" alt="Home: the active plan with the suggested day, the other days with their estimated time, and Start" width="240">
   <img src="docs/screenshots/workout.png" alt="Workout mode: the sets of the bench press with last time's values, three ticked, the rest timer running" width="240">
-  <img src="docs/screenshots/plan-editor.png" alt="The plan editor: a day's exercises with their sets, two of them in a superset, each with a drag handle" width="240">
+  <img src="docs/screenshots/progress.png" alt="An exercise's progress: the best set of the period and the estimated one-rep max, workout by workout" width="240">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/desktop-plan.png" alt="A plan's page on a laptop: the sidebar, the plan's actions, its days as tabs and the first day's exercises" width="760">
+  <img src="docs/screenshots/desktop-editor.png" alt="The plan editor on a laptop: the library beside the open day, whose exercises have drag handles, two of them in a superset" width="760">
 </p>
 
 ## Features
