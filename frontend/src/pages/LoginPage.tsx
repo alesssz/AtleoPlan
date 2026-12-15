@@ -13,6 +13,7 @@ import { FormBanner } from '@/components/FormBanner'
 import { FormField } from '@/components/FormField'
 import { GoogleSignInButton, GoogleSignInError } from '@/components/GoogleSignIn'
 import { PageHeader } from '@/components/PageHeader'
+import { PasswordField } from '@/components/PasswordField'
 import { Button } from '@/components/ui/button'
 import { showRequestError } from '@/lib/form'
 import { signInSchema, type SignInValues } from './auth-schemas'
@@ -60,9 +61,8 @@ export function LoginPage() {
           error={errors.email?.message}
           {...form.register('email')}
         />
-        <FormField
+        <PasswordField
           label={t('auth.fields.password')}
-          type="password"
           autoComplete="current-password"
           error={errors.password?.message}
           {...form.register('password')}

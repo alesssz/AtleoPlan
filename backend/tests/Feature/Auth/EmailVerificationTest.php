@@ -7,6 +7,7 @@
  */
 
 use App\Models\User;
+use App\Notifications\ConfirmAddressEmail;
 use App\Providers\AppServiceProvider;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -38,10 +39,10 @@ describe('signing up', function () {
         $this->postJson('/api/auth/register', [
             'name' => 'Ann',
             'email' => 'ann@example.com',
-            'password' => 'long-enough-password',
-            'password_confirmation' => 'long-enough-password',
+            'password' => 'Long-enough-pa55',
+            'password_confirmation' => 'Long-enough-pa55',
             'locale' => 'it',
-        ])->assertCreated();
+        ])->assertAccepted();
 
         $sent = Mail::mailer('array')->getSymfonyTransport()->messages()->last();
         $email = $sent->getOriginalMessage();
@@ -135,7 +136,7 @@ describe('sending it again', function () {
 
         $this->actingAs($user)->postJson('/api/user/verification-email')->assertNoContent();
 
-        Notification::assertSentTo($user, VerifyEmail::class);
+        Notification::assertSentTo($user, ConfirmAddressEmail::class);
     });
 
     it('sends nothing for an address already confirmed', function () {
@@ -156,7 +157,7 @@ describe('sending it again', function () {
         }
 
         $this->actingAs($user)->postJson('/api/user/verification-email')->assertTooManyRequests();
-        Notification::assertSentToTimes($user, VerifyEmail::class, AppServiceProvider::VERIFICATION_EMAILS_PER_HOUR);
+        Notification::assertSentToTimes($user, ConfirmAddressEmail::class, AppServiceProvider::VERIFICATION_EMAILS_PER_HOUR);
     });
 
     it('answers 401 to a visitor', function () {
@@ -172,8 +173,8 @@ describe('a password reset', function () {
         $this->postJson('/api/auth/reset-password', [
             'token' => Password::createToken($user),
             'email' => 'ann@example.com',
-            'password' => 'a-new-long-password',
-            'password_confirmation' => 'a-new-long-password',
+            'password' => 'A-new-long-pa55',
+            'password_confirmation' => 'A-new-long-pa55',
         ])->assertOk();
 
         $user->refresh();

@@ -58,6 +58,12 @@ class AppServiceProvider extends ServiceProvider
     /** A password's shortest length, at sign-up and reset alike. */
     public const PASSWORD_MIN_LENGTH = 10;
 
+    /**
+     * Its longest: bcrypt reads only the first 72 bytes, so with plain
+     * letters nothing typed is silently left out.
+     */
+    public const PASSWORD_MAX_LENGTH = 64;
+
     public function register(): void
     {
         //
@@ -73,15 +79,19 @@ class AppServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
         $this->bindExercises();
 
-        // Length over rules of letters and symbols, which make passwords
-        // harder to remember, not to guess. In production, also not one seen
-        // in a data leak: Have I Been Pwned is asked by range, so only the
-        // first five characters of the password's SHA-1 leave the server, and
-        // an answer that does not come lets the password through. Not in
-        // development or tests, which would depend on the network
-        Password::defaults(fn () => $this->app->isProduction()
-            ? Password::min(self::PASSWORD_MIN_LENGTH)->uncompromised()
-            : Password::min(self::PASSWORD_MIN_LENGTH));
+        // Every kind of character, a lowercase and an uppercase letter, a
+        // digit and a symbol, on top of the length. In production, also not
+        // one seen in a data leak: Have I Been Pwned is asked by range, so
+        // only the first five characters of the password's SHA-1 leave the
+        // server, and an answer that does not come lets the password
+        // through. Not in development or tests, which would depend on the
+        // network
+        Password::defaults(function () {
+            $rule = Password::min(self::PASSWORD_MIN_LENGTH)->max(self::PASSWORD_MAX_LENGTH)
+                ->mixedCase()->numbers()->symbols();
+
+            return $this->app->isProduction() ? $rule->uncompromised() : $rule;
+        });
     }
 
     /**

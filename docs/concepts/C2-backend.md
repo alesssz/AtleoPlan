@@ -59,7 +59,7 @@ The stack's rationale is in [D2.2](../design/D2-decisions.md#d22-stack), the tab
 | **FrankenPHP** | Web server | the `backend` container, port 8500 |
 | **PostgreSQL 18** | `atleoplan` for development, `atleoplan_test` for tests | the `postgres` container |
 | **Sanctum** | Session-cookie authentication for the SPA; API tokens later for a mobile app | [C2.7](#c27-signing-in-sanctum) |
-| **Fortify** | Headless sign-up, sign-in and password-reset routes | `config/fortify.php`, [C2.7](#c27-signing-in-sanctum) |
+| **Fortify** | Headless sign-in and password-reset routes | `config/fortify.php`, [C2.7](#c27-signing-in-sanctum) |
 | **Socialite** | Sign in with Google | [C2.7.8](#c278-signing-in-with-google) |
 | **Filament 5** | The admin panel | `/admin` ([C2.8](#c28-admin-panel-filament)) |
 | **spatie/laravel-translatable** | Translated columns as JSON | [C2.6](#c26-database-migrations-models-factories-seeders) |
@@ -94,9 +94,9 @@ backend/
 │   │   │                       SavePublicExercise (C2.8.2); ImportFreeExercise, TranslateExercise, CorrectLoggingType (C2.14)
 │   │   ├── Plans/              SavePlan (C2.5.5); ExportPlan, ImportPlan (C2.5.8)
 │   │   ├── Workouts/           SaveWorkoutSession, FindLastSets, HomeSummary (C2.5.7)
-│   │   ├── Auth/               SignInWithSocialAccount (C2.7.8), EndSessions (C2.7.10)
+│   │   ├── Auth/               SignUp (C2.7.3), SignInWithSocialAccount (C2.7.8), EndSessions (C2.7.10)
 │   │   ├── Users/              ChangeUserAccess (C2.8.3)
-│   │   └── Fortify/            CreateNewUser, ResetUserPassword (C2.7)
+│   │   └── Fortify/            ResetUserPassword, PasswordValidationRules (C2.7)
 │   ├── Console/Commands/     exercises:import, :import-extra, :translate, :correct-logging-types (C2.14), :private-photos (C2.5.9)
 │   ├── Enums/                Locale, Theme, WeightUnit, LoggingType, MuscleRole, SetType (D3.2.4); SocialProvider,
 │   │                         SocialSignInError; ImportOutcome, CorrectionOutcome
@@ -109,7 +109,7 @@ backend/
 │   │   ├── Resources/          API Resources
 │   │   └── Responses/          ResetLinkRequestedResponse (C2.7.5)
 │   ├── Models/               one per table (C2.6)
-│   ├── Notifications/        ResetPasswordEmail (C2.7.5)
+│   ├── Notifications/        ResetPasswordEmail (C2.7.5), ConfirmAddressEmail (C2.7.10), SignUpAttemptEmail (C2.7.3)
 │   ├── Policies/             ExercisePolicy, PlanPolicy, WorkoutSessionPolicy (C2.5.1)
 │   ├── Providers/            AppServiceProvider (rate limits, C2.5.10), FortifyServiceProvider, Filament/AdminPanelProvider
 │   ├── Rules/                SupersetsAreNeighbours (C2.5.6), PhotoPixels (C2.5.9)
@@ -584,7 +584,7 @@ Tables, columns, ids and delete behaviour are in [D3. Data model](../design/D3-d
 
 ## C2.7 Signing in: Sanctum
 
-**Fortify** handles the moments that change who is signed in (sign-up, sign-in, sign-out, password reset); **Sanctum** recognises the user on every later request. Google sign-in is a third way in, through **Socialite** and two routes of ours ([C2.7.8](#c278-signing-in-with-google)); afterwards Sanctum sees an ordinary session. The React side: [C1.13](C1-frontend.md#c113-signing-in-and-forms).
+**Fortify** handles the moments that change who is signed in (sign-in, sign-out, password reset), and sign-up is ours beside them ([C2.7.3](#c273-signing-up)); **Sanctum** recognises the user on every later request. Google sign-in is a third way in, through **Socialite** and two routes of ours ([C2.7.8](#c278-signing-in-with-google)); afterwards Sanctum sees an ordinary session. The React side: [C1.13](C1-frontend.md#c113-signing-in-and-forms).
 
 ### C2.7.1 How a session works
 
@@ -605,11 +605,11 @@ Browser (localhost:5673)                        Laravel, through Vite's proxy
 
 **Cookies, not tokens, for the web app:** a token held in JavaScript can be exfiltrated by injected code, an `HttpOnly` cookie cannot. It works because the app and the API share one origin ([D2.6](../design/D2-decisions.md#d26-hosting)). A mobile app (phase 3) would use bearer tokens (`HasApiTokens`); the `personal_access_tokens` table already exists.
 
-**Routes.** Fortify's are prefixed `/api/auth` (`config/fortify.php`), because `/login` is a React page and the proxy forwards `/api` ([C1.1](C1-frontend.md#c11-the-pieces)).
+**Routes.** Fortify's are prefixed `/api/auth` (`config/fortify.php`), and so is sign-up, because `/login` is a React page and the proxy forwards `/api` ([C1.1](C1-frontend.md#c11-the-pieces)).
 
 | Method and path | What it does | Answers |
 |---|---|---|
-| `POST /api/auth/register` | Signs up, then in, and emails the confirmation link ([C2.7.10](#c2710-confirming-the-address)) | 201; 422; 429 |
+| `POST /api/auth/register` (ours) | Signs up and emails the confirmation link, or tells the owner of a taken address; signs nobody in ([C2.7.3](#c273-signing-up)) | 202 either way; 422; 429 |
 | `POST /api/auth/login` | Signs in | 200; 422; 429 |
 | `POST /api/auth/logout` | Signs out | 204 |
 | `POST /api/auth/forgot-password` | Sends the email | 200, whether the address has an account or not; 422 not an address; 429 |
@@ -649,11 +649,26 @@ Fortify::authenticateUsing(function (Request $request) {
 
 ### C2.7.3 Signing up
 
-`app/Actions/Fortify/CreateNewUser.php`: name, email (unique), password (`Password::default()`), and an optional `locale` (`Rule::enum(Locale::class)`), defaulting to the request's language, so emails to a new account go out in the language the app was showing. The new account is signed in but cannot use the app until its address is confirmed ([C2.7.10](#c2710-confirming-the-address)).
+`POST /api/auth/register`: `SignUpRequest` (name, email lowercased, password, an optional `locale`), `SignUpController`, then `App\Actions\Auth\SignUp`. The app's own route, not Fortify's, with the same guard (`guest`) and limit (`throttle:fortify`). The `locale` defaults to the request's language, so emails to a new account go out in the language the app was showing.
 
-**What a password must be** is set once, in `AppServiceProvider` (`Password::defaults()`), and shared by sign-up and reset (`PasswordValidationRules`):
+**It does not tell who has an account.** Fortify's sign-up refuses a taken address with a 422 and signs a new one in, and either told anyone whether an address uses the app. Now:
 
-- **At least 10 characters, no rules of letters, digits or symbols.** Length is what makes a password hard to guess; composition rules make it hard to remember, and people meet them with `Password1!`.
+| The address | Happens | Answer |
+|---|---|---|
+| New | The account is made, unconfirmed; `Registered` sends the confirmation link ([C2.7.10](#c2710-confirming-the-address)) | 202, nobody signed in |
+| Has an account | Nothing changes on it; its owner gets `SignUpAttemptEmail`, "You already have an account", with a link to sign in and a word on Forgot password | 202, nobody signed in |
+| Has a disabled account | Nothing, no email: it cannot sign in, all the email offers | 202, nobody signed in |
+
+- **Nobody signed in, either way:** with a session for a new address only, `GET /api/user` right after would tell the two apart. The new account signs in once confirmed, or before, to have the link sent again.
+- **Nor does the time tell:** the password is hashed for a taken address too, and both emails go through the queue (`ConfirmAddressEmail`, `SignUpAttemptEmail`), as waiting for the mail server would make one answer later.
+- **One `SignUpAttemptEmail` every 15 minutes per account** (`SignUp::NOTICE_EVERY_MINUTES`, a `RateLimiter` key per account): otherwise anyone could fill someone's inbox by signing up with their address over and over. The answer stays the same.
+- **Two sign-ups with one new address at the same moment:** the second meets the unique index and is treated as a taken address.
+- **Someone who made an account with another person's address** cannot use it until it is confirmed; the address's owner, told by this email or by the confirmation's, takes it back with Forgot password ([C2.7.5](#c275-forgot-password)), which confirms the address and signs the other out.
+
+**What a password must be** is set once, in `AppServiceProvider` (`Password::defaults()`) and `PasswordAvoidsAccount`, and shared by sign-up and reset (`PasswordValidationRules`):
+
+- **10 to 64 characters, with a lowercase and an uppercase letter, a digit and a symbol** (`mixedCase()`, `numbers()`, `symbols()`; a space counts as a symbol, an accented letter as a letter). At most 64: bcrypt reads only the first 72 bytes, so with plain letters nothing typed is silently left out. The rules count kinds of character, which `Password1!` meets; the app shows how hard a password is to guess beside them ([C1.13.3](C1-frontend.md#c1133-anatomy-of-a-form)).
+- **Not the account's name or address** (`App\Rules\PasswordAvoidsAccount`): no word of the name, or of the address before the @, from four letters or digits, in any case. "Anna Rossi" cannot use `Rossi-2026!`; "Ann Li" can use `Ann-Li-…`, as shorter words are in too many others. Reset passes the account's own name and address.
 - **In production, not one seen in a data leak** (`uncompromised()`): Have I Been Pwned is asked for a range, so only the first five characters of the password's SHA-1 leave the server. If it does not answer, the password goes through: an outage elsewhere must not stop sign-ups. Not in development and tests, which would depend on the network; the tests fake the answer in a production environment.
 - **Existing passwords are not checked again:** the rules apply when a password is set.
 
@@ -686,11 +701,11 @@ ResetPassword::createUrlUsing(fn (User $user, string $token): string => sprintf(
 - **signs the user out everywhere** (`EndSessions`: every row of `sessions`, and a new remember token, so no "remember me" cookie starts another). A reset is how a stolen password, or an account someone else signed up with this address, is taken back; their sessions must not outlive it;
 - **confirms the address,** since the token came through it, as the confirmation link would have.
 
-**Asking does not tell who has an account.** Fortify answers a sent email with a 200, an address with no account with a 422, and an account asked for less than a minute ago (the broker sends one email a minute) with another 422. All three now get the same 200 and the same message, "If an account uses this email, we have sent it a link…" (`ResetLinkRequestedResponse`, bound to both of Fortify's responses in `FortifyServiceProvider::register()`). Nor does the time: the broker takes at least 200 ms either way (`Timebox`), and the email goes through the queue (`ResetPasswordEmail`, from `User::sendPasswordResetNotification()`), as waiting for the mail server would make a known address answer later. Only an input that is not an address is a 422. Sign-up still tells: [BE-7](../project/backlog.md#be-7-sign-up-says-that-an-address-is-taken).
+**Asking does not tell who has an account.** Fortify answers a sent email with a 200, an address with no account with a 422, and an account asked for less than a minute ago (the broker sends one email a minute) with another 422. All three now get the same 200 and the same message, "If an account uses this email, we have sent it a link…" (`ResetLinkRequestedResponse`, bound to both of Fortify's responses in `FortifyServiceProvider::register()`). Nor does the time: the broker takes at least 200 ms either way (`Timebox`), and the email goes through the queue (`ResetPasswordEmail`, from `User::sendPasswordResetNotification()`), as waiting for the mail server would make a known address answer later. Only an input that is not an address is a 422. Nor does sign-up tell ([C2.7.3](#c273-signing-up)).
 
 ### C2.7.6 Fortify or by hand
 
-The five controller methods are short to write; the difference is who answers for the details. With Fortify, session regeneration, lowercased emails on every path, remember-me tokens, reset events and security fixes come with the package, and two-factor is one line in `features`. Email verification is not Fortify's here: its link needs the session of the browser that signed up ([C2.7.10](#c2710-confirming-the-address)). What is app-specific (disabled accounts, the account language, the React reset link) fits the hooks Fortify leaves open (`authenticateUsing`, actions, `createUrlUsing`). By hand would be the better choice only for an unusual sign-in flow.
+The five controller methods are short to write; the difference is who answers for the details. With Fortify, session regeneration, lowercased emails on every path, remember-me tokens, reset events and security fixes come with the package, and two-factor is one line in `features`. Email verification is not Fortify's here: its link needs the session of the browser that signed up ([C2.7.10](#c2710-confirming-the-address)). Nor is sign-up: Fortify's signs the new user in, which would tell a new address from a taken one ([C2.7.3](#c273-signing-up)). What is app-specific (disabled accounts, the account language, the React reset link) fits the hooks Fortify leaves open (`authenticateUsing`, actions, `createUrlUsing`). By hand would be the better choice only for an unusual sign-in flow.
 
 **Set aside:** Breeze and Jetstream generate Blade or Inertia screens, and the screens are React; Passport is an OAuth server, more than this needs ([D2.2](../design/D2-decisions.md#d22-stack)).
 
@@ -785,7 +800,8 @@ Disabling an account in the panel ([C2.8.3](#c283-the-users-screen)) sets `users
 An account signed up with a password must open a link sent to its address before it can use the app; until then anyone could make an account in someone else's name. Accounts made with Google are confirmed already (Google vouches, [C2.7.8](#c278-signing-in-with-google)), and so is an address whose password was reset ([C2.7.5](#c275-forgot-password)).
 
 ```
-POST /api/auth/register ──▶ account created, signed in; Registered → VerifyEmail sent
+POST /api/auth/register ──▶ account created, nobody signed in; Registered → ConfirmAddressEmail queued
+POST /api/auth/login ─────▶ signed in, before or after the link is opened
 GET  /api/user ───────────▶ { …, "email_verified": false }: the app shows only "Confirm your email"
 GET  /api/plans ──────────▶ 403 "Your email address is not verified."
 the email's link, in any browser
@@ -794,7 +810,7 @@ GET  /auth/verify-email/7/3f2a…?expires=…&signature=… ──▶ email_veri
 GET  /api/user ───────────▶ { …, "email_verified": true }: the app opens
 ```
 
-- **`User` implements `MustVerifyEmail`.** Laravel sends `VerifyEmail` on `Registered` (which Fortify fires), in the account's language ([C2.7.7](#c277-messages-in-the-users-language)).
+- **`User` implements `MustVerifyEmail`.** Laravel sends the email on `Registered` (which `SignUp` fires), in the account's language ([C2.7.7](#c277-messages-in-the-users-language)): `ConfirmAddressEmail`, Laravel's `VerifyEmail` through the queue (`User::sendEmailVerificationNotification()`), so that signing up answers no later for a new address ([C2.7.3](#c273-signing-up)).
 - **`verified` on every API route but three** (`routes/api.php`): `GET /api/user`, `PATCH /api/user/preferences` and `POST /api/user/verification-email`, what the "Confirm your email" screen needs. A 403 otherwise, so no data can be read or written before the address is confirmed.
 - **The link works without a session** (`EmailVerificationController::verify()`, in `web.php`). Fortify's would need the session of the browser that signed up, and a phone's mail app opens links in its own browser, while an app installed on an iPhone keeps its own cookies. The link is enough proof: it is signed, expires after 60 minutes (`auth.verification.expire`), carries the address's SHA-1, and went to that address.
 - **The link is on the React app's address** (`VerifyEmail::createUrlUsing()`, `FortifyServiceProvider`), as the reset link is, and Vite forwards `/auth/` ([C1.13.7](C1-frontend.md#c1137-continue-with-google)). Signed on `APP_URL`'s address and opened on the app's, so the signature covers the path and query only (`absolute: false`, `hasValidRelativeSignature()`).
@@ -802,7 +818,6 @@ GET  /api/user ───────────▶ { …, "email_verified": tru
 - **Sending it again:** `POST /api/user/verification-email`, 6 an hour per user (`verification-emails`, [C2.5.10](#c2510-rate-limits)); nothing is sent for an address already confirmed, with the same 204.
 - **Accounts made before this** count as confirmed from their creation (migration `count_existing_accounts_as_verified`); only development data existed.
 - **`EndSessions` assumes the `database` session driver,** the app's; with another, it would only change the remember token.
-- **Sign-up still says that an address is taken** ([BE-7](../project/backlog.md#be-7-sign-up-says-that-an-address-is-taken)). Someone who finds their address taken uses Forgot password, which confirms it and signs the other person out, or Continue with Google.
 
 ---
 
