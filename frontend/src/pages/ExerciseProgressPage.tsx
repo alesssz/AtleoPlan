@@ -72,7 +72,9 @@ export function ExerciseProgressPage() {
         <div className="flex flex-col gap-6">
           <Tabs value={period} onValueChange={choosePeriod}>
             <FillTabsList aria-label={t('progress.exercise.periodLabel')}>
-              {PERIODS.map(value => <FillTabsTrigger key={value} value={value} label={t(`progress.exercise.period.${value}`)} />)}
+              {/* Four short names, with no minimum width: at 6rem each they
+                  would run past a phone's edge */}
+              {PERIODS.map(value => <FillTabsTrigger key={value} value={value} label={t(`progress.exercise.period.${value}`)} className="min-w-0 px-2" />)}
             </FillTabsList>
           </Tabs>
 

@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import type { WeightUnit } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
+import { SummaryParts } from '@/components/plans/SummaryParts'
 import { ExerciseMenu } from './ExerciseMenu'
 import { SetHeader, SetRow } from './SetRow'
 import { canRemoveExercise, isForTime, setNumbers, type SetField, type WorkoutAction, type WorkoutExercise } from './workout-session'
@@ -75,7 +76,7 @@ export function ExerciseHeader({ item, index, headingId, summary, compact = fals
               {item.exercise.name}
             </button>
           </h2>
-          {summary && <p className="text-sm text-muted-foreground tabular-nums">{summary}</p>}
+          {summary && <p className="text-sm text-muted-foreground tabular-nums"><SummaryParts text={summary} /></p>}
           {item.plan_item?.notes && <p className="mt-1 text-sm italic">{item.plan_item.notes}</p>}
           {/* Today's note, written from the menu */}
           {item.notes && (

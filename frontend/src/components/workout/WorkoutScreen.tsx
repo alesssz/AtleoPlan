@@ -216,12 +216,16 @@ export function WorkoutScreen({ initial }: WorkoutScreenProps) {
           <Button variant="ghost" size="icon-xl" aria-label={t('workout.close')} onClick={pauseAndLeave}>
             <X aria-hidden="true" />
           </Button>
-          <h1 className="min-w-0 flex-1 truncate font-heading text-lg font-extrabold">{session.day_name ?? t('workout.free')}</h1>
-          {/* Paused, it pulses as the stopwatch does */}
-          <p className={cn('font-semibold text-muted-foreground tabular-nums', paused && 'animate-pulse')}>
-            <span className="sr-only">{`${t('workout.clock')}: `}</span>
-            {clock(elapsedSeconds(session, now))}
-          </p>
+          {/* The clock under the day's name: beside it, with ⏸ and Finish, a
+              phone would cut the name to "Day A – P…" */}
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate font-heading text-lg leading-tight font-extrabold">{session.day_name ?? t('workout.free')}</h1>
+            {/* Paused, it pulses as the stopwatch does */}
+            <p className={cn('text-sm font-semibold text-muted-foreground tabular-nums', paused && 'animate-pulse')}>
+              <span className="sr-only">{`${t('workout.clock')}: `}</span>
+              {clock(elapsedSeconds(session, now))}
+            </p>
+          </div>
           {!empty && (
             <Button variant="ghost" size="icon-xl" aria-label={paused ? t('workout.resumeWorkout') : t('workout.pauseWorkout')} onClick={togglePause}>
               {paused ? <Play aria-hidden="true" className="fill-current" /> : <Pause aria-hidden="true" className="fill-current" />}

@@ -102,6 +102,9 @@ export interface SummaryOptions {
   t: TFunction
 }
 
+/** Between the parts of `itemSummary`'s line. */
+export const SUMMARY_SEPARATOR = ' · '
+
 /**
  * The line that sums up an exercise of a plan, its parts joined by " · ":
  *
@@ -159,7 +162,7 @@ export function itemSummary(item: PlanItem, options: SummaryOptions): string {
 
   parts.push(formatSeconds(item.rest_seconds ?? defaultRestSeconds, language))
 
-  return parts.join(' · ')
+  return parts.join(SUMMARY_SEPARATOR)
 }
 
 /**
