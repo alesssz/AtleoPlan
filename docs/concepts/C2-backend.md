@@ -968,6 +968,7 @@ Inspecting the configuration in use and clearing caches: [H2.11](../how-to/H2-ba
 
 - **`tests/Feature/`**, by area (`Auth`, `ExerciseLibrary`, `Plans`, `Workouts`, `Admin`), goes through HTTP: every endpoint, forbidden cases included ([P1.2](../project/P1-conventions.md#p12-code)), plus the actions called directly. **`tests/Unit/`** holds pure classes (`SearchText`).
 - **The test database** is `atleoplan_test`, forced in `phpunit.xml` and guarded by `TestDatabaseTest` ([S1.6](../start/S1-setup.md#s16-the-backends-configuration)); `RefreshDatabase` gives each test empty tables.
+- **In parallel** (`php artisan test --parallel`, paratest; `make test` and CI): one process per CPU, each test file whole in one of them. A process's database tests run on `atleoplan_test_test_N`, which Laravel creates and migrates; `TestDatabaseTest`, with no database trait, stays on `atleoplan_test`, the name the copies are made from, so it still fails if `phpunit.xml` loses the override. `Storage::fake()` gives each process its own folder too; a file a test writes elsewhere, in `sys_get_temp_dir()`, is safe only if no other file writes the same path.
 - **Query counts are asserted** where they matter: a whole plan, a page of the exercise list.
 - **Emails** are faked with `Notification::fake()`; `LanguageTest` reads the `array` mailer to check the real text per language.
 - **Datasets** have named keys, so failures read as sentences: `with data set "a link that is not YouTube"`.

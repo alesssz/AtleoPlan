@@ -3,8 +3,11 @@
 /**
  * Tests must never run on the development database. compose.yaml gives the
  * containers its settings, and phpunit.xml overrides them with <server>
- * entries; if that override is ever lost, this fails before another test's
- * RefreshDatabase empties the development data.
+ * entries; if that override is ever lost, this fails.
+ *
+ * No database trait here: in a parallel run Laravel moves only the tests that
+ * have one to a copy per process (atleoplan_test_test_N), so this one checks
+ * the name every copy is made from.
  */
 
 use Illuminate\Support\Facades\DB;

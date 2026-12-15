@@ -24,7 +24,7 @@ Recipes for the database layer: a new table, a change to one, models, factories 
 ## H1.1 Before you start
 
 - **Every command runs in the container** through `make` ([S1.8](../start/S1-setup.md#s18-everyday-commands)); the stack must be up (`make up`, `make ps`).
-- **Two databases:** `atleoplan` for development (the app, `make migrate`, `make tinker`, `make psql`), `atleoplan_test` for the tests, which rebuild it themselves.
+- **Two databases:** `atleoplan` for development (the app, `make migrate`, `make tinker`, `make psql`), `atleoplan_test` for the tests, which rebuild it themselves; `make test`, in parallel, uses a copy of it per process (`atleoplan_test_test_1`…).
 - **A new table touches** a migration, a model, a factory, often a seeder, a test, and [D3](../design/D3-data-model.md), which must say the same as the code in the same commit ([P1.3](../project/P1-conventions.md#p13-documentation)).
 
 ---

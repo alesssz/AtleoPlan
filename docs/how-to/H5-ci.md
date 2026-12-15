@@ -106,7 +106,7 @@ steps:
   - run: docker compose run --rm backend composer install --no-interaction --no-progress
   - run: docker compose run --rm backend php artisan key:generate
   - run: docker compose run --rm backend vendor/bin/pint --test
-  - run: docker compose run --rm backend php artisan test
+  - run: docker compose run --rm backend php artisan test --parallel
   - if: failure()
     run: docker compose logs --no-color
 ```
@@ -276,7 +276,7 @@ It is empty. Composer also fails on an **abandoned** package (`audit.abandoned: 
 | `docker compose build backend`, when the image is not in the cache | The `Dockerfile` changed and does not build, or Docker Hub is down | `make build` |
 | `composer install` | `composer.json` changed, `composer.lock` not committed | `make composer c="update --lock"` or the command that changed it, commit the lock |
 | `pint --test` | PHP not formatted | `make pint`, commit |
-| `php artisan test` | A test fails; the logs of `docker compose logs`, printed after it, help when the database is involved | `make test` |
+| `php artisan test --parallel` | A test fails; the logs of `docker compose logs`, printed after it, help when the database is involved | `make test` |
 | `npm-audit.mjs`, `composer audit` | A new advisory | H5.4 |
 
 **A CodeQL alert** is not a failed run: it appears in **Security → Code scanning**, and `make github-check` counts it. It is fixed on a `fix/…` branch and closes by itself at the next analysis of `main`; a false positive is dismissed with its reason, as the advisories of H5.4 are.
