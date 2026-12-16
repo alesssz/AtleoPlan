@@ -29,6 +29,7 @@
  */
 import type { LoggingType } from '@/api/exercises'
 import type { SetType } from '@/api/plans'
+import { countsReps } from '@/lib/logging-rules'
 
 /** One set's values, whichever way they arrived: from the phone (numbers) or the API (weights as text). */
 export interface SetValues {
@@ -69,7 +70,7 @@ function score(set: SetValues, loggingType: LoggingType): number[] {
   const weight = Number(set.weight_kg ?? 0)
   const reps = set.reps ?? 0
   // Reps done as fast as possible: the same reps in less time is better
-  if ((loggingType === 'weight_reps' || loggingType === 'reps') && set.duration_seconds !== null) return [weight, reps, -set.duration_seconds]
+  if (countsReps(loggingType) && set.duration_seconds !== null) return [weight, reps, -set.duration_seconds]
   switch (loggingType) {
     case 'weight_reps': return [weight * (1 + reps / 30)]
     case 'reps': return [weight, reps]

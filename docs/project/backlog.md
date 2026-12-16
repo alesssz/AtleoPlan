@@ -18,7 +18,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-8 Write a plan in a spreadsheet, and import it](#feat-8-write-a-plan-in-a-spreadsheet-and-import-it)
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
 - [FE](#fe)
-  - [FE-7 Each logging type's rules are written in several places](#fe-7-each-logging-types-rules-are-written-in-several-places)
   - [FE-8 Shared helpers live in the plans folder, and set rules are repeated](#fe-8-shared-helpers-live-in-the-plans-folder-and-set-rules-are-repeated)
   - [FE-9 The account's defaults are scattered, the signed-in user typed as maybe missing](#fe-9-the-accounts-defaults-are-scattered-the-signed-in-user-typed-as-maybe-missing)
   - [FE-10 The api modules follow different patterns](#fe-10-the-api-modules-follow-different-patterns)
@@ -26,7 +25,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FE-12 Dead code, and C1 behind the code](#fe-12-dead-code-and-c1-behind-the-code)
   - [FE-13 Workout mode's screen, the editor's props, summary and history](#fe-13-workout-modes-screen-the-editors-props-summary-and-history)
 - [BE](#be)
-  - [BE-14 Logging types and record kinds as loose strings](#be-14-logging-types-and-record-kinds-as-loose-strings)
   - [BE-15 Progress's queries in the controller](#be-15-progresss-queries-in-the-controller)
   - [BE-17 Small query helpers and checks written by hand](#be-17-small-query-helpers-and-checks-written-by-hand)
 
@@ -66,7 +64,7 @@ Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
-Code clean-up, a branch between features, in this order: [FE-7](#fe-7-each-logging-types-rules-are-written-in-several-places) with [BE-14](#be-14-logging-types-and-record-kinds-as-loose-strings), [FE-8](#fe-8-shared-helpers-live-in-the-plans-folder-and-set-rules-are-repeated), [FE-9](#fe-9-the-accounts-defaults-are-scattered-the-signed-in-user-typed-as-maybe-missing), [FE-10](#fe-10-the-api-modules-follow-different-patterns), [BE-15](#be-15-progresss-queries-in-the-controller), [FE-11](#fe-11-one-per-user-store-in-localstorage-written-twice), [FE-12](#fe-12-dead-code-and-c1-behind-the-code), [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
+Code clean-up, a branch between features, in this order: [FE-8](#fe-8-shared-helpers-live-in-the-plans-folder-and-set-rules-are-repeated), [FE-9](#fe-9-the-accounts-defaults-are-scattered-the-signed-in-user-typed-as-maybe-missing), [FE-10](#fe-10-the-api-modules-follow-different-patterns), [BE-15](#be-15-progresss-queries-in-the-controller), [FE-11](#fe-11-one-per-user-store-in-localstorage-written-twice), [FE-12](#fe-12-dead-code-and-c1-behind-the-code), [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
 
 ## OPS
 
@@ -159,16 +157,6 @@ Code clean-up, a branch between features, in this order: [FE-7](#fe-7-each-loggi
 
 ## FE
 
-### FE-7 Each logging type's rules are written in several places
-
-**Priority:** medium · **Kind:** refactoring, correctness · **Found:** 2026-12-16
-
-**What is missing.** Which fields each logging type needs or allows is encoded four times: `canComplete()` and `doneSets()` in `workout-session.ts`, `rules()` in `history/workout-edit.ts`, `fieldsFor()` in `workout/set-fields.ts`. "Counted in reps" (`weight_reps` or `reps`) is re-derived in nine places, "a timed set" (`time`, or a set for time) in five, while `canBeForTime()` already exists in `plan-draft.ts`. They all have to agree with the server's `SaveSessionRequest` ([BE-14](#be-14-logging-types-and-record-kinds-as-loose-strings)): the day one of them does not, a set is accepted in one screen and refused in another.
-
-**Where.** `components/workout/` (`workout-session.ts`, `set-fields.ts`, `SetRow.tsx`, `live-records.ts`), `components/history/` (`workout-edit.ts`, `compare.ts`), `components/progress/exercise-progress.ts`, `components/plans/` (`plan-draft.ts`, `editor/EditorSet.tsx`).
-
-**Recommended.** One module of rules beside the `LoggingType` type: `fieldRules(loggingType, forTime)` returning the required and optional fields, `countsReps()`, `isTimed()`, `canBeForTime()`; every place above reads them. Done when no file compares a logging type with a literal but that module, and `make check` passes with the tests unchanged.
-
 ### FE-8 Shared helpers live in the plans folder, and set rules are repeated
 
 **Priority:** medium · **Kind:** refactoring, structure · **Found:** 2026-12-16
@@ -235,14 +223,6 @@ Code clean-up, a branch between features, in this order: [FE-7](#fe-7-each-loggi
 **Recommended.** A piece by piece, when a feature touches that screen anyway; not a branch of its own.
 
 ## BE
-
-### BE-14 Logging types and record kinds as loose strings
-
-**Priority:** medium · **Kind:** refactoring, correctness · **Found:** 2026-12-16
-
-**What is missing.** The record kinds (`e1rm`, `most_reps`, `longest`, `fastest`, `heaviest`) are written in `ProgressController::KIND_ORDER`, twice in `FindRecords`' SQL and in `WorkoutSessionController` (`'fastest'`), against the rule of an enum for every closed list ([C2.2](../concepts/C2-backend.md#c22-code-conventions)). The fields each logging type needs are arrays keyed by strings in `SaveSessionRequest`, and "counted in reps" is repeated in `WorkoutSessionController` and in `FindRecords`' SQL. `FindRecords::current()` and `brokenIn()` end with the same `select distinct on`; its static `toArray()` is called four times with an exercise merged by hand.
-
-**Recommended.** A `RecordKind` enum with its order; `requiredFields()`, `optionalFields()` and `countsReps()` on `LoggingType`, the SQL built from them; one private select for the two queries; a `RecordResource`. With [FE-7](#fe-7-each-logging-types-rules-are-written-in-several-places), the frontend's side of the same rules. Done when the kinds and the types appear as literals only in their enums, `ProgressApiTest` and the workouts' tests unchanged.
 
 ### BE-15 Progress's queries in the controller
 

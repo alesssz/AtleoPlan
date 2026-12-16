@@ -51,7 +51,8 @@ use Illuminate\Validation\Validator;
  * - **The values fit how the exercise is logged**: reps for weight_reps and
  *   reps, with a weight that may be left out (a weighted exercise done with the
  *   body alone; a pull-up with or without added weight), a time or a distance.
- *   The rule spans two tables, so it is an after-check, below.
+ *   The rules are LoggingType's (requiredFields(), optionalFields()); they
+ *   span two tables, so they are an after-check, below.
  */
 class SaveSessionRequest extends FormRequest
 {
@@ -59,37 +60,6 @@ class SaveSessionRequest extends FormRequest
         prepareForValidation as refuseListsTooLong;
     }
     use LowercasesIds;
-
-    /**
-     * The fields each way of logging must fill.
-     *
-     * @var array<string, list<string>>
-     */
-    private const REQUIRED_BY_LOGGING = [
-        'weight_reps' => ['reps'],
-        'reps' => ['reps'],
-        'time' => ['duration_seconds'],
-        'distance' => ['distance_meters'],
-    ];
-
-    /**
-     * The fields each way of logging may fill or leave empty. The weight is
-     * one, on every type: on weight_reps, empty for a set done with the body
-     * alone (lunges without dumbbells); on reps, the added weight of a
-     * weighted pull-up or dip; on time, what is held (a plate pinched, a
-     * weighted plank); on distance, what is carried or dragged (a farmer's
-     * walk, a sled). The seconds are another, on weight_reps and reps: the
-     * time taken by a set done as fast as possible, "50 push-ups in 1:12" (a
-     * plan item with `for_time`). Any field in neither list must be empty.
-     *
-     * @var array<string, list<string>>
-     */
-    private const OPTIONAL_BY_LOGGING = [
-        'weight_reps' => ['weight_kg', 'duration_seconds'],
-        'reps' => ['weight_kg', 'duration_seconds'],
-        'time' => ['weight_kg'],
-        'distance' => ['weight_kg'],
-    ];
 
     /**
      * The lists counted first, so a body too long is never walked.
@@ -162,8 +132,8 @@ class SaveSessionRequest extends FormRequest
                 if (! $type instanceof LoggingType || ! is_array($exercise['sets'] ?? null)) {
                     continue;
                 }
-                $required = self::REQUIRED_BY_LOGGING[$type->value];
-                $optional = self::OPTIONAL_BY_LOGGING[$type->value];
+                $required = $type->requiredFields();
+                $optional = $type->optionalFields();
 
                 foreach ($exercise['sets'] as $s => $set) {
                     foreach (['weight_kg', 'reps', 'duration_seconds', 'distance_meters'] as $field) {

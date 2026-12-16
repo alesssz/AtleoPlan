@@ -2,6 +2,8 @@
 
 namespace App\Actions\Workouts;
 
+use App\Enums\LoggingType;
+use App\Enums\RecordKind;
 use App\Enums\SetType;
 use App\Models\User;
 use App\Models\WorkoutSession;
@@ -39,7 +41,8 @@ class FindRecords
     /**
      * Every set's value for each kind, with the best value of the workouts
      * before its own (`before`): null in the first one. `{exercises}` narrows
-     * it to some exercises, `{warmUp}` is SetType::WarmUp (scored()).
+     * it to some exercises; `{LoggingType::Reps}` and the like are the enums'
+     * values, `{countedInReps}` LoggingType::countedInReps() (sql()).
      */
     private const SCORED = <<<'SQL'
         with working as (
@@ -57,25 +60,26 @@ class FindRecords
                 and workout_sessions.deleted_at is null
                 and workout_sessions.finished_at is not null
                 and exercises.deleted_at is null
-                and logged_sets.set_type <> '{warmUp}'
+                and logged_sets.set_type <> '{SetType::WarmUp}'
         ),
         plain as (
             select * from working
-            where not (logging_type in ('weight_reps', 'reps') and duration_seconds is not null)
+            where not (logging_type in {countedInReps} and duration_seconds is not null)
         ),
         scored as (
-            select plain.*, 'heaviest' as kind, weight_kg::numeric as value from plain where weight_kg > 0
+            select plain.*, '{RecordKind::Heaviest}' as kind, weight_kg::numeric as value from plain where weight_kg > 0
             union all
-            select plain.*, 'e1rm', weight_kg * (1 + reps / 30.0) from plain where logging_type = 'weight_reps' and weight_kg > 0 and reps > 0
+            select plain.*, '{RecordKind::E1rm}', weight_kg * (1 + reps / 30.0) from plain
+            where logging_type = '{LoggingType::WeightReps}' and weight_kg > 0 and reps > 0
             union all
-            select plain.*, 'most_reps', reps from plain where logging_type = 'reps' and reps > 0
+            select plain.*, '{RecordKind::MostReps}', reps from plain where logging_type = '{LoggingType::Reps}' and reps > 0
             union all
-            select plain.*, 'longest', duration_seconds from plain where logging_type = 'time' and duration_seconds > 0
+            select plain.*, '{RecordKind::Longest}', duration_seconds from plain where logging_type = '{LoggingType::Time}' and duration_seconds > 0
             union all
-            select plain.*, 'longest', distance_meters from plain where logging_type = 'distance' and distance_meters > 0
+            select plain.*, '{RecordKind::Longest}', distance_meters from plain where logging_type = '{LoggingType::Distance}' and distance_meters > 0
             union all
-            select working.*, 'fastest', reps * 1000000 - duration_seconds from working
-            where logging_type in ('weight_reps', 'reps') and duration_seconds is not null and reps > 0
+            select working.*, '{RecordKind::Fastest}', reps * 1000000 - duration_seconds from working
+            where logging_type in {countedInReps} and duration_seconds is not null and reps > 0
         ),
         ranked as (
             select scored.*, max(value) over (
@@ -83,6 +87,18 @@ class FindRecords
             ) as before
             from scored
         )
+        SQL;
+
+    /**
+     * Of each exercise and kind, the best set and the first time it was
+     * reached, after SCORED: current() and brokenIn(), which narrows the sets
+     * with `{where}`.
+     */
+    private const BEST = <<<'SQL'
+            select distinct on (exercise_id, kind) exercise_id, kind, set_id, weight_kg, reps, duration_seconds, distance_meters, session_id, started_at
+            from ranked
+            {where}
+            order by exercise_id, kind, value desc, seq
         SQL;
 
     /** The broken records' query, after SCORED: see recent(). */
@@ -94,7 +110,7 @@ class FindRecords
                 where before is not null and value > before
                 order by exercise_id, kind, session_id, value desc, seq
             ) broken
-            order by started_at desc, seq desc, array_position(array['e1rm', 'most_reps', 'longest', 'fastest', 'heaviest'], kind)
+            order by started_at desc, seq desc, array_position({kindOrder}, kind)
             limit :limit
         SQL;
 
@@ -102,7 +118,7 @@ class FindRecords
      * Each exercise's best of each kind, the first time it was reached.
      *
      * @param  list<int>|null  $exerciseIds  only these exercises; null for every one
-     * @return list<object{exercise_id: int, kind: string, set_id: string, weight_kg: string|null, reps: int|null, duration_seconds: int|null, distance_meters: int|null, session_id: string, started_at: string}>
+     * @return list<object{exercise_id: int, kind: RecordKind, set_id: string, weight_kg: string|null, reps: int|null, duration_seconds: int|null, distance_meters: int|null, session_id: string, started_at: string}>
      */
     public function current(User $user, ?array $exerciseIds = null): array
     {
@@ -110,11 +126,7 @@ class FindRecords
             return [];
         }
 
-        return DB::select($this->scored($exerciseIds).'
-            select distinct on (exercise_id, kind) exercise_id, kind, set_id, weight_kg, reps, duration_seconds, distance_meters, session_id, started_at
-            from ranked
-            order by exercise_id, kind, value desc, seq
-        ', ['user' => $user->id]);
+        return $this->rows(self::sql(self::SCORED.self::BEST, $exerciseIds, ['{where}' => '']), ['user' => $user->id]);
     }
 
     /**
@@ -122,11 +134,11 @@ class FindRecords
      * of a workout that beat every one before it. One set breaking two comes
      * with its main measure first, the weight after.
      *
-     * @return list<object{exercise_id: int, kind: string, set_id: string, weight_kg: string|null, reps: int|null, duration_seconds: int|null, distance_meters: int|null, session_id: string, started_at: string}>
+     * @return list<object{exercise_id: int, kind: RecordKind, set_id: string, weight_kg: string|null, reps: int|null, duration_seconds: int|null, distance_meters: int|null, session_id: string, started_at: string}>
      */
     public function recent(User $user, int $limit): array
     {
-        return DB::select($this->scored().self::RECENT, ['user' => $user->id, 'limit' => $limit]);
+        return $this->rows(self::sql(self::SCORED.self::RECENT), ['user' => $user->id, 'limit' => $limit]);
     }
 
     /**
@@ -134,7 +146,7 @@ class FindRecords
      * if it beat the workouts before it. History shows them under the
      * workout, as the summary did.
      *
-     * @return list<object{exercise_id: int, kind: string, set_id: string, weight_kg: string|null, reps: int|null, duration_seconds: int|null, distance_meters: int|null, session_id: string, started_at: string}>
+     * @return list<object{exercise_id: int, kind: RecordKind, set_id: string, weight_kg: string|null, reps: int|null, duration_seconds: int|null, distance_meters: int|null, session_id: string, started_at: string}>
      */
     public function brokenIn(WorkoutSession $session): array
     {
@@ -143,25 +155,23 @@ class FindRecords
             return [];
         }
 
-        return DB::select($this->scored($exerciseIds).'
-            select distinct on (exercise_id, kind) exercise_id, kind, set_id, weight_kg, reps, duration_seconds, distance_meters, session_id, started_at
-            from ranked
-            where session_id = :session and before is not null and value > before
-            order by exercise_id, kind, value desc, seq
-        ', ['user' => $session->user_id, 'session' => $session->id]);
+        return $this->rows(
+            self::sql(self::SCORED.self::BEST, $exerciseIds, ['{where}' => 'where session_id = :session and before is not null and value > before']),
+            ['user' => $session->user_id, 'session' => $session->id],
+        );
     }
 
     /**
      * A record as the API sends it: its kind, its set's values (the phone
      * writes them in the user's unit) and its workout.
      *
-     * @param  object{kind: string, weight_kg: string|null, reps: int|null, duration_seconds: int|null, distance_meters: int|null, session_id: string, started_at: string}  $row
+     * @param  object{kind: RecordKind, weight_kg: string|null, reps: int|null, duration_seconds: int|null, distance_meters: int|null, session_id: string, started_at: string}  $row
      * @return array<string, mixed>
      */
     public static function toArray(object $row): array
     {
         return [
-            'kind' => $row->kind,
+            'kind' => $row->kind->value,
             'set' => [
                 'weight_kg' => $row->weight_kg,
                 'reps' => $row->reps,
@@ -176,15 +186,46 @@ class FindRecords
     }
 
     /**
-     * SCORED, for every exercise or some. The ids are integers, written into
-     * the query: a list cannot be one bound value.
+     * The query's rows, each kind read as RecordKind: a kind the SQL wrote
+     * and the enum lacks fails here, not on the phone.
+     *
+     * @param  array<string, mixed>  $bindings
+     * @return list<object>
+     */
+    private function rows(string $sql, array $bindings): array
+    {
+        return array_map(function (object $row) {
+            $row->kind = RecordKind::from($row->kind);
+
+            return $row;
+        }, DB::select($sql, $bindings));
+    }
+
+    /**
+     * The query with the enums' values written in, for every exercise or
+     * some. The ids are integers, written into the query too: a list cannot
+     * be one bound value. A placeholder left unknown stays as it is, and
+     * Postgres refuses the query.
      *
      * @param  list<int>|null  $exerciseIds
+     * @param  array<string, string>  $more  other placeholders, and their text
      */
-    private function scored(?array $exerciseIds = null): string
+    private static function sql(string $sql, ?array $exerciseIds = null, array $more = []): string
     {
-        $filter = $exerciseIds === null ? '' : 'and session_exercises.exercise_id in ('.implode(', ', array_map('intval', $exerciseIds)).')';
+        $values = [];
+        foreach ([LoggingType::class, RecordKind::class, SetType::class] as $enum) {
+            foreach ($enum::cases() as $case) {
+                $values['{'.class_basename($enum).'::'.$case->name.'}'] = $case->value;
+            }
+        }
+        $quoted = fn (array $cases) => implode(', ', array_map(fn (\BackedEnum $case) => "'{$case->value}'", $cases));
 
-        return str_replace(['{exercises}', '{warmUp}'], [$filter, SetType::WarmUp->value], self::SCORED);
+        return strtr($sql, [
+            ...$values,
+            '{countedInReps}' => '('.$quoted(LoggingType::countedInReps()).')',
+            '{kindOrder}' => 'array['.$quoted(RecordKind::cases()).']',
+            '{exercises}' => $exerciseIds === null ? '' : 'and session_exercises.exercise_id in ('.implode(', ', array_map('intval', $exerciseIds)).')',
+            ...$more,
+        ]);
     }
 }

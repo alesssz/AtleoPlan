@@ -9,6 +9,7 @@ import type { Exercise, LoggingType } from '@/api/exercises'
 import type { Plan, PlanInput, PlanItem, PlanSetInput, SetType } from '@/api/plans'
 import { parseDayKey } from '@/lib/calendar'
 import { formatNumber, type WeightUnit } from '@/lib/format'
+import { countsReps } from '@/lib/logging-rules'
 import { KG_PER_LB, weightIn } from './plan-format'
 
 /** One set while it is being edited: the type, and each target as typed. */
@@ -38,7 +39,7 @@ export interface DraftItem {
   /** The user's notes; '' for none. */
   notes: string
   /**
-   * Done as fast as possible (canBeForTime). Optional: drafts stored before
+   * Done as fast as possible (countsReps). Optional: drafts stored before
    * the field lack it, which reads as false.
    */
   for_time?: boolean
@@ -173,21 +174,12 @@ function numberField(value: number, language: string): string {
 export function newSet(loggingType: LoggingType): DraftSet {
   return {
     set_type: 'normal',
-    reps: loggingType === 'weight_reps' || loggingType === 'reps' ? '8-10' : '',
+    reps: countsReps(loggingType) ? '8-10' : '',
     weight: '',
     rpe: '',
     seconds: loggingType === 'time' ? '60' : '',
     meters: '',
   }
-}
-
-/**
- * Whether an exercise can be done "as fast as possible": only one that counts
- * reps, so that its reps are the fixed amount and the time the result. A timed
- * or distance exercise already has one number.
- */
-export function canBeForTime(loggingType: LoggingType): boolean {
-  return loggingType === 'weight_reps' || loggingType === 'reps'
 }
 
 /**
@@ -278,7 +270,7 @@ function setInput(set: DraftSet, loggingType: LoggingType, unit: WeightUnit): Pl
   const meters = parseWhole(set.meters)
   // NaN and null both become null
   const valid = (value: number | null) => (value === null || Number.isNaN(value) ? null : value)
-  const byReps = loggingType === 'weight_reps' || loggingType === 'reps'
+  const byReps = countsReps(loggingType)
   const range = byReps && reps !== null && reps !== 'invalid' ? reps : null
   return {
     set_type: set.set_type,
@@ -320,7 +312,7 @@ export function toPlanInput(draft: PlanDraft, unit: WeightUnit): PlanInput {
           notes: orNull(item.notes),
           // Only where it makes sense: an exercise swapped for a timed one
           // in the editor cannot keep it
-          for_time: item.for_time === true && canBeForTime(item.exercise.logging_type),
+          for_time: item.for_time === true && countsReps(item.exercise.logging_type),
           sets: item.sets.map(set => setInput(set, item.exercise.logging_type, unit)),
         }
       }),

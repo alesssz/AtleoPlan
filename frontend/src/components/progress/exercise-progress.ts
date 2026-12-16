@@ -20,6 +20,7 @@
 import type { LoggingType } from '@/api/exercises'
 import type { DoneExercise, ExerciseWorkout } from '@/api/progress'
 import { bestSet, compareExercise, exerciseVolume, hasTimedSets, type Comparison, type SetValues, type Verdict } from '@/components/history/compare'
+import { countsReps } from '@/lib/logging-rules'
 
 /** Reps done as fast as possible, or not: only for an exercise counted in reps. */
 export type ProgressKind = 'plain' | 'timed'
@@ -47,7 +48,7 @@ export function lowerIsBetter(kind: ProgressKind): boolean {
  * can be timed: an exercise logged by time always has seconds.
  */
 export function kindsOf(workouts: readonly ExerciseWorkout[], loggingType: LoggingType): ProgressKind[] {
-  if (loggingType !== 'weight_reps' && loggingType !== 'reps') return ['plain']
+  if (!countsReps(loggingType)) return ['plain']
   const kinds = new Set(workouts.map(workout => kindOfSets(workout.sets)))
   return (['plain', 'timed'] as const).filter(kind => kinds.has(kind))
 }

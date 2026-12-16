@@ -6,6 +6,7 @@ use App\Actions\Workouts\FindLastSets;
 use App\Actions\Workouts\FindRecords;
 use App\Actions\Workouts\SaveWorkoutSession;
 use App\Enums\LoggingType;
+use App\Enums\RecordKind;
 use App\Http\Requests\LastSetsRequest;
 use App\Http\Requests\ListSessionsRequest;
 use App\Http\Requests\SaveSessionRequest;
@@ -151,7 +152,7 @@ class WorkoutSessionController extends Controller
         $ids = $request->exerciseIds();
         $bests = collect($records->current($request->user(), $ids))->groupBy('exercise_id');
         $countedInReps = Exercise::query()->whereKey($ids)
-            ->whereIn('logging_type', [LoggingType::WeightReps, LoggingType::Reps])
+            ->whereIn('logging_type', LoggingType::countedInReps())
             ->pluck('id')
             ->all();
 
@@ -160,7 +161,7 @@ class WorkoutSessionController extends Controller
             $forTime = $timed && in_array($entry['exercise_id'], $countedInReps, true);
 
             return [...$entry, 'bests' => $bests->get($entry['exercise_id'], collect())
-                ->filter(fn (object $row) => ($row->kind === 'fastest') === $forTime)
+                ->filter(fn (object $row) => ($row->kind === RecordKind::Fastest) === $forTime)
                 ->map(fn (object $row) => FindRecords::toArray($row))
                 ->values()];
         }, $lastSets->for($request->user(), $ids));

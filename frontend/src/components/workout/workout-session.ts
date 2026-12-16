@@ -9,8 +9,9 @@ import type { Plan, PlanDay, PlanItem, PlanSet, SetType } from '@/api/plans'
 import type { PersonalRecord } from '@/api/progress'
 import type { LastSets, LoggedSet, SessionInput } from '@/api/sessions'
 import { formatNumber, type WeightUnit } from '@/lib/format'
+import { countsReps, fieldRules, isTimed, type SetMeasure } from '@/lib/logging-rules'
 import { hasTimedSets } from '@/components/history/compare'
-import { canBeForTime, newId, parseDecimal, parseWhole, toKilograms } from '@/components/plans/plan-draft'
+import { newId, parseDecimal, parseWhole, toKilograms } from '@/components/plans/plan-draft'
 import { weightIn } from '@/components/plans/plan-format'
 
 /** One set of the workout: planned, or added; done or not yet. */
@@ -199,7 +200,7 @@ function setFrom(planned: PlanSet | null, last: LoggedSet | null, options: Pick<
  * seconds, and ▶ the stopwatch.
  */
 export function isForTime(item: Pick<WorkoutExercise, 'plan_item' | 'exercise'>): boolean {
-  return item.plan_item?.for_time === true && canBeForTime(item.exercise.logging_type)
+  return item.plan_item?.for_time === true && countsReps(item.exercise.logging_type)
 }
 
 /**
@@ -233,7 +234,7 @@ export function startSession(plan: Plan, day: PlanDay, options: StartOptions): A
     plan_name: plan.name,
     day_name: day.name,
     exercises: day.items.map((item) => {
-      const timed = item.exercise.logging_type === 'time' || isForTime({ plan_item: item, exercise: item.exercise })
+      const timed = isTimed(item.exercise.logging_type, isForTime({ plan_item: item, exercise: item.exercise }))
       const last = lastOfKind(options.lastSets, item.exercise_id, timed)
       // A planned item without sets still gets one row to tick
       const planned: (PlanSet | null)[] = item.sets.length > 0 ? item.sets : [null]
@@ -285,7 +286,8 @@ function emptySession(now: Date): ActiveSession {
  */
 export function exerciseFrom(exercise: Exercise, lastSets: LastSets[], options: Pick<StartOptions, 'unit' | 'language' | 'defaultRestSeconds'>): WorkoutExercise {
   // Not for time: no plan item says so
-  const last = lastOfKind(lastSets, exercise.id, exercise.logging_type === 'time')
+  const timed = isTimed(exercise.logging_type, false)
+  const last = lastOfKind(lastSets, exercise.id, timed)
   return {
     id: newId(),
     exercise,
@@ -294,7 +296,7 @@ export function exerciseFrom(exercise: Exercise, lastSets: LastSets[], options: 
     rest_seconds: options.defaultRestSeconds,
     sets: (last.length > 0 ? last : [null]).map(set => setFrom(null, set, options)),
     previous: last,
-    bests: bestsOfKind(lastSets, exercise.id, exercise.logging_type === 'time'),
+    bests: bestsOfKind(lastSets, exercise.id, timed),
   }
 }
 
@@ -312,7 +314,7 @@ export function exerciseFrom(exercise: Exercise, lastSets: LastSets[], options: 
 export function swappedExercise(current: WorkoutExercise, exercise: Exercise, lastSets: LastSets[], options: Pick<StartOptions, 'unit' | 'language'>): WorkoutExercise {
   // The new exercise's sets of last time, of the kind the plan item asks
   // for; empty when never done
-  const timed = exercise.logging_type === 'time' || isForTime({ plan_item: current.plan_item, exercise })
+  const timed = isTimed(exercise.logging_type, isForTime({ plan_item: current.plan_item, exercise }))
   const last = lastOfKind(lastSets, exercise.id, timed)
   return {
     ...current,
@@ -409,22 +411,17 @@ export function findSet(session: ActiveSession, setId: string): { exercise: numb
 }
 
 /**
- * Whether a set can be ticked: the values the exercise is logged with are there
- * and read as numbers (the backend refuses anything else). The weight may be
- * left empty: on a weighted exercise, a set done with the body alone; on a
- * bodyweight one (pull-ups), no added weight; on a hold or a carry, none held.
- * When typed, it must read. Done as fast as possible, the seconds are needed
- * too.
+ * Whether a set can be ticked: the measures its exercise needs are there and
+ * read as numbers (the backend refuses anything else), and one it may leave
+ * empty, the weight, reads too when typed.
  */
 export function canComplete(set: WorkoutSet, loggingType: LoggingType, forTime = false): boolean {
-  const isNumber = (value: number | null) => value !== null && !Number.isNaN(value)
-  const weightOk = set.weight.trim() === '' || isNumber(parseDecimal(set.weight))
-  switch (loggingType) {
-    case 'weight_reps':
-    case 'reps': return weightOk && isNumber(parseWhole(set.reps)) && (!forTime || isNumber(parseWhole(set.seconds)))
-    case 'time': return weightOk && isNumber(parseWhole(set.seconds))
-    case 'distance': return weightOk && isNumber(parseWhole(set.meters))
+  const { required, optional } = fieldRules(loggingType, forTime)
+  const reads = (field: SetMeasure) => {
+    const value = field === 'weight' ? parseDecimal(set.weight) : parseWhole(set[field])
+    return value !== null && !Number.isNaN(value)
   }
+  return required.every(reads) && optional.every(field => set[field].trim() === '' || reads(field))
 }
 
 /** Whether an exercise still has work: a set not ticked, and not skipped. */
@@ -559,7 +556,7 @@ export function setNumbers(sets: readonly { set_type: SetType }[]): SetNumber[] 
 
 // --- What happens to it -------------------------------------------------------------
 
-export type SetField = 'weight' | 'reps' | 'seconds' | 'meters'
+export type SetField = SetMeasure
 
 /** `exercise` and `set` are indexes; `now` is the moment of the action, ISO 8601. */
 export type WorkoutAction
@@ -887,18 +884,18 @@ export function toSessionInput(session: ActiveSession, unit: WeightUnit, now: Da
  * the live records, which compare in kilograms as the server does.
  */
 export function doneSets(item: WorkoutExercise, unit: WeightUnit): (Omit<LoggedSet, 'weight_kg' | 'completed_at'> & { weight_kg: number | null, completed_at: string | null })[] {
-  const type = item.exercise.logging_type
-  const byReps = type === 'weight_reps' || type === 'reps'
+  const { required, optional } = fieldRules(item.exercise.logging_type, isForTime(item))
+  const takes = new Set([...required, ...optional])
   return item.sets.filter(set => set.done).map((set) => {
-    const weight = parseDecimal(set.weight)
+    const weight = takes.has('weight') ? parseDecimal(set.weight) : null
     return {
       id: set.id,
       set_type: set.set_type,
       weight_kg: weight === null ? null : toKilograms(weight, unit),
-      reps: byReps ? parseWhole(set.reps) : null,
+      reps: takes.has('reps') ? parseWhole(set.reps) : null,
       // A timed exercise's seconds, or the time of reps done as fast as possible
-      duration_seconds: type === 'time' || isForTime(item) ? parseWhole(set.seconds) : null,
-      distance_meters: type === 'distance' ? parseWhole(set.meters) : null,
+      duration_seconds: takes.has('seconds') ? parseWhole(set.seconds) : null,
+      distance_meters: takes.has('meters') ? parseWhole(set.meters) : null,
       completed_at: set.completed_at,
     }
   })
