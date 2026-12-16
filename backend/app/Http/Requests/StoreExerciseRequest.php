@@ -37,8 +37,8 @@ class StoreExerciseRequest extends FormRequest
     {
         return [
             ...self::fieldRules(),
-            'aliases' => ['nullable', 'array', 'max:10'],
-            'aliases.*' => ['string', 'max:100', 'distinct'],
+            'aliases' => ['nullable', 'array', 'max:'.Exercise::ALIASES_MAX],
+            'aliases.*' => ['string', 'max:'.Exercise::ALIAS_MAX, 'distinct'],
             'logging_type' => [Rule::enum(LoggingType::class)],
             'equipment_id' => ['nullable', 'integer', 'exists:equipment,id'],
             // There are 17 muscles
@@ -60,10 +60,10 @@ class StoreExerciseRequest extends FormRequest
     public static function fieldRules(string $prefix = ''): array
     {
         return [
-            $prefix.'name' => ['required', 'string', 'max:100'],
-            $prefix.'description' => ['nullable', 'string', 'max:2000'],
-            $prefix.'instructions' => ['nullable', 'array', 'max:30'],
-            $prefix.'instructions.*' => ['string', 'max:1000'],
+            $prefix.'name' => ['required', 'string', 'max:'.Exercise::NAME_MAX],
+            $prefix.'description' => ['nullable', 'string', 'max:'.Exercise::DESCRIPTION_MAX],
+            $prefix.'instructions' => ['nullable', 'array', 'max:'.Exercise::STEPS_MAX],
+            $prefix.'instructions.*' => ['string', 'max:'.Exercise::STEP_MAX],
             $prefix.'youtube_url' => ['nullable', 'url', 'max:255', 'regex:'.Exercise::YOUTUBE_URL_PATTERN],
         ];
     }
