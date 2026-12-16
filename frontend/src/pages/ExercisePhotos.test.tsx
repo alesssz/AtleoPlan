@@ -52,6 +52,28 @@ describe('the photos of my exercise', () => {
     expect((sent[0]?.form.get('photo') as File).name).toBe('IMG_1.jpg')
   })
 
+  it('uploads where the browser gives no crypto.randomUUID (a phone on the computer\'s address, plain http)', async () => {
+    const { state } = exerciseServer([])
+    const sent = fakeUploads(() => {
+      state.photos.push(photo(21))
+      return { status: 201, body: { data: photo(21) } }
+    })
+    const original = crypto.randomUUID
+    Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true })
+    try {
+      renderRoutes(routes, '/exercises/7/edit')
+      const user = userEvent.setup()
+
+      await user.upload(await screen.findByLabelText(/Add photos/), new File(['jpeg bytes'], 'IMG_1.jpg', { type: 'image/jpeg' }))
+
+      expect(await screen.findByText('Cover')).toBeInTheDocument()
+      expect(sent).toHaveLength(1)
+    }
+    finally {
+      Object.defineProperty(crypto, 'randomUUID', { value: original, configurable: true })
+    }
+  })
+
   it('refuses a HEIC photo and one over 10 MB before sending them', async () => {
     exerciseServer([])
     const sent = fakeUploads({ status: 201, body: { data: photo(21) } })

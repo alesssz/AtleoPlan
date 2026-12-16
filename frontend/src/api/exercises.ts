@@ -5,9 +5,11 @@
  * Texts come in the request's language, so the language is in every key:
  * switching it reads the library again instead of showing stale names.
  */
-import { keepPreviousData, queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { Equipment } from '@/api/equipment'
 import type { Muscle } from '@/api/muscles'
+import { planKeys } from '@/api/plans'
+import { sessionKeys } from '@/api/sessions'
 import { nextPageOf, request, requestData, upload } from '@/lib/http'
 
 /** backend app/Enums/LoggingType.php */
@@ -146,6 +148,19 @@ export function useExercise(id: number, language: string) {
   return useQuery(exerciseQuery(id, language))
 }
 
+/**
+ * After a change to an exercise already in use: a plan's items, a workout's
+ * exercises and Progress (under the workouts' key) embed it whole, and would
+ * show its old name and photos until they went stale, or for a week offline.
+ */
+function refreshExercise(queryClient: QueryClient): Promise<unknown> {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: exerciseKeys.all }),
+    queryClient.invalidateQueries({ queryKey: planKeys.all }),
+    queryClient.invalidateQueries({ queryKey: sessionKeys.all }),
+  ])
+}
+
 /** In the request's language. */
 export function useCreateExercise() {
   const queryClient = useQueryClient()
@@ -162,7 +177,7 @@ export function useUpdateExercise(id: number) {
   return useMutation({
     mutationFn: (input: Partial<ExerciseInput>) =>
       requestData<Exercise>(`/api/exercises/${id}`, { method: 'PATCH', body: input }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: exerciseKeys.all }),
+    onSuccess: () => refreshExercise(queryClient),
   })
 }
 
@@ -173,7 +188,7 @@ export function useDeleteExercise(id: number) {
     mutationFn: () => request<void>(`/api/exercises/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       queryClient.removeQueries({ predicate: query => query.queryKey[0] === 'exercises' && query.queryKey[1] === 'detail' && query.queryKey[3] === id })
-      return queryClient.invalidateQueries({ queryKey: exerciseKeys.all })
+      return refreshExercise(queryClient)
     },
   })
 }
@@ -206,7 +221,7 @@ export function useUploadExercisePhoto(id: number) {
       form.append('photo', file)
       return upload<{ data: ExercisePhoto }>(`/api/exercises/${id}/photos`, form, onProgress).then(answer => answer.data)
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: exerciseKeys.all }),
+    onSuccess: () => refreshExercise(queryClient),
   })
 }
 
@@ -214,7 +229,7 @@ export function useDeleteExercisePhoto(id: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (photoId: number) => request<void>(`/api/exercises/${id}/photos/${photoId}`, { method: 'DELETE' }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: exerciseKeys.all }),
+    onSuccess: () => refreshExercise(queryClient),
   })
 }
 
@@ -224,6 +239,6 @@ export function useReorderExercisePhotos(id: number) {
   return useMutation({
     mutationFn: (ids: number[]) =>
       requestData<ExercisePhoto[]>(`/api/exercises/${id}/photos`, { method: 'PUT', body: { ids } }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: exerciseKeys.all }),
+    onSuccess: () => refreshExercise(queryClient),
   })
 }

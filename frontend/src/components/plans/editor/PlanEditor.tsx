@@ -11,7 +11,7 @@
  * add it twice: the kept draft already has it.
  */
 import { Save, Undo2 } from 'lucide-react'
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useCurrentUser, useWeightUnit } from '@/api/auth'
@@ -128,7 +128,16 @@ export function PlanEditor({ initial, storageKey, adding, save, onSaved, submitL
     if (addInAddress) setSearchParams({ day: String(start.day + 1) }, { replace: true })
   }, [addInAddress, setSearchParams, start.day])
 
-  const [errors, setErrors] = useState<DraftErrors>({})
+  // Errors are paths by position (days.0.items.1.rest), and moving or removing
+  // an exercise shifts them. So the browser's are worked out again from the
+  // draft once a save has been tried, and the server's hold only for the
+  // draft that was sent
+  const [checked, setChecked] = useState(false)
+  const [serverErrors, setServerErrors] = useState<{ draft: PlanDraft, errors: DraftErrors } | null>(null)
+  const errors = useMemo((): DraftErrors => ({
+    ...(checked ? validateDraft(draft, unit) : {}),
+    ...(serverErrors?.draft === draft ? serverErrors.errors : {}),
+  }), [checked, draft, unit, serverErrors])
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 
@@ -193,12 +202,11 @@ export function PlanEditor({ initial, storageKey, adding, save, onSaved, submitL
   }
 
   /**
-   * Shows errors, and the step where they are: the first, when any is there
-   * (the name, a day's name); otherwise the tab of the first day with one.
+   * Opens the step where errors are: the first, when any is there (the name,
+   * a day's name); otherwise the tab of the first day with one.
    * @param found the errors, by path
    */
   function showErrors(found: DraftErrors) {
-    setErrors(found)
     const paths = Object.keys(found)
     if (paths.some(path => !ITEM_ERROR.test(path))) {
       if (openDay !== null) backToPlan()
@@ -211,13 +219,12 @@ export function PlanEditor({ initial, storageKey, adding, save, onSaved, submitL
   /** Checks the draft, then sends it; on success, forgets the kept draft. */
   async function submit() {
     setFailure(null)
+    setChecked(true)
     const found = validateDraft(draft, unit)
     if (Object.keys(found).length > 0) {
       showErrors(found)
-      setFailure(t('plans.editor.invalid'))
       return
     }
-    setErrors({})
     setSaving(true)
     try {
       const saved = await save(toPlanInput(draft, unit))
@@ -236,8 +243,8 @@ export function PlanEditor({ initial, storageKey, adding, save, onSaved, submitL
         for (const [field, messages] of Object.entries(error.fieldErrors)) {
           fromServer[draftField(field)] = messages[0] ?? ''
         }
+        setServerErrors({ draft, errors: fromServer })
         showErrors(fromServer)
-        setFailure(t('plans.editor.invalid'))
       }
       // Kept, as any failure: the draft is still here to save in a minute
       else if (error instanceof ApiError && error.status === TOO_MANY_REQUESTS) {
@@ -254,7 +261,8 @@ export function PlanEditor({ initial, storageKey, adding, save, onSaved, submitL
     dispatch({ type: 'replace', draft: initial })
     // The exercise added went with the rest
     setNotice(null)
-    setErrors({})
+    setChecked(false)
+    setServerErrors(null)
     setFailure(null)
     clearDraft(storageKey)
   }
@@ -268,7 +276,10 @@ export function PlanEditor({ initial, storageKey, adding, save, onSaved, submitL
           {notice.kind === 'failed' ? t('plans.editor.adding.failed') : t(`plans.editor.adding.${notice.kind}`, { exercise: notice.exercise, day: notice.day })}
         </FormBanner>
       )}
-      {failure && <FormBanner variant="error">{failure}</FormBanner>}
+      {/* Gone with the last error fixed */}
+      {Object.keys(errors).length > 0
+        ? <FormBanner variant="error">{t('plans.editor.invalid')}</FormBanner>
+        : failure && <FormBanner variant="error">{failure}</FormBanner>}
 
       {/* The two steps, in any order. A numbered line, not pills, so they are
           not mistaken for the days' tabs under them. Manual activation: a
