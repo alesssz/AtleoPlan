@@ -249,7 +249,7 @@ Actions are tested directly (`SavePersonalExerciseTest.php`) and reused: `Import
 
 **Photos are paths, not URLs.** medialibrary builds URLs from `APP_URL`, which inside the container is not the browser's address. `ExercisePhotoResource` sends the path, which works wherever the React app is served (its server forwards `/storage` and `/api`) and keeps photos on the app's origin for the offline cache. `public/storage` is the `storage:link` symlink. The photos of a user's own exercise are private and come from the API instead: `/api/exercises/7/photos/31/large` ([C2.5.9](#c259-the-photos-of-an-exercise)).
 
-**Input** (`StoreExerciseRequest`): `name` (required, ≤ 100), `aliases`, `instructions` (lists of strings), `description`, `logging_type`, `equipment_id`, `youtube_url` (YouTube only, `Exercise::YOUTUBE_URL_PATTERN`, which the admin panel checks too), `muscles` (list of `{ "id": 6, "role": "primary" }`). `UpdateExerciseRequest` adds `sometimes` to each field; `muscles`, when sent, is the complete list.
+**Input** (`StoreExerciseRequest`): `name` (required), `aliases`, `instructions` (lists of strings), `description`, each within `Exercise`'s limits (`NAME_MAX` 100, `DESCRIPTION_MAX` 2000, `STEPS_MAX` 30 of `STEP_MAX` 1000, `ALIASES_MAX` 10 of `ALIAS_MAX` 100), `logging_type`, `equipment_id`, `youtube_url` (YouTube only, `Exercise::YOUTUBE_URL_PATTERN`, which the admin panel checks too), `muscles` (list of `{ "id": 6, "role": "primary" }`). `UpdateExerciseRequest` adds `sometimes` to each field; `muscles`, when sent, is the complete list.
 
 **One language per personal exercise** ([D2.4](../design/D2-decisions.md#d24-languages)). Texts are stored under the request's language and replace any other (`replaceTranslations()`): an Italian exercise edited with the app in English becomes English. Otherwise the stale Italian name would return when the app is switched back to Italian.
 
@@ -883,6 +883,8 @@ Tab::make('Italiano')->schema([
     Section::make('English original')->collapsed(), // on the edit page, for comparison
 ]),
 ```
+
+**The same limits as the app.** Each text field takes `Exercise`'s constants (`maxLength(Exercise::NAME_MAX)`, `maxItems(Exercise::STEPS_MAX)` on the steps, `nestedRecursiveRules()` on each alias), in every language: a plan's file carries a public exercise's texts as the panel left them, and its import checks them with the app's rules, so a longer text would make a file the app itself refuses.
 
 The pages fill and save through `SavePublicExercise::formState()` / `update()` / `create()` instead of Filament's column mapping (`mutateFormDataBeforeFill()`, `handleRecordUpdate()`, `handleRecordCreation()`).
 

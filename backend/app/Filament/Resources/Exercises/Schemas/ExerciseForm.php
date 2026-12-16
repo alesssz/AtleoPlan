@@ -125,17 +125,21 @@ class ExerciseForm
                     TextInput::make('name')
                         ->label(__('admin.exercises.name'))
                         ->required($isEnglish)
-                        ->maxLength(255),
+                        ->maxLength(Exercise::NAME_MAX),
                     TagsInput::make('aliases')
                         ->label(__('admin.exercises.aliases'))
-                        ->helperText(__('admin.exercises.aliases_help')),
+                        ->helperText(__('admin.exercises.aliases_help'))
+                        ->rules(['max:'.Exercise::ALIASES_MAX])
+                        ->nestedRecursiveRules(['max:'.Exercise::ALIAS_MAX]),
                     Textarea::make('description')
                         ->label(__('admin.exercises.description'))
-                        ->rows(3),
+                        ->rows(3)
+                        ->maxLength(Exercise::DESCRIPTION_MAX),
                     // simple(): the state is a list of texts, not of arrays
                     Repeater::make('instructions')
                         ->label(__('admin.exercises.instructions'))
-                        ->simple(Textarea::make('step')->rows(2)->required())
+                        ->simple(Textarea::make('step')->rows(2)->required()->maxLength(Exercise::STEP_MAX))
+                        ->maxItems(Exercise::STEPS_MAX)
                         ->addActionLabel(__('admin.exercises.add_step'))
                         ->defaultItems(0)
                         ->reorderable(),

@@ -73,6 +73,23 @@ class Exercise extends Model implements HasMedia
      */
     public const YOUTUBE_URL_PATTERN = '#^https://(www\.|m\.)?(youtube\.com|youtu\.be)/#i';
 
+    /*
+     * The longest texts, in each language: the same for the app's requests,
+     * a plan file's and the panel, since a plan's file carries a public
+     * exercise's texts as the panel left them, and its import checks them.
+     */
+    public const NAME_MAX = 100;
+
+    public const DESCRIPTION_MAX = 2000;
+
+    public const STEPS_MAX = 30;
+
+    public const STEP_MAX = 1000;
+
+    public const ALIASES_MAX = 10;
+
+    public const ALIAS_MAX = 100;
+
     /**
      * Loaded with every exercise ExerciseResource shows: one left out is a
      * query per exercise. `media` holds the photos.

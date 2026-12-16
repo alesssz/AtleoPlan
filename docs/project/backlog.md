@@ -28,7 +28,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
 - [BE](#be)
   - [BE-14 Logging types and record kinds as loose strings](#be-14-logging-types-and-record-kinds-as-loose-strings)
   - [BE-15 Progress's queries in the controller](#be-15-progresss-queries-in-the-controller)
-  - [BE-16 The admin panel allows longer texts than a plan file accepts](#be-16-the-admin-panel-allows-longer-texts-than-a-plan-file-accepts)
   - [BE-17 Small query helpers and checks written by hand](#be-17-small-query-helpers-and-checks-written-by-hand)
 
 ## How this page works
@@ -67,7 +66,7 @@ Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
-Code clean-up, a branch between features, in this order: [BE-16](#be-16-the-admin-panel-allows-longer-texts-than-a-plan-file-accepts), [FE-7](#fe-7-each-logging-types-rules-are-written-in-several-places) with [BE-14](#be-14-logging-types-and-record-kinds-as-loose-strings), [FE-8](#fe-8-shared-helpers-live-in-the-plans-folder-and-set-rules-are-repeated), [FE-9](#fe-9-the-accounts-defaults-are-scattered-the-signed-in-user-typed-as-maybe-missing), [FE-10](#fe-10-the-api-modules-follow-different-patterns), [BE-15](#be-15-progresss-queries-in-the-controller), [FE-11](#fe-11-one-per-user-store-in-localstorage-written-twice), [FE-12](#fe-12-dead-code-and-c1-behind-the-code), [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
+Code clean-up, a branch between features, in this order: [FE-7](#fe-7-each-logging-types-rules-are-written-in-several-places) with [BE-14](#be-14-logging-types-and-record-kinds-as-loose-strings), [FE-8](#fe-8-shared-helpers-live-in-the-plans-folder-and-set-rules-are-repeated), [FE-9](#fe-9-the-accounts-defaults-are-scattered-the-signed-in-user-typed-as-maybe-missing), [FE-10](#fe-10-the-api-modules-follow-different-patterns), [BE-15](#be-15-progresss-queries-in-the-controller), [FE-11](#fe-11-one-per-user-store-in-localstorage-written-twice), [FE-12](#fe-12-dead-code-and-c1-behind-the-code), [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
 
 ## OPS
 
@@ -252,14 +251,6 @@ Code clean-up, a branch between features, in this order: [BE-16](#be-16-the-admi
 **What is missing.** About 150 lines of `ProgressController` build queries (sets per muscle, the exercises and their recent workouts, an exercise's sets, the records' grouping), where controllers stay thin ([C2.2](../concepts/C2-backend.md#c22-code-conventions)). An exercise's history is read two ways, `SessionExercise::doneBy()` in one and `whereHas` in the other, both for `historyEntry()`; the line loading the sets grouped by exercise is the same in `ProgressController` and `FindLastSets`. `FindLastSets`, an action, returns `LoggedSetResource`s, so `WorkoutSessionController` digs into `->resource` and runs one more query to work out the logging type the SQL already had.
 
 **Recommended.** `Actions/Workouts/ExerciseHistory` (the latest N, or since a date, one path through `doneBy()`), a `MuscleSetCounts`, one loader for the sets; `FindLastSets` selecting the logging type and whether a set is timed, and returning plain data. Done when the controller only validates, calls and returns, `ProgressApiTest` unchanged.
-
-### BE-16 The admin panel allows longer texts than a plan file accepts
-
-**Priority:** medium · **Kind:** bug, not reached yet · **Found:** 2026-12-16
-
-**What is missing.** The API and a plan file's import limit an exercise's name to 100 characters, its description to 2000, its steps to 30 of 1000 each and its aliases to 10 (`StoreExerciseRequest::fieldRules()`, used by `ImportPlanRequest`). The panel's form (`ExerciseForm.php`) allows a name of 255 and sets no limit on the rest. `ExportPlan` writes a public exercise's texts as they are, so a plan using one edited past those limits exports a file its own import refuses (422). The library is within them today: longest name 72, at most 24 steps.
-
-**Recommended.** The limits as constants on `Exercise`, as `YOUTUBE_URL_PATTERN` is, read by the Form Request and the panel's fields; a test exporting a plan with an exercise at the limits and importing it back.
 
 ### BE-17 Small query helpers and checks written by hand
 

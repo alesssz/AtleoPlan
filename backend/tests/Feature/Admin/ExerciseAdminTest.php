@@ -11,6 +11,10 @@ use App\Filament\Resources\Exercises\Pages\EditExercise;
 use App\Filament\Resources\Exercises\Pages\ListExercises;
 use App\Models\Exercise;
 use App\Models\Muscle;
+use App\Models\Plan;
+use App\Models\PlanDay;
+use App\Models\PlanItem;
+use App\Models\PlanSet;
 use App\Models\User;
 use Database\Seeders\EquipmentSeeder;
 use Database\Seeders\MuscleSeeder;
@@ -116,6 +120,55 @@ it('accepts a YouTube link only, as the app does', function () {
         ->call('create')
         ->assertHasNoFormErrors();
 });
+
+/**
+ * The panel's steps as a simple repeater holds them.
+ *
+ * @return list<array{step: string}>
+ */
+function panelSteps(int $count, int $length): array
+{
+    return array_fill(0, $count, ['step' => str_repeat('s', $length)]);
+}
+
+it('saves texts up to the app\'s limits, which a plan file then carries back', function () {
+    Livewire::test(CreateExercise::class)
+        ->fillForm([
+            'translations.en.name' => str_repeat('n', Exercise::NAME_MAX),
+            'translations.en.description' => str_repeat('d', Exercise::DESCRIPTION_MAX),
+            'translations.en.instructions' => panelSteps(Exercise::STEPS_MAX, Exercise::STEP_MAX),
+            'translations.en.aliases' => array_map(fn (int $i) => str_pad((string) $i, Exercise::ALIAS_MAX, 'a'), range(1, Exercise::ALIASES_MAX)),
+            'logging_type' => 'reps',
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+    $exercise = Exercise::sole();
+
+    // In a plan, exported, then imported by someone else
+    $plan = Plan::factory()->for($this->admin)->create();
+    $item = PlanItem::factory()->for(PlanDay::factory()->for($plan)->create(['position' => 0]), 'day')->for($exercise)->create(['position' => 0]);
+    PlanSet::factory()->for($item, 'item')->create(['position' => 0]);
+    $file = $this->getJson("/api/plans/{$plan->id}/export")->assertOk()->json();
+
+    $this->actingAs(User::factory()->create())->postJson('/api/plans/import', $file)->assertCreated();
+});
+
+it('refuses a text a plan file could not carry back', function (array $fields) {
+    Livewire::test(CreateExercise::class)
+        ->fillForm(['translations.en.name' => 'Plank', 'logging_type' => 'time', ...$fields])
+        ->call('create')
+        ->assertHasFormErrors();
+
+    expect(Exercise::count())->toBe(0);
+})->with([
+    'a long name' => [['translations.en.name' => str_repeat('n', Exercise::NAME_MAX + 1)]],
+    'a long description' => [['translations.en.description' => str_repeat('d', Exercise::DESCRIPTION_MAX + 1)]],
+    'too many steps' => [['translations.en.instructions' => panelSteps(Exercise::STEPS_MAX + 1, 10)]],
+    'a long step' => [['translations.en.instructions' => panelSteps(1, Exercise::STEP_MAX + 1)]],
+    'too many aliases' => [['translations.en.aliases' => array_map(fn (int $i) => "alias {$i}", range(1, Exercise::ALIASES_MAX + 1))]],
+    'a long alias' => [['translations.en.aliases' => [str_repeat('a', Exercise::ALIAS_MAX + 1)]]],
+    'a long name in another language' => [['translations.it.name' => str_repeat('n', Exercise::NAME_MAX + 1)]],
+]);
 
 it('opens an exercise by language and saves a reviewed translation', function () {
     // Four languages, as the import leaves them; three not reviewed
