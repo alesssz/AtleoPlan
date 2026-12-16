@@ -235,6 +235,55 @@ describe('PlanEditorPage', () => {
     expect(screen.getByLabelText('Set 3, Reps')).toHaveAttribute('aria-invalid', 'true')
   })
 
+  it('keeps an error on its exercise when the one before it is removed, and drops it once fixed', async () => {
+    fakeApi({ 'GET /api/user': signedInAs(), 'GET /api/plans/plan-ppl': savedPlan })
+    renderRoutes(routes, '/plans/plan-ppl/edit')
+    const user = userEvent.setup()
+
+    // The row, Day A's second exercise, with a rest over an hour
+    await user.click(await screen.findByRole('tab', { name: 'Exercises' }))
+    await user.click(screen.getByRole('button', { name: /^Bent Over Barbell Row/ }))
+    await user.type(screen.getByLabelText('Rest (seconds)'), '{Control>}a{/Control}5000')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    const tab = await screen.findByRole('tab', { name: /^Day A – Push/ })
+    expect(within(tab).getByText('Some fields need fixing: they are marked in red.')).toBeInTheDocument()
+
+    // The bench press goes: the row is now the first exercise, still wrong,
+    // and the pull-ups, now second, are not
+    const bench = screen.getByRole('button', { name: /^Barbell Bench Press/ })
+    await user.click(bench)
+    await user.click(within(bench.closest('li')!).getByRole('button', { name: 'Remove exercise' }))
+    const rest = () => within(screen.getByRole('button', { name: /^Bent Over Barbell Row/ }).closest('li')!).getByLabelText('Rest (seconds)')
+    expect(rest()).toHaveAttribute('aria-invalid', 'true')
+    await user.click(screen.getByRole('button', { name: /^Pullups/ }))
+    expect(within(screen.getByRole('button', { name: /^Pullups/ }).closest('li')!).getByLabelText('Rest (seconds)')).not.toHaveAttribute('aria-invalid', 'true')
+
+    await user.type(rest(), '{Control>}a{/Control}120')
+    expect(rest()).not.toHaveAttribute('aria-invalid', 'true')
+    expect(within(tab).queryByText('Some fields need fixing: they are marked in red.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Some fields need fixing: they are marked in red.')).not.toBeInTheDocument()
+  })
+
+  it('forgets the server\'s errors once the plan changes, since they name places by position', async () => {
+    fakeApi({
+      'GET /api/user': signedInAs(),
+      'GET /api/plans/plan-ppl': savedPlan,
+      'PUT /api/plans/plan-ppl': { status: 422, body: { message: 'Invalid.', errors: { 'days.0.items.0.sets.2.target_reps_max': ['The maximum reps field must be greater than or equal to 8.'] } } },
+    })
+    renderRoutes(routes, '/plans/plan-ppl/edit')
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
+    const tab = await screen.findByRole('tab', { name: /^Day A – Push/ })
+    expect(within(tab).getByText('Some fields need fixing: they are marked in red.')).toBeInTheDocument()
+
+    // The bench press, which the error was about, goes: the row now first is not marked
+    await user.click(screen.getByRole('button', { name: /^Barbell Bench Press/ }))
+    await user.click(screen.getByRole('button', { name: 'Remove exercise' }))
+
+    expect(within(tab).queryByText('Some fields need fixing: they are marked in red.')).not.toBeInTheDocument()
+  })
+
   it('asks to wait when saving too often, and keeps the changes', async () => {
     fakeApi({
       'GET /api/user': signedInAs(),

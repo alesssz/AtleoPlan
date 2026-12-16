@@ -19,6 +19,7 @@ import {
   type ExercisePhoto,
 } from '@/api/exercises'
 import { FormBanner } from '@/components/FormBanner'
+import { newId } from '@/components/plans/plan-draft'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -122,7 +123,7 @@ export function ExercisePhotoManager({ exercise }: ExercisePhotoManagerProps) {
     }
     setNotice(refused)
 
-    const uploads = accepted.map(file => ({ key: crypto.randomUUID(), file, preview: URL.createObjectURL(file), share: 0, error: null }))
+    const uploads = accepted.map(file => ({ key: newId(), file, preview: URL.createObjectURL(file), share: 0, error: null }))
     setPending(list => [...list, ...uploads])
     for (const upload of uploads) await send(upload)
   }
