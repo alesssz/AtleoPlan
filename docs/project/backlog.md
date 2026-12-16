@@ -107,7 +107,9 @@ Code clean-up, a branch between features, in this order: [BE-16](#be-16-the-admi
 
 **Priority:** low · **Kind:** dependencies · **Found:** 2026-11-17
 
-**What is missing.** `frontend/package.json` forces `workbox-build`'s `glob` to 14 ([H3.7.1](../how-to/H3-frontend.md#h371-a-vulnerable-package-deep-in-the-tree-overrides)): its own range, `^11.0.1`, has an advisory (GHSA-3g3m-2fjr-6pw4) and brings `minimatch` 10, which has another (GHSA-g3hv-75wg-m249); 14 fixes both. Build time only, but a version `workbox-build` was not tested with. Checked on 2026-11-27: `workbox-build` 7.4.1, the latest, still asks for `^11.0.1`.
+**What is missing.** `frontend/package.json` forces `workbox-build`'s `glob` to 14 ([H3.7.1](../how-to/H3-frontend.md#h371-a-vulnerable-package-deep-in-the-tree-overrides)): its own range, `^11.0.1`, has two advisories (GHSA-3g3m-2fjr-6pw4, GHSA-c6wh-w8c3-cv3g) and brings `minimatch` 10, which has two more (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4); 14 fixes all four. Build time only, but a version `workbox-build` was not tested with.
+
+**Checked on 2026-12-15.** `workbox-build` 7.4.1, the latest, still asks for `^11.0.1`, and `vite-plugin-pwa` 2.0.0 for `workbox-build` `^7.4.1`; `glob` 11.1.0, the last 11, is not fixed. Without the override `npm audit` finds the four, and its only fix (`--force`) takes `vite-plugin-pwa` back to 1.1.0.
 
 **Recommended.** When `workbox-build` (through `vite-plugin-pwa`) accepts `glob` 14, remove the override and the `"//"` note, `npm install`, `npm ls glob minimatch`, then `make fe-build` must still list the precached files; in a `chore/…` branch with `make check`.
 
