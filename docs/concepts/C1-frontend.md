@@ -159,7 +159,7 @@ frontend/
     ├── i18n/               setup, languages.ts, i18next.d.ts (typed keys), locales/{it,en,es,de}.json
     ├── lib/                framework-free helpers (http, query-client, query-persistence, form, format, week, download, alarm,
     │                       pending-sessions, pending-preferences, sync-state, shown-data, device-owner, plan-schedule,
-    │                       password-rules, password-strength) and app-wide hooks (useDebouncedValue, useNow,
+    │                       password-rules, password-strength, logging-rules) and app-wide hooks (useDebouncedValue, useNow,
     │                       useWakeLock, usePendingSessions, useSyncState, useServerWatch)
     ├── theme/              theme logic, context, provider, hook
     └── test/               setup.ts; fake API and page rendering (auth-helpers.tsx); AppSelect's choose() and
@@ -203,7 +203,7 @@ The frame, the query cache and component state survive navigation between screen
 | Values the whole tree needs | Context, only for the theme | `src/theme/` |
 | What must survive a reload | `localStorage`, behind one module per kind of data | `draft-storage.ts`, `session-storage.ts` |
 
-**Logic lives outside components.** Anything worth testing on its own (conversions, rules, scoring, formatting) is a plain `.ts` module next to the components that use it, with no React: `plan-format.ts`, `compare.ts`, `stepper.ts`, `week-summary.ts`. Their tests render nothing.
+**Logic lives outside components.** Anything worth testing on its own (conversions, rules, scoring, formatting) is a plain `.ts` module next to the components that use it, with no React: `plan-format.ts`, `compare.ts`, `stepper.ts`, `week-summary.ts`. Their tests render nothing. A rule the server checks too is written once on each side, named alike: `lib/logging-rules.ts` (a set's fields by logging type, the server's `LoggingType`), `lib/password-rules.ts`.
 
 **Reducers are pure.** They never read the clock, make ids or touch storage: "now" arrives in the action (`{ type: 'toggleSet', now }`), and anything that makes new UUIDs (`exerciseFrom()`, `swappedExercise()`) is built before dispatching. StrictMode calls reducers twice; a reducer that made ids would make two.
 
@@ -1211,7 +1211,7 @@ stopwatchSeconds(stopwatch, now)   // (now or paused_at) − started_at − paus
 
 Calisthenics plans are full of "50 push-ups, 50 sit-ups" as fast as possible: reps fixed, time is the result. The same exercise is done for reps on other days, so this is a property of the **plan item**, not the exercise.
 
-**In the plan:** `plan_items.for_time` ([D3.5.3](../design/D3-data-model.md#d353-plan_items)), `for_time?` in `DraftItem`. `EditorItem` shows the switch only on rep-counted exercises (`canBeForTime(loggingType)`), action `setItemForTime`; `toPlanInput()` sends `true` only for those. `itemSummary()` adds "as fast as possible" to the line.
+**In the plan:** `plan_items.for_time` ([D3.5.3](../design/D3-data-model.md#d353-plan_items)), `for_time?` in `DraftItem`. `EditorItem` shows the switch only on rep-counted exercises (`countsReps(loggingType)`, `lib/logging-rules.ts`), action `setItemForTime`; `toPlanInput()` sends `true` only for those. `itemSummary()` adds "as fast as possible" to the line.
 
 **In workout mode, one predicate: `isForTime(item)`** (plan item says so, exercise counts reps). Everything follows from it:
 
@@ -1220,7 +1220,7 @@ Calisthenics plans are full of "50 push-ups, 50 sit-ups" as fast as possible: re
 | `fieldsFor(loggingType, unit, t, forTime)` | `[reps, seconds]`. A weight, if any, stays the plan's or last time's: three fields beside ▶ and ✓ do not fit a phone |
 | `SetRow`, `SetHeader` | ▶ before ✓; **no Last column**, so the two fields keep a thumb's width at 360 px. Last time's time is pre-filled in seconds, the stepper and the stopwatch |
 | `canComplete(set, loggingType, forTime)` | Seconds required too |
-| `toSessionInput()` | `duration_seconds` beside `reps` (`OPTIONAL_BY_LOGGING`, [C2.5.7](C2-backend.md#c257-the-workouts-endpoints)) |
+| `toSessionInput()` | `duration_seconds` beside `reps` (`LoggingType::optionalFields()`, [C2.5.7](C2-backend.md#c257-the-workouts-endpoints)) |
 | `StopwatchPanel`'s `race` | "Set 2 · 50 reps · Push-ups"; **To beat 1:12**, then "0:14 over" in red; no signal at the target |
 
 **Last time of the same kind.** Push-ups 3 × 15 on Monday and 50 for time on Thursday: Thursday's time to beat is last Thursday's. The backend returns one last time per exercise **and kind** ([C2.5.7](C2-backend.md#c257-the-workouts-endpoints)); the app picks with `hasTimedSets(entry.sets)` (`compare.ts`): any set with seconds makes it timed. `lastOfKind()` does it at start, Add exercises and Swap; `compareWorkout()` in the summary and history. No flag is stored: a set with reps and seconds says it by itself.
@@ -1527,7 +1527,7 @@ compareExercise(sets, previous, loggingType)
 `HistoryEditPage` edits the server's workout (`useSession()`), turned into fields by `editFrom()`: each set's values as text in the user's unit and language, as workout mode's fields are (`fieldsFor()`), with the set as it came (`original`) and its fields as first shown (`shown`).
 
 - **A value left alone goes back as it came.** `editToInput()` compares each field with how it was shown: unchanged, it sends the server's number; changed, it parses it (`parseDecimal()`, `parseWhole()`) and turns a weight into kilograms. Without it, 61.235 kg shown as 135 lb would come back 61.235… rounded through two decimals, a gram off.
-- **The fields are the logging type's** (`rules()`, the backend's `REQUIRED_BY_LOGGING` and `OPTIONAL_BY_LOGGING`): reps, with an optional weight, for both kinds of reps; seconds; meters. Reps done as fast as possible (sets with a time, `forTime`) show weight, reps and seconds, and require the last two.
+- **The fields are the logging type's** (`fieldRules()`, `lib/logging-rules.ts`): reps, with an optional weight, for both kinds of reps; seconds; meters. Reps done as fast as possible (sets with a time, `forTime`) show weight, reps and seconds, and require the last two.
 - **`editProblems()`** returns `setId.field` for a required value empty or a number outside the server's range (a weight up to 9,999.999 kg, the rest whole). Save marks them (`aria-invalid`), with the form's banner, and sends nothing: the server would refuse the whole workout.
 - **`addedSet()`** repeats the last set's values, a warm-up's as a normal set, with a new id; done at the workout's end, as nothing says when.
 - **Saving** is the summary's: `addPending()` then `sendPendingSessions()`, a `PUT` of the whole workout. The cache of the workout's page gets `editedDetail()` at once (the server's shape, totals by `inputTotals()`); the lists and Home are marked stale only once the server has it, since read sooner they would bring the old workout back. The page opens with `WorkoutEditedState`: saved, will be sent, or refused.

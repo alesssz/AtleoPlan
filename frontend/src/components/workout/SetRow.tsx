@@ -16,6 +16,7 @@ import { SetTypeSelect } from '@/components/plans/SetTypeSelect'
 import { Button } from '@/components/ui/button'
 import type { WeightUnit } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { isTimed } from '@/lib/logging-rules'
 import { fieldsFor, fieldText } from './set-fields'
 import { loggedSetText } from './set-text'
 import { canComplete, type SetField, type SetNumber, type WorkoutSet } from './workout-session'
@@ -52,7 +53,7 @@ export function SetHeader({ loggingType, unit, forTime }: SetHeaderProps) {
       {fieldsFor(loggingType, unit, t, forTime).map(({ field, label }) => (
         <span key={field} className="min-w-0 flex-1 text-center">{label}</span>
       ))}
-      {(loggingType === 'time' || forTime) && <span className="w-12 shrink-0" />}
+      {isTimed(loggingType, forTime) && <span className="w-12 shrink-0" />}
       <span className="w-12 shrink-0" />
     </div>
   )
@@ -147,7 +148,7 @@ export function SetRow({ set, number, loggingType, unit, forTime, onToggle, onOp
       ))}
 
       {/* Once the set is done ▶ goes, its place kept so the columns align */}
-      {(loggingType === 'time' || forTime) && (set.done
+      {isTimed(loggingType, forTime) && (set.done
         ? <span className="w-12 shrink-0" />
         : (
             <Button size="icon-xl" variant="outline" className="border-primary/70 text-primary" aria-label={t('workout.stopwatch.start', { name })} disabled={stopwatch !== null} onClick={onStartStopwatch}>

@@ -13,6 +13,7 @@ import type { LoggingType } from '@/api/exercises'
 import type { PersonalRecord, RecordKind } from '@/api/progress'
 import type { SetType } from '@/api/plans'
 import type { WeightUnit } from '@/lib/format'
+import { countsReps } from '@/lib/logging-rules'
 import { doneSets, type WorkoutExercise } from './workout-session'
 
 /** A set's values, in kilograms, as the server stores them. */
@@ -34,7 +35,7 @@ export function recordValues(set: RecordSet, loggingType: LoggingType): Partial<
   const weight = Number(set.weight_kg ?? 0)
   const reps = set.reps ?? 0
   const seconds = set.duration_seconds ?? 0
-  const byReps = loggingType === 'weight_reps' || loggingType === 'reps'
+  const byReps = countsReps(loggingType)
   if (byReps && set.duration_seconds !== null) return reps > 0 ? { fastest: reps * 1_000_000 - seconds } : {}
 
   const values: Partial<Record<RecordKind, number>> = {}

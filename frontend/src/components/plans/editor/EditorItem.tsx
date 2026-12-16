@@ -16,9 +16,10 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import type { WeightUnit } from '@/lib/format'
+import { countsReps } from '@/lib/logging-rules'
 import { cn } from '@/lib/utils'
 import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
-import { LIMITS, canBeForTime, draftItemAsPlanItem, type DraftAction, type DraftDay, type DraftItem } from '../plan-draft'
+import { LIMITS, draftItemAsPlanItem, type DraftAction, type DraftDay, type DraftItem } from '../plan-draft'
 import { formatSeconds, itemSummary, SUMMARY_SEPARATOR, warmUpCount } from '../plan-format'
 import { SummaryParts } from '../SummaryParts'
 import { EditorSet } from './EditorSet'
@@ -138,7 +139,7 @@ export function EditorItem(props: EditorItemProps) {
         <div id={panelId} className="flex flex-col gap-5 border-t p-4">
           {/* Above the sets it changes the meaning of: their reps become a
               fixed amount, the time the result */}
-          {canBeForTime(item.exercise.logging_type) && (
+          {countsReps(item.exercise.logging_type) && (
             <div className="flex items-start gap-3 rounded-xl bg-muted/50 p-3">
               <Timer aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
               <div className="min-w-0 flex-1">

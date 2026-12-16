@@ -7,7 +7,7 @@
  * decimals in the user's unit, and 61.235 kg read in pounds and written back
  * would otherwise drift by a gram.
  */
-import type { Exercise, LoggingType } from '@/api/exercises'
+import type { Exercise } from '@/api/exercises'
 import type { SetType } from '@/api/plans'
 import type { LoggedSet, SessionDetail, SessionInput } from '@/api/sessions'
 import { hasTimedSets } from '@/components/history/compare'
@@ -17,6 +17,7 @@ import { weightIn } from '@/components/plans/plan-format'
 import { loadPending } from '@/components/workout/session-storage'
 import type { SetField } from '@/components/workout/workout-session'
 import { formatNumber, type WeightUnit } from '@/lib/format'
+import { countsReps, fieldRules } from '@/lib/logging-rules'
 
 /** A set as the page edits it: its values as typed. */
 export interface EditSet {
@@ -87,10 +88,6 @@ export function editFrom(session: SessionDetail, unit: WeightUnit, language: str
   }
 }
 
-function countsReps(type: LoggingType): boolean {
-  return type === 'weight_reps' || type === 'reps'
-}
-
 /**
  * A set added to an exercise: the values of its last set, which a forgotten
  * set most often repeats, or empty fields for an exercise skipped. Done when
@@ -111,17 +108,6 @@ export function addedSet(item: EditExercise, session: Pick<SessionDetail, 'start
   }
 }
 
-/** The fields an exercise's sets must have, and those they may. */
-function rules(item: EditExercise): { required: SetField[], optional: SetField[] } {
-  switch (item.exercise.logging_type) {
-    case 'weight_reps':
-    case 'reps':
-      return item.forTime ? { required: ['reps', 'seconds'], optional: ['weight'] } : { required: ['reps'], optional: ['weight'] }
-    case 'time': return { required: ['seconds'], optional: ['weight'] }
-    case 'distance': return { required: ['meters'], optional: ['weight'] }
-  }
-}
-
 /** The largest value the server takes in each field, in the field's own unit. */
 const LIMITS: Record<SetField, number> = { weight: 9999.999, reps: 9999, seconds: 86_400, meters: 1_000_000 }
 
@@ -133,7 +119,7 @@ const LIMITS: Record<SetField, number> = { weight: 9999.999, reps: 9999, seconds
 export function editProblems(edit: WorkoutEdit, unit: WeightUnit): Set<string> {
   const problems = new Set<string>()
   for (const item of edit.exercises) {
-    const { required, optional } = rules(item)
+    const { required, optional } = fieldRules(item.exercise.logging_type, item.forTime)
     for (const set of item.sets) {
       for (const field of [...required, ...optional]) {
         const value = set[field].trim()
@@ -163,7 +149,7 @@ export function editToInput(session: SessionDetail, edit: WorkoutEdit, unit: Wei
     feeling: edit.feeling,
     notes: edit.notes.trim() || null,
     exercises: edit.exercises.map((item) => {
-      const { required, optional } = rules(item)
+      const { required, optional } = fieldRules(item.exercise.logging_type, item.forTime)
       const kept = new Set([...required, ...optional])
       return {
         id: item.id,

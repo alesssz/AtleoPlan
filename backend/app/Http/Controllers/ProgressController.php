@@ -41,14 +41,6 @@ class ProgressController extends Controller
     private const RECENT_RECORDS = 10;
 
     /**
-     * An exercise's records in this order: the one that says most about it
-     * first, the weight after.
-     *
-     * @var list<string>
-     */
-    private const KIND_ORDER = ['e1rm', 'most_reps', 'longest', 'fastest', 'heaviest'];
-
-    /**
      * GET /api/progress/muscle-sets: the working sets per muscle group in a
      * span, most first. A set counts for every primary muscle of its
      * exercise; secondary ones are left out, or a bench press would count as
@@ -240,7 +232,7 @@ class ProgressController extends Controller
             ->sortByDesc(fn (Collection $rows) => $rows->max('started_at'))
             ->map(fn (Collection $rows, int $id) => [
                 'exercise' => new ExerciseResource($exercises[$id]),
-                'records' => $rows->sortBy(fn (object $row) => array_search($row->kind, self::KIND_ORDER, true))
+                'records' => $rows->sortBy(fn (object $row) => $row->kind->rank())
                     ->map(fn (object $row) => FindRecords::toArray($row))
                     ->values(),
             ])
