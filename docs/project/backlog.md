@@ -17,6 +17,19 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-3 Workout mode and Home](#feat-3-workout-mode-and-home)
   - [FEAT-8 Write a plan in a spreadsheet, and import it](#feat-8-write-a-plan-in-a-spreadsheet-and-import-it)
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
+- [FE](#fe)
+  - [FE-7 Each logging type's rules are written in several places](#fe-7-each-logging-types-rules-are-written-in-several-places)
+  - [FE-8 Shared helpers live in the plans folder, and set rules are repeated](#fe-8-shared-helpers-live-in-the-plans-folder-and-set-rules-are-repeated)
+  - [FE-9 The account's defaults are scattered, the signed-in user typed as maybe missing](#fe-9-the-accounts-defaults-are-scattered-the-signed-in-user-typed-as-maybe-missing)
+  - [FE-10 The api modules follow different patterns](#fe-10-the-api-modules-follow-different-patterns)
+  - [FE-11 One per-user store in localStorage, written twice](#fe-11-one-per-user-store-in-localstorage-written-twice)
+  - [FE-12 Dead code, and C1 behind the code](#fe-12-dead-code-and-c1-behind-the-code)
+  - [FE-13 Workout mode's screen, the editor's props, summary and history](#fe-13-workout-modes-screen-the-editors-props-summary-and-history)
+- [BE](#be)
+  - [BE-14 Logging types and record kinds as loose strings](#be-14-logging-types-and-record-kinds-as-loose-strings)
+  - [BE-15 Progress's queries in the controller](#be-15-progresss-queries-in-the-controller)
+  - [BE-16 The admin panel allows longer texts than a plan file accepts](#be-16-the-admin-panel-allows-longer-texts-than-a-plan-file-accepts)
+  - [BE-17 Small query helpers and checks written by hand](#be-17-small-query-helpers-and-checks-written-by-hand)
 
 ## How this page works
 
@@ -53,6 +66,8 @@ Phase 1 ([D1.8](../design/D1-ui.md#d18-release-phases-and-open-questions)) is bu
 Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
+
+Code clean-up, a branch between features, in this order: [BE-16](#be-16-the-admin-panel-allows-longer-texts-than-a-plan-file-accepts), [FE-7](#fe-7-each-logging-types-rules-are-written-in-several-places) with [BE-14](#be-14-logging-types-and-record-kinds-as-loose-strings), [FE-8](#fe-8-shared-helpers-live-in-the-plans-folder-and-set-rules-are-repeated), [FE-9](#fe-9-the-accounts-defaults-are-scattered-the-signed-in-user-typed-as-maybe-missing), [FE-10](#fe-10-the-api-modules-follow-different-patterns), [BE-15](#be-15-progresss-queries-in-the-controller), [FE-11](#fe-11-one-per-user-store-in-localstorage-written-twice), [FE-12](#fe-12-dead-code-and-c1-behind-the-code), [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
 
 ## OPS
 
@@ -140,3 +155,119 @@ Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-
 - B) Only the YouTube link, which already exists ([D1.4.5](../design/D1-ui.md#d145-exercise-editor)).
 
 **Recommended.** A in phase 2; B until then.
+
+## FE
+
+### FE-7 Each logging type's rules are written in several places
+
+**Priority:** medium · **Kind:** refactoring, correctness · **Found:** 2026-12-16
+
+**What is missing.** Which fields each logging type needs or allows is encoded four times: `canComplete()` and `doneSets()` in `workout-session.ts`, `rules()` in `history/workout-edit.ts`, `fieldsFor()` in `workout/set-fields.ts`. "Counted in reps" (`weight_reps` or `reps`) is re-derived in nine places, "a timed set" (`time`, or a set for time) in five, while `canBeForTime()` already exists in `plan-draft.ts`. They all have to agree with the server's `SaveSessionRequest` ([BE-14](#be-14-logging-types-and-record-kinds-as-loose-strings)): the day one of them does not, a set is accepted in one screen and refused in another.
+
+**Where.** `components/workout/` (`workout-session.ts`, `set-fields.ts`, `SetRow.tsx`, `live-records.ts`), `components/history/` (`workout-edit.ts`, `compare.ts`), `components/progress/exercise-progress.ts`, `components/plans/` (`plan-draft.ts`, `editor/EditorSet.tsx`).
+
+**Recommended.** One module of rules beside the `LoggingType` type: `fieldRules(loggingType, forTime)` returning the required and optional fields, `countsReps()`, `isTimed()`, `canBeForTime()`; every place above reads them. Done when no file compares a logging type with a literal but that module, and `make check` passes with the tests unchanged.
+
+### FE-8 Shared helpers live in the plans folder, and set rules are repeated
+
+**Priority:** medium · **Kind:** refactoring, structure · **Found:** 2026-12-16
+
+**What is missing.** Workout mode, history and progress import ids, units and number parsing from `plans/plan-draft.ts` (`newId`, `parseDecimal`, `parseWhole`, `toKilograms`) and formatting from `plans/plan-format.ts` (`weightIn`, `durationText`, `formatDistance`, `formatSeconds`), which imports `workout/clock` in turn: plans and workout import each other. Around sets: Epley's formula is written four times (`compare.ts`, `live-records.ts`, `exercise-progress.ts`, `record-text.ts`), the warm-up filter four, the 0.001 tolerance and "the last time of the same kind" twice each, "Warm-up / Set N" four times, the fallback of `setNumbers()` three; four set-value types are nearly the same.
+
+**Recommended.** `lib/id.ts`, `lib/units.ts` (kg and lb, decimal and whole parsing), the formatters in `lib/format.ts`; a `set-rules.ts` for Epley, working sets, the tolerance and the last time, and `setNumbers()` with a `setLabel()`. `plan-draft.ts` keeps only the draft. Done when no folder imports another area's module for a generic helper, C1's folder tree says where they live, and `make check` passes.
+
+### FE-9 The account's defaults are scattered, the signed-in user typed as maybe missing
+
+**Priority:** medium · **Kind:** refactoring · **Found:** 2026-12-16
+
+**What is missing.** `FALLBACK_REST_SECONDS = 90` is defined in `PlanEditor.tsx` and `useStartWorkout.ts`, which `PlanDetailPage` and `WorkoutScreen` import from a hook's file; `user?.default_rest_seconds ?? FALLBACK_REST_SECONDS` appears five times. The countdown, the weight step, the alarm's sound, tone and volume and the unit keep their own fallbacks in `workout-session.ts`, `stepper.ts`, `alarm.ts`, `WorkoutPreferences.tsx`, `api/auth.ts`. Behind `RequireAuth` the user always exists, yet `ProfilePage`, `WorkoutPreferences`, `HistoryEditPage` and `PlanEditorPage` guard against its absence.
+
+**Recommended.** `ACCOUNT_DEFAULTS` in `api/auth.ts` and a `useSignedInUser(): User` that fills a field missing from an older cached user with its default; the screens read from it. Done when each default is written once.
+
+### FE-10 The api modules follow different patterns
+
+**Priority:** low · **Kind:** refactoring, consistency · **Found:** 2026-12-16
+
+**What is missing.**
+- `exerciseKeys.detail` is `[…, language, id]`, plans' and sessions' `[…, id, language]`; hence the predicate at `exercises.ts` that removes an exercise's details, and the keys written as literals in `plans.ts` and `sessions.ts` (`forgetWorkout`).
+- Plans have `refreshPlans()`, sessions `refreshWorkouts()`, exercises the same `onSuccess` line seven times.
+- `muscles.ts` and `equipment.ts` are clones using `request<{data}>` where the rest use `requestData`.
+- A date range's query string is built three ways (`progress.ts` twice by hand, `spanQuery` in `sessions.ts`); a page's `meta` is typed three times.
+- `HomeData.recent_sessions` is typed as `WorkoutSession`, so `HomePage` rebuilds each entry as a `CalendarSession`.
+
+**Recommended.** One key order (`[…, id, language]`) with a `detailOf(id)` prefix in each factory, a `refreshExercises()`, a `Paginated<T>` and a `spanParams()` in `http.ts`, the right type for Home's sessions. Done when no query key is written by hand outside its factory.
+
+### FE-11 One per-user store in localStorage, written twice
+
+**Priority:** low · **Kind:** refactoring, structure · **Found:** 2026-12-16
+
+**What is missing.** The queue of workouts to send (`components/workout/session-storage.ts`) and the preferences waiting (`lib/pending-preferences.ts`) read, write, subscribe to the `storage` event and cache their snapshot with nearly the same code; `draft-storage.ts` repeats the same try/catch a third time, and four modules keep a listener `Set` of their own. `lib/pending-sessions.ts` and `lib/useSyncState.ts` import the queue from `components/workout/`. The online state's subscription is copied in `useSyncState.ts`, `useServerWatch.ts` and `usePrepareWorkouts.ts`.
+
+**Recommended.** `lib/owned-storage.ts` (`readOwned`, `writeOwned`, `createOwnedStore`) and a `useOnline()`; the workouts' queue moved to `lib/` beside the preferences. The storage keys stay as they are, or what phones keep is lost. Done when the two queues share the store and `lib/` imports nothing from `components/`.
+
+### FE-12 Dead code, and C1 behind the code
+
+**Priority:** low · **Kind:** clean-up, docs · **Found:** 2026-12-16
+
+**What is missing.**
+- Never imported: `components/ui/card.tsx`, `components/ui/separator.tsx`; `EmptyState`'s `comingSoon`, never passed, with `ComingSoon.tsx` and `common.comingSoon`; `ExerciseBlock`'s `upcomingId`, always `null`.
+- i18n keys that look unused in the four languages: `app.name`, `app.tagline`, `pages.home.title`, `pages.home.description`, `home.start`, `home.trained`, `workout.start` (checked again before deleting: some keys are built from parts).
+- Exported, used only in their own file: `fetchMuscles`, `fetchEquipment`, `fetchExercisePage`, `exerciseListQuery`, `EXERCISES_PER_PAGE`, `fetchSession`, `fetchPlan` (whose comment says Home uses it), `healthKeys`, `muscleKeys`, `equipmentKeys`, `newSet`, `normalizeSupersets`, `formatSetTarget`, `MERGE_ROUNDS_FROM`, `FIELD_STEPS`, `weightText`.
+- C1: `week-summary.ts` is now `period-summary.ts` (C1.2, C1.4); the folder tree misses `api/progress.ts` and some of `lib/`; C1.2 calls `lib/` framework-free, and nine of its files import `@/api`; C1.6 says only the preferences patch the cache by hand, and history's edit does too; Plans is said to use `ComingSoon`; C1.19.5 says history's edit draws sets with `SetHeader`/`SetRow`, and it copies their classes instead.
+
+**Recommended.** One branch: delete, un-export, correct C1 (history's edit sharing `SetRow`'s column classes, or C1 saying it does not). Done when `make check` passes and C1 names only files that exist.
+
+### FE-13 Workout mode's screen, the editor's props, summary and history
+
+**Priority:** low · **Kind:** refactoring · **Found:** 2026-12-16
+
+**What is missing.**
+- `WorkoutScreen.tsx` (441 lines) holds the reducer's wiring, the resume, saving to the phone, the end-of-rest timer and the announcements beside the header, the run's dots and the footer; `screenDone` repeats the reducer's `skipExercise` check. `ExerciseBlock` and `SupersetRounds` build the same four closures for each `SetRow`.
+- The editor passes `dispatch`, `errorOf`, `unit`, `showRpe`, `defaultRestSeconds` and `language` down four levels (PlanEditor → EditorDays → EditorDay → EditorItem → EditorSet), with the same JSDoc copied at each.
+- Summary and history's detail draw the same stats card; the outcome banners are written three times (Summary, history's detail, Home); `HistoryEditPage` writes `2000` where Summary has `NOTES_MAX`.
+- `ExercisesPage` and `ExercisePicker` both debounce the search with their own `SEARCH_DELAY_MS`; seven pages set a search parameter with `replace: true` by hand.
+
+**Options.**
+- A) A `useWorkoutSession()` hook, `WorkoutHeader`, `RunDots`, `WorkoutFooter` and a `WorkoutSetRow`; an `EditorContext`; a `WorkoutStats` and an `OutcomeBanner`; `useExerciseSearch()` and `useReplaceSearchParam()`.
+- B) Leave them: each is readable, and long is not wrong.
+
+**Recommended.** A piece by piece, when a feature touches that screen anyway; not a branch of its own.
+
+## BE
+
+### BE-14 Logging types and record kinds as loose strings
+
+**Priority:** medium · **Kind:** refactoring, correctness · **Found:** 2026-12-16
+
+**What is missing.** The record kinds (`e1rm`, `most_reps`, `longest`, `fastest`, `heaviest`) are written in `ProgressController::KIND_ORDER`, twice in `FindRecords`' SQL and in `WorkoutSessionController` (`'fastest'`), against the rule of an enum for every closed list ([C2.2](../concepts/C2-backend.md#c22-code-conventions)). The fields each logging type needs are arrays keyed by strings in `SaveSessionRequest`, and "counted in reps" is repeated in `WorkoutSessionController` and in `FindRecords`' SQL. `FindRecords::current()` and `brokenIn()` end with the same `select distinct on`; its static `toArray()` is called four times with an exercise merged by hand.
+
+**Recommended.** A `RecordKind` enum with its order; `requiredFields()`, `optionalFields()` and `countsReps()` on `LoggingType`, the SQL built from them; one private select for the two queries; a `RecordResource`. With [FE-7](#fe-7-each-logging-types-rules-are-written-in-several-places), the frontend's side of the same rules. Done when the kinds and the types appear as literals only in their enums, `ProgressApiTest` and the workouts' tests unchanged.
+
+### BE-15 Progress's queries in the controller
+
+**Priority:** low · **Kind:** refactoring · **Found:** 2026-12-16
+
+**What is missing.** About 150 lines of `ProgressController` build queries (sets per muscle, the exercises and their recent workouts, an exercise's sets, the records' grouping), where controllers stay thin ([C2.2](../concepts/C2-backend.md#c22-code-conventions)). An exercise's history is read two ways, `SessionExercise::doneBy()` in one and `whereHas` in the other, both for `historyEntry()`; the line loading the sets grouped by exercise is the same in `ProgressController` and `FindLastSets`. `FindLastSets`, an action, returns `LoggedSetResource`s, so `WorkoutSessionController` digs into `->resource` and runs one more query to work out the logging type the SQL already had.
+
+**Recommended.** `Actions/Workouts/ExerciseHistory` (the latest N, or since a date, one path through `doneBy()`), a `MuscleSetCounts`, one loader for the sets; `FindLastSets` selecting the logging type and whether a set is timed, and returning plain data. Done when the controller only validates, calls and returns, `ProgressApiTest` unchanged.
+
+### BE-16 The admin panel allows longer texts than a plan file accepts
+
+**Priority:** medium · **Kind:** bug, not reached yet · **Found:** 2026-12-16
+
+**What is missing.** The API and a plan file's import limit an exercise's name to 100 characters, its description to 2000, its steps to 30 of 1000 each and its aliases to 10 (`StoreExerciseRequest::fieldRules()`, used by `ImportPlanRequest`). The panel's form (`ExerciseForm.php`) allows a name of 255 and sets no limit on the rest. `ExportPlan` writes a public exercise's texts as they are, so a plan using one edited past those limits exports a file its own import refuses (422). The library is within them today: longest name 72, at most 24 steps.
+
+**Recommended.** The limits as constants on `Exercise`, as `YOUTUBE_URL_PATTERN` is, read by the Form Request and the panel's fields; a test exporting a plan with an exercise at the limits and importing it back.
+
+### BE-17 Small query helpers and checks written by hand
+
+**Priority:** low · **Kind:** clean-up · **Found:** 2026-12-16
+
+**What is missing.**
+- `started_at` between two moments is written three times (`WorkoutSessionController` twice, `ProgressController`); `span()` is the same in `ListSessionsRequest` and `SessionCalendarRequest`.
+- A public exercise is `whereNull('owner_id')` four times outside the model (Filament's `ExerciseResource`, `ImportPlan`); `PlanController` writes `whereNotNull('finished_at')` beside the `finished()` scope.
+- `/api/home` runs two queries twice: `Plan::suggestedDay()` reads the days again and calls `lastDoneDayId()`, which `HomeSummary` has just done; a workout's page reads its exercises' ids again in `FindRecords::brokenIn()`.
+- `SaveWorkoutSession` checks the owner by hand and throws `AuthorizationException`, beside `WorkoutSessionPolicy`.
+- `WorkoutSession::isOpen()` is used nowhere.
+
+**Recommended.** `startedBetween()` and `public()` scopes, `span()` in `ReadsMoments`, `suggestedDay()` taking what Home has loaded, an `update` rule in the policy, `isOpen()` deleted; one branch, the tests unchanged.
