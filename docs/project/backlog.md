@@ -18,7 +18,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-8 Write a plan in a spreadsheet, and import it](#feat-8-write-a-plan-in-a-spreadsheet-and-import-it)
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
 - [FE](#fe)
-  - [FE-9 The account's defaults are scattered, the signed-in user typed as maybe missing](#fe-9-the-accounts-defaults-are-scattered-the-signed-in-user-typed-as-maybe-missing)
   - [FE-10 The api modules follow different patterns](#fe-10-the-api-modules-follow-different-patterns)
   - [FE-11 One per-user store in localStorage, written twice](#fe-11-one-per-user-store-in-localstorage-written-twice)
   - [FE-12 Dead code, and C1 behind the code](#fe-12-dead-code-and-c1-behind-the-code)
@@ -63,7 +62,7 @@ Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
-Code clean-up, a branch between features, in this order: [FE-9](#fe-9-the-accounts-defaults-are-scattered-the-signed-in-user-typed-as-maybe-missing), [FE-10](#fe-10-the-api-modules-follow-different-patterns), [BE-15](#be-15-progresss-queries-in-the-controller), [FE-11](#fe-11-one-per-user-store-in-localstorage-written-twice), [FE-12](#fe-12-dead-code-and-c1-behind-the-code), [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
+Code clean-up, a branch between features, in this order: [FE-10](#fe-10-the-api-modules-follow-different-patterns), [BE-15](#be-15-progresss-queries-in-the-controller), [FE-11](#fe-11-one-per-user-store-in-localstorage-written-twice), [FE-12](#fe-12-dead-code-and-c1-behind-the-code), [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
 
 ## OPS
 
@@ -155,14 +154,6 @@ Code clean-up, a branch between features, in this order: [FE-9](#fe-9-the-accoun
 **Recommended.** A in phase 2; B until then.
 
 ## FE
-
-### FE-9 The account's defaults are scattered, the signed-in user typed as maybe missing
-
-**Priority:** medium · **Kind:** refactoring · **Found:** 2026-12-16
-
-**What is missing.** `FALLBACK_REST_SECONDS = 90` is defined in `PlanEditor.tsx` and `useStartWorkout.ts`, which `PlanDetailPage` and `WorkoutScreen` import from a hook's file; `user?.default_rest_seconds ?? FALLBACK_REST_SECONDS` appears five times. The countdown, the weight step, the alarm's sound, tone and volume and the unit keep their own fallbacks in `workout-session.ts`, `stepper.ts`, `alarm.ts`, `WorkoutPreferences.tsx`, `api/auth.ts`. Behind `RequireAuth` the user always exists, yet `ProfilePage`, `WorkoutPreferences`, `HistoryEditPage` and `PlanEditorPage` guard against its absence.
-
-**Recommended.** `ACCOUNT_DEFAULTS` in `api/auth.ts` and a `useSignedInUser(): User` that fills a field missing from an older cached user with its default; the screens read from it. Done when each default is written once.
 
 ### FE-10 The api modules follow different patterns
 

@@ -396,6 +396,12 @@ The forms never navigate after signing in, and no screen handles an expired sess
 
 **`fetchCurrentUser` distinguishes errors.** A 401 means "nobody" and returns `null`. No connection or a 5xx stays an error: it says nothing about who is signed in, and must not send anyone to `/login`.
 
+**Behind the guard the user is always there.** `useSignedInUser()` returns a `User`, never `undefined`: `RequireAuth` draws the pages only once it is known, so the screens read `user.default_rest_seconds` with no `?.` and no fallback.
+
+- **The preferences' defaults are written once,** in `ACCOUNT_DEFAULTS` (`api/auth.ts`), the backend's column defaults: unit, rest, weight step, countdown, the timer's sound, tone, tick, volume and vibration, the RPE field. `WEIGHT_STEP_FOR_UNIT` holds the step a unit starts with (2.5 kg, 5 lb).
+- **A user kept by an older version** may lack a preference added since: the cache restored at opening holds it until the server answers. `useCurrentUser()` reads the user through `withDefaults()` (TanStack Query's `select`), so every reader gets each missing field at its default.
+- **The moment a session ends** (signed out, here or on another device), the cache turns `null` and a page may draw once more before `RequireAuth` takes it away: `useSignedInUser()` keeps the last user for that render. Called where there never was a user, outside `RequireAuth`, it throws.
+
 ### C1.13.2 The guards
 
 Guards are parent routes in `src/routes/`.
@@ -527,8 +533,8 @@ So `useUpdatePreferences` is optimistic and never writes an answer into the cach
 
 Tests never call a real server. `src/test/auth-helpers.tsx` provides:
 
-- **`fakeApi({ 'POST /api/auth/login': { status: 200, body: {} } })`**: replaces `fetch` with a table of answers; a function value answers differently per call; `'network'` fails as offline. A key with a query string matches before the bare path.
-- **`renderRoutes(routes, '/login')`**: the real providers around the routes, with a fresh cache.
+- **`fakeApi({ 'POST /api/auth/login': { status: 200, body: {} } })`**: replaces `fetch` with a table of answers; a function value answers differently per call; `'network'` fails as offline. A key with a query string matches before the bare path. `GET /api/user` answers `testUser` unless the table says otherwise (`visitor`, another user, `'network'`).
+- **`renderRoutes(routes, '/login')`**: the real providers around the routes, with a fresh cache. The user the fake API signs in is in the cache from the start, as `RequireAuth` guarantees in the app, so a page drawn without the guard can read `useSignedInUser()`; routes with a guard start empty, since the guard's wait is what they test.
 - **`sentBody(fake, path)`**: the body of the first call to `path` that sent one (a page often reads before it writes).
 - **`ok(data)`**: a 200 wrapped as the backend wraps a resource, `{ data }`; `signedInAs()` is `ok(user)` for `GET /api/user`.
 - **`refresh(queryClient, key)`**: refetches as a later visit would and lets the page draw the answer, for "a refresh that finds no server keeps the data on screen".
@@ -653,7 +659,7 @@ The plan list and a plan's page ([D1.4.6](../design/D1-ui.md#d146-plan-list), [D
 | Route | Page | Made of |
 |---|---|---|
 | `/plans`, `/plans?archived=1` | `PlansPage` | `PlanCard`, `EmptyState`, `ComingSoon`, `ImportPlanButton`; `usePlans()`, `useImportPlan()` |
-| `/plans/:id`, `/plans/:id?day=2` | `PlanDetailPage` | `DayTabs` (a tab per day, or from seven days a menu between ‹ and ›) and Start on one row, `PlanDayView` → `PlanItemRow`, `PlanMenu` (⋯: archive, export, delete with `ConfirmDeleteDialog`); `usePlan()`, `usePlanAction()`, `useExportPlan()`, `useDeletePlan()`, `useCurrentUser()` |
+| `/plans/:id`, `/plans/:id?day=2` | `PlanDetailPage` | `DayTabs` (a tab per day, or from seven days a menu between ‹ and ›) and Start on one row, `PlanDayView` → `PlanItemRow`, `PlanMenu` (⋯: archive, export, delete with `ConfirmDeleteDialog`); `usePlan()`, `usePlanAction()`, `useExportPlan()`, `useDeletePlan()`, `useSignedInUser()` |
 
 ```
 PlanDetailPage                 the card: title, badges, week, Set as active, Edit, ⋯ (PlanMenu), notes
@@ -686,7 +692,7 @@ The open day has **Start Day A – Push**, beside the tabs ([C1.17](#c117-workou
 - **Wrapped between parts only:** `SummaryParts` draws the line with each part, and the "·" after it, in a `whitespace-nowrap` span, so a narrow row (the editor's on a phone, beside an exercise's photo in workout mode) breaks at a " · ", never inside "90 sec". The plan's page, the editor and workout mode use it.
 - **Warm-ups never count** in the line or the day's set count ([D2.8](../design/D2-decisions.md#d28-workout-rules)): `workingSets()` (`lib/set-rules.ts`) drops them.
 - **Units from `Intl`:** `formatSeconds()` and `formatDistance()` (`lib/format.ts`) use `style: 'unit'`, so each language writes its own ("90 s", "90 sec", "90 Sek."). A time target past a minute that is not whole minutes is a clock, "1 × 14:30" (`durationText()`, [C1.17.10](#c11710-times-up-next-how-to-do-it)); rests stay in seconds. Weights go through `weightIn()` (`lib/units.ts`, 1 lb = 0.45359237 kg) and `formatWeight()`.
-- **User settings:** an exercise without its own rest shows `default_rest_seconds` (`useCurrentUser()`); weights follow `weight_unit` (`useWeightUnit()`, kilograms until the user is loaded).
+- **User settings:** an exercise without its own rest shows `default_rest_seconds` (`useSignedInUser()`); weights follow `weight_unit` (`useWeightUnit()`).
 - **Supersets:** `groupSupersets()` splits a day into runs in order: neighbours with the same `superset_group` form one run. The backend guarantees neighbours ([C2.5.6](C2-backend.md#c256-validating-nested-data)), so a run is the whole superset. It renders as `<section aria-label="Superset">`: the label carries what the lime bar shows.
 
 ### C1.15.3 Tabs whose state is in the address
@@ -1083,7 +1089,7 @@ useEffect(() => {
 ```
 
   A new rest or ±15 s is a new `session.rest` object, so the old timer is cleared. Checking `left === 0` on each tick instead would set state synchronously in an effect.
-- **The sound** is synthesised with Web Audio (`lib/alarm.ts`), so there is no file to download or keep offline. A small synth plays **notes**, each a few partials (a marimba's are the fundamental and fast-dying high ones, a bell's not multiples of it) with a soft attack and an exponential decay, sometimes through a low-pass filter or sliding in pitch, and a **knock**, band-passed noise over a short pitched body, for the wood block. `TONES` (12, for `timer_tone`) and `TICKS` (5 tick-and-start pairs, for `timer_tick`) are written with them; the first of each, the two 880 Hz beeps and the 660 Hz tick, are the app's first sounds. Everything plays at `timer_volume` of a 0.5 gain (50 % is the old 0.25; louder, a sine clips). **Vibration** is `navigator.vibrate()` with each tone's pattern, ignored by iPhones. `alarmOptions(user)` reads the five preferences, with the defaults for a user kept on the phone from before the choice. Tests play them through `fakeAudio()` (`src/test/audio-helpers.ts`), which records each note's pitch and gain.
+- **The sound** is synthesised with Web Audio (`lib/alarm.ts`), so there is no file to download or keep offline. A small synth plays **notes**, each a few partials (a marimba's are the fundamental and fast-dying high ones, a bell's not multiples of it) with a soft attack and an exponential decay, sometimes through a low-pass filter or sliding in pitch, and a **knock**, band-passed noise over a short pitched body, for the wood block. `TONES` (12, for `timer_tone`) and `TICKS` (5 tick-and-start pairs, for `timer_tick`) are written with them; the first of each, the two 880 Hz beeps and the 660 Hz tick, are the app's first sounds. Everything plays at `timer_volume` of a 0.5 gain (50 % is the old 0.25; louder, a sine clips). **Vibration** is `navigator.vibrate()` with each tone's pattern, ignored by iPhones. `alarmOptions(user)` reads the five preferences (a user kept from before one existed has it at its default, [C1.13.1](#c1131-the-one-idea-who-is-signed-in-is-server-data)); with no user, Profile's previews, a new account's. Tests play them through `fakeAudio()` (`src/test/audio-helpers.ts`), which records each note's pitch and gain.
 - **The screen stays on** (`useWakeLock`). The browser drops the lock when the page is hidden, so the hook re-requests it on `visibilitychange`.
 
 ### C1.17.5 The queue of workouts to send
@@ -1182,7 +1188,7 @@ stopwatchSeconds(stopwatch, now)   // (now or paused_at) − started_at − paus
 ```
 
 - **Persisted with the workout,** so screen-off, app restart or reload lose nothing, the countdown included.
-- **The countdown is a start in the future:** ▶ stores `started_at` the user's `countdown_seconds` ahead (`FALLBACK_COUNTDOWN_SECONDS`, 5, until the account is read; 0 starts at once), time to put the phone down and get into position. The screen passes it in the action, so the reducer reads no account. No extra field: the count simply has not begun. **Start now** (`skipCountdown`) moves the start to the moment of the tap.
+- **The countdown is a start in the future:** ▶ stores `started_at` the user's `countdown_seconds` ahead (5 for a new account; 0 starts at once), time to put the phone down and get into position. The screen passes it in the action, so the reducer reads no account. No extra field: the count simply has not begun. **Start now** (`skipCountdown`) moves the start to the moment of the tap.
 - **The set by id,** not by index: exercises can be added meanwhile, and `findSet(session, id)` locates it.
 - **The target** is the set's `seconds` when ▶ is tapped (the plan's target or last time's): where a hold ends, a time to beat for reps done as fast as possible (C1.17.9). Empty, there is none, and a hold counts up until Stop.
 - **A hold stops at its target** and writes it: `stopStopwatch` caps a hold's seconds at the target (`isForTime()` false), so a stop that comes late (a timer fired with the screen off, the app reopened after it) still writes 30, not 34. A race is never capped: past the time to beat is the result.

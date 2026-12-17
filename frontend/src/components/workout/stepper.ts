@@ -7,6 +7,7 @@
  * typing and tapping can be mixed freely.
  */
 import { formatNumber } from '@/lib/format'
+import { ACCOUNT_DEFAULTS } from '@/api/auth'
 import { parseDecimal } from '@/lib/units'
 import type { SetField } from './workout-session'
 
@@ -21,19 +22,16 @@ export const FIELD_STEPS: Record<Exclude<SetField, 'weight'>, number> = {
   meters: 10,
 }
 
-/** The weight step when the user's setting is missing or does not read. */
-export const FALLBACK_WEIGHT_STEP = 2.5
-
 /**
  * How much one tap of − or + moves a field.
- * @param weightStep the user's `weight_step`, as the API sends it ("2.50"),
- *   or undefined while the user is loading
+ * @param weightStep the user's `weight_step`, as the API sends it ("2.50")
  */
-export function fieldStep(field: SetField, weightStep: string | undefined): number {
+export function fieldStep(field: SetField, weightStep: string): number {
   if (field !== 'weight') return FIELD_STEPS[field]
-  // "2.50" → 2.5; a missing, zero or unreadable step falls back to 2.5
+  // "2.50" → 2.5; a zero or unreadable step, which would freeze the
+  // buttons, falls back to the account's default
   const step = Number(weightStep)
-  return Number.isFinite(step) && step > 0 ? step : FALLBACK_WEIGHT_STEP
+  return Number.isFinite(step) && step > 0 ? step : Number(ACCOUNT_DEFAULTS.weight_step)
 }
 
 /**

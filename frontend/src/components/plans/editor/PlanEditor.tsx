@@ -14,7 +14,7 @@ import { Save, Undo2 } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { useCurrentUser, useWeightUnit } from '@/api/auth'
+import { useSignedInUser, useWeightUnit } from '@/api/auth'
 import type { Exercise } from '@/api/exercises'
 import type { PlanInput, PlanSaved } from '@/api/plans'
 import { FormActions } from '@/components/FormActions'
@@ -26,12 +26,6 @@ import { clearDraft, loadDraft, storeDraft } from '../draft-storage'
 import { dayName, draftField, draftReducer, toPlanInput, validateDraft, type DraftErrors, type PlanDraft } from '../plan-draft'
 import { EditorDays } from './EditorDays'
 import { EditorOverview } from './EditorOverview'
-
-/**
- * The user's rest when an exercise sets none and the user is not loaded
- * yet: the backend's own default (users.default_rest_seconds).
- */
-const FALLBACK_REST_SECONDS = 90
 
 /**
  * An error in a day's exercises ("days.2.items.0.sets.1.reps"), capturing the
@@ -89,14 +83,14 @@ interface PlanEditorProps {
 
 export function PlanEditor({ initial, storageKey, adding, save, onSaved, submitLabel, cancelTo }: PlanEditorProps) {
   const { t, i18n } = useTranslation()
-  const { data: user } = useCurrentUser()
+  const user = useSignedInUser()
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
   const unit = useWeightUnit()
-  const defaultRestSeconds = user?.default_rest_seconds ?? FALLBACK_REST_SECONDS
+  const defaultRestSeconds = user.default_rest_seconds
   // Whether the sets show the RPE field: a preference of Profile, off by default
-  const showRpe = user?.show_rpe ?? false
+  const showRpe = user.show_rpe
 
   // Read once, when the editor opens
   const [kept] = useState(() => loadDraft(storageKey))

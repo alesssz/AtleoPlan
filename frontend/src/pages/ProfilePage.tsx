@@ -8,7 +8,7 @@ import { ExternalLink, Languages, Palette, Server, ShieldCheck, UserRound } from
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
-import { useCurrentUser } from '@/api/auth'
+import { useSignedInUser } from '@/api/auth'
 import { FillTabsList, FillTabsTrigger } from '@/components/FillTabs'
 import { LanguageSelect } from '@/components/LanguageSelect'
 import { PageHeader } from '@/components/PageHeader'
@@ -38,8 +38,7 @@ export function ProfilePage() {
   const { t, i18n } = useTranslation()
   const languageId = useId()
   const themeId = useId()
-  // RequireAuth has waited for it; `?.` below only reassures TypeScript
-  const { data: user } = useCurrentUser()
+  const user = useSignedInUser()
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = tabFrom(searchParams.get('tab'))
   const labels: Record<ProfileTab, string> = {
@@ -70,8 +69,8 @@ export function ProfilePage() {
             </div>
           </div>
           <div className="relative min-w-0 flex-1">
-            <p className="truncate font-heading text-xl font-extrabold tracking-tight sm:text-2xl">{user?.name}</p>
-            <p className="mt-1 truncate text-sm text-muted-foreground">{user?.email}</p>
+            <p className="truncate font-heading text-xl font-extrabold tracking-tight sm:text-2xl">{user.name}</p>
+            <p className="mt-1 truncate text-sm text-muted-foreground">{user.email}</p>
           </div>
           <SignOutButton className="relative" />
         </section>
@@ -105,7 +104,7 @@ export function ProfilePage() {
           </TabsContent>
 
           <TabsContent value="account" className="text-base">
-            {user && <SignInMethods user={user} />}
+            <SignInMethods user={user} />
           </TabsContent>
 
           <TabsContent value="about" className="flex flex-col gap-6 text-base">
@@ -116,7 +115,7 @@ export function ProfilePage() {
             </SettingGroup>
             {/* Admins only. The panel is Laravel's, not a route of the app:
                 a plain <a>, in a new tab, so the app stays where it was */}
-            {user?.admin_url && (
+            {user.admin_url && (
               <SettingGroup title={t('profile.adminTitle')}>
                 <SettingRow icon={ShieldCheck} label={t('profile.adminPanel')} description={t('profile.adminHint')}>
                   <Button asChild variant="outline">

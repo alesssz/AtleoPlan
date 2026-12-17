@@ -7,17 +7,11 @@ import { onlineManager, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { useCurrentUser, useWeightUnit } from '@/api/auth'
+import { useSignedInUser, useWeightUnit } from '@/api/auth'
 import { planQuery, type Plan, type PlanDay } from '@/api/plans'
 import { lastSetsQuery, type LastSets } from '@/api/sessions'
 import { storeActiveSession } from './session-storage'
 import { startFreeSession, startSession, type ActiveSession } from './workout-session'
-
-/**
- * The user's rest when an exercise sets none and the user is not loaded
- * yet: the backend's own default (users.default_rest_seconds).
- */
-export const FALLBACK_REST_SECONDS = 90
 
 export interface StartWorkout {
   /** True from the tap until workout mode opens. */
@@ -37,12 +31,11 @@ export function useStartWorkout(): StartWorkout {
   const { i18n } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  // Already cached: RequireAuth asked before any page opened
-  const { data: user } = useCurrentUser()
+  const user = useSignedInUser()
   const [starting, setStarting] = useState(false)
   const [failed, setFailed] = useState(false)
   const unit = useWeightUnit()
-  const defaultRestSeconds = user?.default_rest_seconds ?? FALLBACK_REST_SECONDS
+  const defaultRestSeconds = user.default_rest_seconds
 
   function open(session: ActiveSession) {
     storeActiveSession(session)

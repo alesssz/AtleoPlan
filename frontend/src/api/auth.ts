@@ -7,6 +7,7 @@
  * change it, and the screens follow.
  */
 import { useMutation, useQuery, useQueryClient, type QueryClient, type UseQueryResult } from '@tanstack/react-query'
+import { useState } from 'react'
 import type { Language } from '@/i18n/languages'
 import type { TimerTick, TimerTone } from '@/lib/alarm'
 import { ApiError, ensureCsrfCookie, request } from '@/lib/http'
@@ -53,6 +54,41 @@ export interface User {
   countdown_seconds: number
   /** Whether the plan editor shows the RPE field. */
   show_rpe: boolean
+}
+
+/**
+ * The weight step a unit starts with: 2.5 kg, or 5 lb (2.5 lb is less than
+ * half of 2.5 kg, too fine a step for most gyms). Two decimals, as the
+ * account holds it.
+ */
+export const WEIGHT_STEP_FOR_UNIT: Record<User['weight_unit'], string> = { kg: '2.50', lb: '5.00' }
+
+/**
+ * A new account's preferences, the backend's column defaults (users table):
+ * a change there is a change here. The app reads them only for a field a
+ * user lacks, one kept on the phone by a version from before the field.
+ */
+export const ACCOUNT_DEFAULTS = {
+  weight_unit: 'kg',
+  default_rest_seconds: 90,
+  weight_step: WEIGHT_STEP_FOR_UNIT.kg,
+  timer_sound: true,
+  timer_tone: 'beeps',
+  timer_tick: 'beep',
+  timer_volume: 50,
+  timer_vibration: true,
+  countdown_seconds: 5,
+  show_rpe: false,
+} as const satisfies Partial<User>
+
+/** A user with every preference it lacks at its default. */
+export function withDefaults(user: User): User {
+  return { ...ACCOUNT_DEFAULTS, ...user }
+}
+
+/** One function for good, so that TanStack Query runs it again only when the user changes. */
+function selectUser(user: User | null): User | null {
+  return user && withDefaults(user)
 }
 
 export interface SignInData {
@@ -129,17 +165,40 @@ async function refreshCurrentUser(queryClient: QueryClient): Promise<void> {
   await queryClient.fetchQuery({ queryKey: authKeys.user, queryFn: () => fetchCurrentUser(), staleTime: 0 })
 }
 
-/** `data`: the User, null for a visitor, undefined while loading. */
+/**
+ * `data`: the User, null for a visitor, undefined while loading. Read with
+ * its defaults: the cache restored at opening may hold a user saved before
+ * a preference existed, and the server's answer only replaces it later.
+ */
 export function useCurrentUser() {
   return useQuery({
     queryKey: authKeys.user,
     queryFn: ({ signal }) => fetchCurrentUser(signal),
+    select: selectUser,
   })
 }
 
-/** Kilograms, a new account's unit, until the user is loaded. */
+/**
+ * The signed-in user, for the screens behind RequireAuth, which renders
+ * them only once the user is known.
+ *
+ * When the user turns null (the session ended on another device, or here),
+ * a screen may draw once more before RequireAuth takes it away: it keeps the
+ * last user for that moment rather than break.
+ * @throws Error when there never was a user: a screen outside RequireAuth
+ */
+export function useSignedInUser(): User {
+  const user = useCurrentUser().data
+  const [kept, setKept] = useState(user)
+  if (user && user !== kept) setKept(user)
+  const shown = user ?? kept
+  if (!shown) throw new Error('useSignedInUser() outside RequireAuth')
+  return shown
+}
+
+/** The signed-in user's weight unit. */
 export function useWeightUnit(): User['weight_unit'] {
-  return useCurrentUser().data?.weight_unit ?? 'kg'
+  return useSignedInUser().weight_unit
 }
 
 /**

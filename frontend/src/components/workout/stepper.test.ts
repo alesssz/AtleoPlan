@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FALLBACK_WEIGHT_STEP, fieldStep, stepValue } from './stepper'
+import { fieldStep, stepValue } from './stepper'
 
 describe('fieldStep', () => {
   it('moves the weight by the user\'s step, the others by a fixed one', () => {
@@ -10,10 +10,9 @@ describe('fieldStep', () => {
     expect(fieldStep('meters', '2.50')).toBe(10)
   })
 
-  it('falls back to 2.5 when the setting is missing, zero or unreadable', () => {
-    expect(fieldStep('weight', undefined)).toBe(FALLBACK_WEIGHT_STEP)
-    expect(fieldStep('weight', '0.00')).toBe(FALLBACK_WEIGHT_STEP)
-    expect(fieldStep('weight', 'abc')).toBe(FALLBACK_WEIGHT_STEP)
+  it('falls back to the account\'s default, 2.5, when the setting is zero or unreadable', () => {
+    expect(fieldStep('weight', '0.00')).toBe(2.5)
+    expect(fieldStep('weight', 'abc')).toBe(2.5)
   })
 })
 

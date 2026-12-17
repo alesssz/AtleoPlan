@@ -357,13 +357,6 @@ export function restLeft(session: ActiveSession, now: Date): number {
 }
 
 /**
- * The seconds between ▶ and the start of the count when the account says
- * nothing yet: the backend's own default (users.countdown_seconds). Time to
- * put the phone down and get into position, which is not work.
- */
-export const FALLBACK_COUNTDOWN_SECONDS = 5
-
-/**
  * The seconds left before a stopwatch starts counting, rounded up ("5, 4, 3…");
  * 0 once it counts. ▶ stores a start in the future, so the countdown is kept
  * with the workout like the count itself. A countdown paused with the workout
