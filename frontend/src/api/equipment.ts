@@ -4,7 +4,7 @@
  * only with a backend release.
  */
 import { useQuery } from '@tanstack/react-query'
-import { request } from '@/lib/http'
+import { requestData } from '@/lib/http'
 
 export interface Equipment {
   id: number
@@ -20,9 +20,8 @@ export const equipmentKeys = {
 
 const FIXED_LIST_STALE_TIME_MS = 60 * 60 * 1000
 
-export async function fetchEquipment(signal?: AbortSignal): Promise<Equipment[]> {
-  const answer = await request<{ data: Equipment[] }>('/api/equipment', { signal })
-  return answer.data
+export function fetchEquipment(signal?: AbortSignal): Promise<Equipment[]> {
+  return requestData<Equipment[]>('/api/equipment', { signal })
 }
 
 export function useEquipment(language: string) {

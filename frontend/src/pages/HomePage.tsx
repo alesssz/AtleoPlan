@@ -33,8 +33,6 @@ export function HomePage() {
   // Dropped when the banner deletes it, so Start works again
   const [active, setActive] = useState(loadActiveSession)
   const ended = (useLocation().state as Partial<WorkoutEndState> | null)?.workout
-  // This month's workouts, for the calendar
-  const recent = (data?.recent_sessions ?? []).map(session => ({ ...session, duration_seconds: session.duration_seconds ?? null, plan_day_id: session.plan_day_id ?? null }))
 
   return (
     <>
@@ -124,7 +122,7 @@ export function HomePage() {
             </section>
           </div>
 
-          <TrainingCalendar recent={recent} />
+          <TrainingCalendar recent={data?.recent_sessions ?? []} />
         </div>
 
         <RecentRecords />

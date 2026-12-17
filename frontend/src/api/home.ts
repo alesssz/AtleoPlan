@@ -4,7 +4,7 @@
  */
 import { useQuery } from '@tanstack/react-query'
 import type { PlanSummary } from '@/api/plans'
-import type { WorkoutSession } from '@/api/sessions'
+import type { CalendarSession, WorkoutSession } from '@/api/sessions'
 import { requestData } from '@/lib/http'
 
 export interface HomeDay {
@@ -23,6 +23,12 @@ export interface HomeLastDay {
   finished_at: string | null
 }
 
+/**
+ * A workout of Home's month, as GET /api/sessions sends it: its resource
+ * always has the two fields the calendar needs.
+ */
+export type HomeSession = WorkoutSession & Pick<CalendarSession, 'duration_seconds' | 'plan_day_id'>
+
 export interface HomeData {
   /** Without its days. */
   active_plan: PlanSummary | null
@@ -33,7 +39,7 @@ export interface HomeData {
   /** A workout the server has but that was never finished. */
   open_session: WorkoutSession | null
   /** Finished in the last 32 days, newest first, with totals: enough for this month in any time zone. */
-  recent_sessions: WorkoutSession[]
+  recent_sessions: HomeSession[]
 }
 
 export const homeKeys = {

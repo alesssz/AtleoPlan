@@ -18,7 +18,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-8 Write a plan in a spreadsheet, and import it](#feat-8-write-a-plan-in-a-spreadsheet-and-import-it)
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
 - [FE](#fe)
-  - [FE-10 The api modules follow different patterns](#fe-10-the-api-modules-follow-different-patterns)
   - [FE-11 One per-user store in localStorage, written twice](#fe-11-one-per-user-store-in-localstorage-written-twice)
   - [FE-12 Dead code, and C1 behind the code](#fe-12-dead-code-and-c1-behind-the-code)
   - [FE-13 Workout mode's screen, the editor's props, summary and history](#fe-13-workout-modes-screen-the-editors-props-summary-and-history)
@@ -62,7 +61,7 @@ Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
-Code clean-up, a branch between features, in this order: [FE-10](#fe-10-the-api-modules-follow-different-patterns), [BE-15](#be-15-progresss-queries-in-the-controller), [FE-11](#fe-11-one-per-user-store-in-localstorage-written-twice), [FE-12](#fe-12-dead-code-and-c1-behind-the-code), [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
+Code clean-up, a branch between features, in this order: [BE-15](#be-15-progresss-queries-in-the-controller), [FE-11](#fe-11-one-per-user-store-in-localstorage-written-twice), [FE-12](#fe-12-dead-code-and-c1-behind-the-code), [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
 
 ## OPS
 
@@ -154,19 +153,6 @@ Code clean-up, a branch between features, in this order: [FE-10](#fe-10-the-api-
 **Recommended.** A in phase 2; B until then.
 
 ## FE
-
-### FE-10 The api modules follow different patterns
-
-**Priority:** low · **Kind:** refactoring, consistency · **Found:** 2026-12-16
-
-**What is missing.**
-- `exerciseKeys.detail` is `[…, language, id]`, plans' and sessions' `[…, id, language]`; hence the predicate at `exercises.ts` that removes an exercise's details, and the keys written as literals in `plans.ts` and `sessions.ts` (`forgetWorkout`).
-- Plans have `refreshPlans()`, sessions `refreshWorkouts()`, exercises the same `onSuccess` line seven times.
-- `muscles.ts` and `equipment.ts` are clones using `request<{data}>` where the rest use `requestData`.
-- A date range's query string is built three ways (`progress.ts` twice by hand, `spanQuery` in `sessions.ts`); a page's `meta` is typed three times.
-- `HomeData.recent_sessions` is typed as `WorkoutSession`, so `HomePage` rebuilds each entry as a `CalendarSession`.
-
-**Recommended.** One key order (`[…, id, language]`) with a `detailOf(id)` prefix in each factory, a `refreshExercises()`, a `Paginated<T>` and a `spanParams()` in `http.ts`, the right type for Home's sessions. Done when no query key is written by hand outside its factory.
 
 ### FE-11 One per-user store in localStorage, written twice
 

@@ -87,11 +87,12 @@ export interface Plan extends PlanFields {
   days: PlanDay[]
 }
 
-/** `all` covers every list and every plan. */
+/** `all` covers every list and every plan; `detailOf` every language of one plan. */
 export const planKeys = {
   all: ['plans'] as const,
   list: (archived: boolean) => ['plans', 'list', archived] as const,
-  detail: (id: string, language: string) => ['plans', 'detail', id, language] as const,
+  detailOf: (id: string) => ['plans', 'detail', id] as const,
+  detail: (id: string, language: string) => [...planKeys.detailOf(id), language] as const,
 }
 
 /** A handful of plans: one answer, no pages. */
@@ -286,8 +287,7 @@ export function useDeletePlan(id: string) {
   return useMutation({
     mutationFn: () => request<void>(`/api/plans/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
-      // A prefix of every cached copy, in any language
-      queryClient.removeQueries({ queryKey: ['plans', 'detail', id] })
+      queryClient.removeQueries({ queryKey: planKeys.detailOf(id) })
       return refreshPlans(queryClient)
     },
   })

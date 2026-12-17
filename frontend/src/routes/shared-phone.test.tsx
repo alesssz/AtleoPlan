@@ -7,8 +7,8 @@ import { onlineManager } from '@tanstack/react-query'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { User } from '@/api/auth'
-import type { HomeData } from '@/api/home'
+import { authKeys, type User } from '@/api/auth'
+import { homeKeys, type HomeData } from '@/api/home'
 import type { SessionInput } from '@/api/sessions'
 import { addPending, storeActiveSession } from '@/components/workout/session-storage'
 import { startFreeSession } from '@/components/workout/workout-session'
@@ -125,13 +125,13 @@ describe('a phone shared by two accounts', () => {
     })
     const { queryClient } = renderRoutes(routes, '/')
     expect(await screen.findByRole('button', { name: 'Start a free workout' })).toBeInTheDocument()
-    expect(queryClient.getQueryData(['home'])).toBeDefined()
+    expect(queryClient.getQueryData(homeKeys.all)).toBeDefined()
 
     // Signed out on another device: the next read of the user finds nobody
     who = null
-    await act(() => queryClient.invalidateQueries({ queryKey: ['user'] }))
+    await act(() => queryClient.invalidateQueries({ queryKey: authKeys.user }))
 
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
-    expect(queryClient.getQueryData(['home'])).toBeUndefined()
+    expect(queryClient.getQueryData(homeKeys.all)).toBeUndefined()
   })
 })

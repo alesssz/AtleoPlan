@@ -173,9 +173,27 @@ export async function requestData<T>(path: string, options?: RequestOptions): Pr
   return (await request<{ data: T }>(path, options)).data
 }
 
+/** A page of a Laravel paginated resource; its `links` are not used. */
+export interface Paginated<T> {
+  data: T[]
+  meta: { current_page: number, last_page: number, total: number }
+}
+
 /** getNextPageParam of a Laravel paginated list: none after the last page. */
-export function nextPageOf(last: { meta: { current_page: number, last_page: number } }): number | undefined {
+export function nextPageOf(last: Paginated<unknown>): number | undefined {
   return last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined
+}
+
+/**
+ * A span's ends as query parameters, `from` and `to`, each left out when
+ * open. They are the device's midnights, sent in UTC: the server has no idea
+ * where the user's day begins.
+ */
+export function spanParams(span: { from?: Date | null, to?: Date | null }): URLSearchParams {
+  const params = new URLSearchParams()
+  if (span.from) params.set('from', span.from.toISOString())
+  if (span.to) params.set('to', span.to.toISOString())
+  return params
 }
 
 /**

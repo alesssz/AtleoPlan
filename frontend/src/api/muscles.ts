@@ -4,7 +4,7 @@
  * fresh for an hour.
  */
 import { useQuery } from '@tanstack/react-query'
-import { request } from '@/lib/http'
+import { requestData } from '@/lib/http'
 
 export interface Muscle {
   id: number
@@ -21,9 +21,8 @@ export const muscleKeys = {
 
 const FIXED_LIST_STALE_TIME_MS = 60 * 60 * 1000
 
-export async function fetchMuscles(signal?: AbortSignal): Promise<Muscle[]> {
-  const answer = await request<{ data: Muscle[] }>('/api/muscles', { signal })
-  return answer.data
+export function fetchMuscles(signal?: AbortSignal): Promise<Muscle[]> {
+  return requestData<Muscle[]>('/api/muscles', { signal })
 }
 
 export function useMuscles(language: string) {

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { fakeApi, ok } from '@/test/auth-helpers'
 import { testExercise } from '@/test/exercise-helpers'
-import { exerciseKeys, useCreateExercise, useDeleteExercisePhoto, useUpdateExercise } from './exercises'
+import { exerciseKeys, useCreateExercise, useDeleteExercise, useDeleteExercisePhoto, useUpdateExercise } from './exercises'
 import { planKeys } from './plans'
 import { progressKeys } from './progress'
 import { sessionKeys } from './sessions'
@@ -23,7 +23,7 @@ function setUp() {
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   )
   const stale = (key: readonly unknown[]) => queryClient.getQueryState(key)?.isInvalidated
-  return { keys, stale, wrapper }
+  return { keys, queryClient, stale, wrapper }
 }
 
 describe('a change to an exercise', () => {
@@ -39,6 +39,21 @@ describe('a change to an exercise', () => {
     expect(stale(keys.plan)).toBe(true)
     expect(stale(keys.workout)).toBe(true)
     expect(stale(keys.progress)).toBe(true)
+  })
+
+  it('drops a deleted exercise in every language, and no other', async () => {
+    fakeApi({})
+    const { keys, queryClient, wrapper } = setUp()
+    queryClient.setQueryData(exerciseKeys.detail(7, 'it'), {})
+    queryClient.setQueryData(exerciseKeys.detail(70, 'en'), {})
+    const { result } = renderHook(() => useDeleteExercise(7), { wrapper })
+
+    act(() => result.current.mutate())
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(queryClient.getQueryData(keys.exercise)).toBeUndefined()
+    expect(queryClient.getQueryData(exerciseKeys.detail(7, 'it'))).toBeUndefined()
+    expect(queryClient.getQueryData(exerciseKeys.detail(70, 'en'))).toBeDefined()
   })
 
   it('refreshes them when one of its photos goes', async () => {
