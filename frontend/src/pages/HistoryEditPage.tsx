@@ -10,7 +10,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
-import { useCurrentUser } from '@/api/auth'
+import { useWeightUnit } from '@/api/auth'
 import { refreshWorkouts, sessionKeys, useSession, type SessionDetail, type SessionWithLastSets } from '@/api/sessions'
 import { FeelingPicker } from '@/components/history/FeelingPicker'
 import { addedSet, editedDetail, editFrom, editProblems, editToInput, MAX_SETS, withPending, type EditExercise, type WorkoutEdit } from '@/components/history/workout-edit'
@@ -44,9 +44,9 @@ export function HistoryEditPage() {
   const id = useParams().id ?? ''
   const workout = useSession(id, i18n.language)
   const shown = shownData(workout)
-  const { data: user } = useCurrentUser()
+  const unit = useWeightUnit()
 
-  if (workout.isPending || !user) {
+  if (workout.isPending) {
     return (
       <Loading label={t('history.loadingOne')}>
         <Skeleton className="h-8 w-2/3" />
@@ -60,7 +60,7 @@ export function HistoryEditPage() {
   }
 
   // Keyed: another workout's page starts from its own values
-  return <WorkoutEditor key={shown.session.id} session={withPending(shown.session)} unit={user.weight_unit} />
+  return <WorkoutEditor key={shown.session.id} session={withPending(shown.session)} unit={unit} />
 }
 
 interface WorkoutEditorProps {

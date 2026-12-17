@@ -11,7 +11,7 @@
 import { BellRing, Gauge, Hourglass, ListOrdered, Play, SlidersHorizontal, Timer, Vibrate, Volume1, Volume2, Weight } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useCurrentUser, useUpdatePreferences, type User } from '@/api/auth'
+import { useSignedInUser, useUpdatePreferences, WEIGHT_STEP_FOR_UNIT, type User } from '@/api/auth'
 import { AppSelect } from '@/components/AppSelect'
 import { SettingGroup } from '@/components/SettingGroup'
 import { SettingRow } from '@/components/SettingRow'
@@ -39,12 +39,6 @@ const STEP_CHOICES: Record<WeightUnit, number[]> = {
   lb: [1, 2.5, 5, 10],
 }
 
-/**
- * The step a unit starts with when the unit changes: 2.5 kg, or 5 lb (2.5 lb
- * is less than half of 2.5 kg, too fine a step for most gyms).
- */
-const DEFAULT_STEP: Record<WeightUnit, number> = { kg: 2.5, lb: 5 }
-
 /** Two decimals, as the account holds it, so the Select finds it: 5 → "5.00". */
 function stepValue(step: number): string {
   return step.toFixed(2)
@@ -61,7 +55,7 @@ function withCurrent(choices: number[], current: number): number[] {
 export function WorkoutPreferences() {
   const { t, i18n } = useTranslation()
   const language = i18n.language
-  const { data: user } = useCurrentUser()
+  const user = useSignedInUser()
   const updatePreferences = useUpdatePreferences()
   // The unit is locked while a workout is in progress on this phone
   const [busy] = useState(() => loadActiveSession() !== null)
@@ -73,7 +67,6 @@ export function WorkoutPreferences() {
   const vibrationId = useId()
   const rpeId = useId()
 
-  if (!user) return null
   const unit = user.weight_unit
   const step = Number(user.weight_step)
 
@@ -83,7 +76,7 @@ export function WorkoutPreferences() {
    */
   function changeUnit(next: WeightUnit) {
     if (next === unit) return
-    updatePreferences.mutate({ weight_unit: next, weight_step: stepValue(DEFAULT_STEP[next]) })
+    updatePreferences.mutate({ weight_unit: next, weight_step: WEIGHT_STEP_FOR_UNIT[next] })
   }
 
   return (
@@ -164,9 +157,9 @@ function ToneRows({ user }: { user: User }) {
   // The slider's position while it moves: saved once it rests, rather than a
   // request for every step
   const [moving, setMoving] = useState<number | null>(null)
-  const tone = user.timer_tone ?? 'beeps'
-  const tick = user.timer_tick ?? 'beep'
-  const volume = moving ?? user.timer_volume ?? 50
+  const tone = user.timer_tone
+  const tick = user.timer_tick
+  const volume = moving ?? user.timer_volume
 
   useEffect(() => {
     if (moving === null) return

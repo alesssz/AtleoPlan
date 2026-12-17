@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fakeApi, signedInAs, testUser, visitor } from '@/test/auth-helpers'
-import { authKeys, fetchCurrentUser, useUpdatePreferences, type User } from './auth'
+import { ACCOUNT_DEFAULTS, authKeys, fetchCurrentUser, useCurrentUser, useSignedInUser, useUpdatePreferences, type User } from './auth'
 
 /** A cache already holding the signed-in user, and its wrapper. */
 function setUp(user: User) {
@@ -38,6 +38,51 @@ describe('fetchCurrentUser', () => {
     fakeApi({ 'GET /api/user': 'network' })
 
     await expect(fetchCurrentUser()).rejects.toMatchObject({ status: 0 })
+  })
+})
+
+describe('the signed-in user', () => {
+  it('fills a preference a user kept from an older version lacks with its default', () => {
+    // Saved on the phone before the countdown and the tones existed
+    const older: Partial<User> = { ...testUser, default_rest_seconds: 120 }
+    delete older.countdown_seconds
+    delete older.timer_tone
+    const { wrapper } = setUp(older as User)
+
+    const { result } = renderHook(() => useSignedInUser(), { wrapper })
+
+    expect(result.current.countdown_seconds).toBe(ACCOUNT_DEFAULTS.countdown_seconds)
+    expect(result.current.timer_tone).toBe(ACCOUNT_DEFAULTS.timer_tone)
+    // Its own values stay
+    expect(result.current.default_rest_seconds).toBe(120)
+  })
+
+  it('keeps the same object while the user does not change, so effects that depend on it do not run again', () => {
+    const { wrapper } = setUp(testUser)
+
+    const { result, rerender } = renderHook(() => useCurrentUser().data, { wrapper })
+    const first = result.current
+    rerender()
+
+    expect(result.current).toBe(first)
+  })
+
+  it('keeps the last user for the moment the session ends, before RequireAuth takes the screen away', () => {
+    const { queryClient, wrapper } = setUp(testUser)
+    const { result } = renderHook(() => useSignedInUser(), { wrapper })
+
+    act(() => queryClient.setQueryData(authKeys.user, null))
+
+    expect(result.current.id).toBe(testUser.id)
+  })
+
+  it('refuses to answer with no user: a screen outside RequireAuth', () => {
+    const { wrapper } = setUp(null as unknown as User)
+    // React reports the error thrown while rendering, which is the point here
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    expect(() => renderHook(() => useSignedInUser(), { wrapper })).toThrow('outside RequireAuth')
+    quiet.mockRestore()
   })
 })
 

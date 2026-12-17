@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
-import { useCurrentUser, useWeightUnit } from '@/api/auth'
+import { useWeightUnit } from '@/api/auth'
 import { exerciseQuery, type Exercise } from '@/api/exercises'
 import { useCreatePlan, usePlan, useUpdatePlan, type Plan, type PlanSaved } from '@/api/plans'
 import { PageHeader } from '@/components/PageHeader'
@@ -104,11 +104,10 @@ function EditPlan({ id }: EditPlanProps) {
   const { t, i18n } = useTranslation()
   const plan = usePlan(id, i18n.language)
   const shown = shownData(plan)
-  const { data: user } = useCurrentUser()
   const unit = useWeightUnit()
   const adding = useExerciseToAdd()
 
-  if (plan.isPending || user === undefined || adding.pending) return <EditorSkeleton />
+  if (plan.isPending || adding.pending) return <EditorSkeleton />
 
   if (shown === undefined) {
     return <LoadError message={t('plans.detail.loadError')} query={plan} notFound={{ message: t('plans.detail.notFound'), to: '/plans', label: t('plans.detail.back') }} />

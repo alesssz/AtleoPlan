@@ -6,7 +6,7 @@ import { Archive, ArchiveRestore, Download, Ellipsis, Pencil, Play, Star, Trash2
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
-import { useCurrentUser, useWeightUnit } from '@/api/auth'
+import { useSignedInUser, useWeightUnit } from '@/api/auth'
 import { useDeletePlan, usePlan, usePlanAction, useStartPlanAgain, type Plan, type PlanDay } from '@/api/plans'
 import { FormBanner } from '@/components/FormBanner'
 import { PageHeader } from '@/components/PageHeader'
@@ -16,7 +16,7 @@ import { PlanScheduleLine } from '@/components/plans/PlanScheduleLine'
 import { ResumeBanner } from '@/components/workout/ResumeBanner'
 import { loadActiveSession } from '@/components/workout/session-storage'
 import { usePrepareWorkouts } from '@/components/workout/usePrepareWorkouts'
-import { FALLBACK_REST_SECONDS, useStartWorkout } from '@/components/workout/useStartWorkout'
+import { useStartWorkout } from '@/components/workout/useStartWorkout'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -75,8 +75,7 @@ interface PlanDetailProps {
 
 function PlanDetail({ plan }: PlanDetailProps) {
   const { t, i18n } = useTranslation()
-  // Already cached: RequireAuth asked before any page opened
-  const { data: user } = useCurrentUser()
+  const user = useSignedInUser()
   const unit = useWeightUnit()
   const action = usePlanAction(plan.id)
   const startAgain = useStartPlanAgain(plan.id)
@@ -217,7 +216,7 @@ function PlanDetail({ plan }: PlanDetailProps) {
                   <PlanDayView
                     day={day}
                     weightUnit={unit}
-                    defaultRestSeconds={user?.default_rest_seconds ?? FALLBACK_REST_SECONDS}
+                    defaultRestSeconds={user.default_rest_seconds}
                   />
                 )}
               />

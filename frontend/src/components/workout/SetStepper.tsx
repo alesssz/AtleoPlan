@@ -32,7 +32,7 @@ interface SetStepperProps {
   forTime: boolean
   unit: WeightUnit
   /** The user's weight step, as the API sends it ("2.50"). */
-  weightStep: string | undefined
+  weightStep: string
   /** The field tapped in the row: its + gets the focus, its title the lime. */
   focus: SetField | null
   /** A field changed, by a tap or by typing. */

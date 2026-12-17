@@ -71,8 +71,7 @@ describe('alarm', () => {
     expect(played.slice(-4).map(note => note.frequency)).toEqual([660, 660, 660, 1046])
   })
 
-  it('falls back to the first sounds at half volume for a user kept from before the choice', () => {
-    expect(alarmOptions({ timer_sound: true, timer_vibration: true } as Parameters<typeof alarmOptions>[0])).toEqual({ sound: true, vibration: true, tone: 'beeps', tick: 'beep', volume: 50 })
-    expect(alarmOptions(undefined)).toEqual({ sound: true, vibration: true, tone: 'beeps', tick: 'beep', volume: 50 })
+  it('uses a new account\'s choices with no user: the first sounds at half volume', () => {
+    expect(alarmOptions()).toEqual({ sound: true, vibration: true, tone: 'beeps', tick: 'beep', volume: 50 })
   })
 })

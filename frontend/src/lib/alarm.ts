@@ -6,7 +6,7 @@
  * sound file to download or keep offline; iPhones ignore navigator.vibrate().
  * Both are guarded, so a browser or a test without them gets nothing.
  */
-import type { User } from '@/api/auth'
+import { ACCOUNT_DEFAULTS, type User } from '@/api/auth'
 
 /** The end of a rest's sounds; the backend's TimerTone has the same names. */
 export const TIMER_TONES = ['beeps', 'marimba', 'marimba_up', 'doorbell', 'tubular_bell', 'boxing_bell', 'boxing_bell_once', 'singing_bowl', 'pling', 'arpeggio', 'level_up', 'soft_beeps'] as const
@@ -25,17 +25,14 @@ export interface AlarmOptions {
   volume: number
 }
 
-/**
- * The user's choices, with the defaults for a user kept on the phone from
- * before the tones and the volume existed.
- */
-export function alarmOptions(user: Pick<User, 'timer_sound' | 'timer_vibration' | 'timer_tone' | 'timer_tick' | 'timer_volume'> | null | undefined): AlarmOptions {
+/** The user's choices; with no user, a new account's. */
+export function alarmOptions(user: Pick<User, 'timer_sound' | 'timer_vibration' | 'timer_tone' | 'timer_tick' | 'timer_volume'> = ACCOUNT_DEFAULTS): AlarmOptions {
   return {
-    sound: user?.timer_sound ?? true,
-    vibration: user?.timer_vibration ?? true,
-    tone: user?.timer_tone ?? 'beeps',
-    tick: user?.timer_tick ?? 'beep',
-    volume: user?.timer_volume ?? 50,
+    sound: user.timer_sound,
+    vibration: user.timer_vibration,
+    tone: user.timer_tone,
+    tick: user.timer_tick,
+    volume: user.timer_volume,
   }
 }
 
@@ -145,13 +142,13 @@ export function countdownStep(options: AlarmOptions, go: boolean): void {
 
 /** Profile's ▶ for a tone: heard even with the sound off. */
 export function previewTone(tone: TimerTone, volume: number): void {
-  signal({ ...alarmOptions(null), vibration: false, volume }, [], TONES[tone].play)
+  signal({ ...alarmOptions(), vibration: false, volume }, [], TONES[tone].play)
 }
 
 /** Profile's ▶ for a countdown: "3, 2, 1" a second apart, then the start. */
 export function previewTick(tick: TimerTick, volume: number): void {
   const { tick: step, go } = TICKS[tick]
-  signal({ ...alarmOptions(null), vibration: false, volume }, [], (s) => {
+  signal({ ...alarmOptions(), vibration: false, volume }, [], (s) => {
     for (const at of [0, 1, 2]) step(shifted(s, at))
     go(shifted(s, 3))
   })

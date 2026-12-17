@@ -13,7 +13,7 @@ import { ChevronLeft, ChevronRight, ListPlus, Pause, Play, Plus, X } from 'lucid
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { useCurrentUser, useWeightUnit } from '@/api/auth'
+import { useSignedInUser, useWeightUnit } from '@/api/auth'
 import type { Exercise } from '@/api/exercises'
 import { fetchLastSets } from '@/api/sessions'
 import { ExercisePicker } from '@/components/plans/editor/ExercisePicker'
@@ -36,8 +36,7 @@ import { SetStepper } from './SetStepper'
 import { StopwatchPanel } from './StopwatchPanel'
 import { SupersetRounds } from './SupersetRounds'
 import { UpNextCard } from './UpNextCard'
-import { FALLBACK_REST_SECONDS } from './useStartWorkout'
-import { allSetsDone, canRemoveSet, countSets, elapsedSeconds, exerciseFrom, FALLBACK_COUNTDOWN_SECONDS, findSet, hasWorkLeft, isForTime, nextInRound, restLeft, stations, supersetOf, swappedExercise, upNext, workoutReducer, type ActiveSession, type SetField, type WorkoutExercise } from './workout-session'
+import { allSetsDone, canRemoveSet, countSets, elapsedSeconds, exerciseFrom, findSet, hasWorkLeft, isForTime, nextInRound, restLeft, stations, supersetOf, swappedExercise, upNext, workoutReducer, type ActiveSession, type SetField, type WorkoutExercise } from './workout-session'
 
 interface WorkoutScreenProps {
   initial: ActiveSession
@@ -47,7 +46,7 @@ export function WorkoutScreen({ initial }: WorkoutScreenProps) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { data: user } = useCurrentUser()
+  const user = useSignedInUser()
   const unit = useWeightUnit()
   const [session, dispatch] = useReducer(workoutReducer, initial)
   const now = useNow(1000)
@@ -109,7 +108,7 @@ export function WorkoutScreen({ initial }: WorkoutScreenProps) {
   const finishTime = item !== undefined && (nextRun === undefined || allSetsDone(session))
   // A free workout before its first exercise
   const empty = session.exercises.length === 0
-  const countdown = user?.countdown_seconds ?? FALLBACK_COUNTDOWN_SECONDS
+  const countdown = user.countdown_seconds
   // A superset's next set, round by round
   const upcomingId = nextInRound(session, group)
   const stepItem = session.exercises[stepping.exercise]
@@ -134,9 +133,9 @@ export function WorkoutScreen({ initial }: WorkoutScreenProps) {
   const stopwatchFor = (setId: string) => (stopwatch === null ? null : stopwatch.set_id === setId ? 'this' : 'other')
   /** "4 × 8–10 · 80 kg · 90 s"; null for an exercise added during the workout. */
   const planSummary = (exercise: WorkoutExercise) => (exercise.plan_item
-    ? itemSummary(exercise.plan_item, { language: i18n.language, weightUnit: unit, defaultRestSeconds: user?.default_rest_seconds ?? FALLBACK_REST_SECONDS, t })
+    ? itemSummary(exercise.plan_item, { language: i18n.language, weightUnit: unit, defaultRestSeconds: user.default_rest_seconds, t })
     : null)
-  const addOptions = { unit, language: i18n.language, defaultRestSeconds: user?.default_rest_seconds ?? FALLBACK_REST_SECONDS }
+  const addOptions = { unit, language: i18n.language, defaultRestSeconds: user.default_rest_seconds }
 
   // After a tick on a superset's screen, its next set comes into view: it may
   // be in the other exercise, below. Not when the screen changes, which opens
@@ -350,7 +349,7 @@ export function WorkoutScreen({ initial }: WorkoutScreenProps) {
               loggingType={stepItem.exercise.logging_type}
               forTime={isForTime(stepItem)}
               unit={unit}
-              weightStep={user?.weight_step}
+              weightStep={user.weight_step}
               focus={stepping.field}
               onChange={(field, value) => dispatch({ type: 'setField', exercise: stepping.exercise, set: stepping.set, field, value })}
               // The panel closes first: the set it shows is about to go

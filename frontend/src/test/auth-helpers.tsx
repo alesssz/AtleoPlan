@@ -5,8 +5,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router'
+import { isValidElement, type ReactNode } from 'react'
 import { vi } from 'vitest'
-import type { User } from '@/api/auth'
+import { authKeys, type User } from '@/api/auth'
+import { RequireAuth } from '@/routes/RequireAuth'
+import { RequireGuest } from '@/routes/RequireGuest'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
 /** A signed-in user for tests; `{ ...testUser, locale: 'it' }` changes a field. */
@@ -33,6 +36,8 @@ export const testUser: User = {
   show_rpe: false,
 }
 
+export type FakeAnswers = Record<string, FakeAnswer | 'network' | (() => FakeAnswer)>
+
 export interface FakeAnswer {
   status: number
   /** null sends none. */
@@ -51,7 +56,10 @@ export interface FakeAnswer {
  *
  * @returns the fake fetch, whose `mock.calls` tell what was sent
  */
-export function fakeApi(answers: Record<string, FakeAnswer | 'network' | (() => FakeAnswer)>) {
+export function fakeApi(table: FakeAnswers) {
+  // A signed-in screen by default; a test of a visitor or of no server says so
+  const answers: FakeAnswers = { 'GET /api/user': signedInAs(), ...table }
+  fakeAnswers = answers
   const fake = vi.fn(async (path: string, init?: RequestInit) => {
     const key = `${init?.method ?? 'GET'} ${path}`
     // The exact key, else the path's without the query string
@@ -93,9 +101,37 @@ export async function refresh(queryClient: QueryClient, queryKey: readonly unkno
 /** The answer of GET /api/user for a visitor. */
 export const visitor: FakeAnswer = { status: 401, body: { message: 'Unauthenticated.' } }
 
+/** The table of the latest fakeApi(), for renderRoutes(). */
+let fakeAnswers: FakeAnswers = {}
+
+/**
+ * The user the fake API signs in, for the cache: none for a visitor, a
+ * missing server, or an answer worked out at the call.
+ */
+function signedInUser(): User | null {
+  const answer = fakeAnswers['GET /api/user']
+  if (typeof answer !== 'object' || answer.status !== 200) return null
+  return (answer.body as { data: User }).data
+}
+
+/** Whether the routes draw a guard, which must wait for the user itself. */
+function hasGuard(routes: RouteObject[]): boolean {
+  return routes.some(route => isGuard(route.element) || hasGuard(route.children ?? []))
+}
+
+function isGuard(element: ReactNode): boolean {
+  return isValidElement(element) && (element.type === RequireAuth || element.type === RequireGuest)
+}
+
 /**
  * Renders routes with the app's providers: a fresh cache per test, retries off
  * so failures show at once, the theme, and a memory router.
+ *
+ * The user the fake API signs in is in the cache from the start, as
+ * RequireAuth guarantees in the app: the signed-in screens read it as always
+ * there (useSignedInUser), even drawn without the guard. GET /api/user is
+ * still asked, as at a page's opening. Routes with a guard start with an
+ * empty cache: what the guard does while it waits is what they test.
  *
  * @param routes the routes to draw, as in src/router.tsx
  * @returns Testing Library's result, the router, to read the current address,
@@ -103,6 +139,8 @@ export const visitor: FakeAnswer = { status: 401, body: { message: 'Unauthentica
  */
 export function renderRoutes(routes: RouteObject[], initialPath: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const user = hasGuard(routes) ? null : signedInUser()
+  if (user) queryClient.setQueryData(authKeys.user, user)
   const router = createMemoryRouter(routes, { initialEntries: [initialPath] })
   return {
     router,
