@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import i18n from '@/i18n'
 import { fakeApi } from '@/test/auth-helpers'
-import { ApiError, isServerReachable, nextPageOf, request, requestData } from './http'
+import { ApiError, isServerReachable, nextPageOf, request, requestData, spanParams } from './http'
 
 /** @param index which call, from 0 */
 function headersOf(fake: ReturnType<typeof fakeApi>, index: number) {
@@ -109,9 +109,20 @@ describe('requestData', () => {
   })
 })
 
+describe('spanParams', () => {
+  it('sends the ends given, in UTC, and leaves an open end out', () => {
+    const from = new Date('2026-11-30T23:00:00Z')
+    const to = new Date('2026-12-31T23:00:00Z')
+
+    expect(spanParams({ from, to }).toString()).toBe('from=2026-11-30T23%3A00%3A00.000Z&to=2026-12-31T23%3A00%3A00.000Z')
+    expect(spanParams({ from, to: null }).toString()).toBe('from=2026-11-30T23%3A00%3A00.000Z')
+    expect(spanParams({ from: null }).toString()).toBe('')
+  })
+})
+
 describe('nextPageOf', () => {
   it('answers the next page, none after the last', () => {
-    expect(nextPageOf({ meta: { current_page: 1, last_page: 2 } })).toBe(2)
-    expect(nextPageOf({ meta: { current_page: 2, last_page: 2 } })).toBeUndefined()
+    expect(nextPageOf({ data: [], meta: { current_page: 1, last_page: 2, total: 60 } })).toBe(2)
+    expect(nextPageOf({ data: [], meta: { current_page: 2, last_page: 2, total: 60 } })).toBeUndefined()
   })
 })

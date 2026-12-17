@@ -12,7 +12,7 @@ import type { PersonalRecord } from '@/api/progress'
 import { homeKeys } from '@/api/home'
 import type { SetType } from '@/api/plans'
 import type { DateFilter, Span } from '@/lib/calendar'
-import { nextPageOf, request, requestData } from '@/lib/http'
+import { nextPageOf, request, requestData, spanParams, type Paginated } from '@/lib/http'
 
 /** As sent by LoggedSetResource. */
 export interface LoggedSet {
@@ -129,11 +129,8 @@ export interface SessionWithLastSets {
   records: BrokenRecord[]
 }
 
-export interface SessionPage {
-  /** Newest first, with totals. */
-  data: WorkoutSession[]
-  meta: { current_page: number, last_page: number, total: number }
-}
+/** Newest first, with totals. */
+export type SessionPage = Paginated<WorkoutSession>
 
 /** One workout of GET /api/sessions/calendar: only what the calendar and Progress's Overview show. */
 export interface CalendarSession {
@@ -166,8 +163,10 @@ export const sessionKeys = {
   /** History between two moments, either end open. */
   listOf: (filter: DateFilter) => ['sessions', 'list', { from: filter.from?.toISOString() ?? null, to: filter.to?.toISOString() ?? null }] as const,
   calendar: (span: Span) => ['sessions', 'calendar', span.from.toISOString(), span.to.toISOString()] as const,
+  /** Every language of one workout. */
+  detailOf: (id: string) => ['sessions', 'detail', id] as const,
   /** With the exercises' names in this language. */
-  detail: (id: string, language: string) => ['sessions', 'detail', id, language] as const,
+  detail: (id: string, language: string) => [...sessionKeys.detailOf(id), language] as const,
 }
 
 /**
@@ -199,21 +198,15 @@ export function sendSession(id: string, input: SessionInput, signal?: AbortSigna
 }
 
 /** History: finished workouts, newest first. No language in the key: no exercise names. */
-/**
- * `&from=…&to=…`, the ends given. They are the device's midnights, sent in
- * UTC: the server has no idea where the user's day begins.
- */
-function spanQuery(span: DateFilter): string {
-  const ends = (['from', 'to'] as const).flatMap(end => (span[end] ? [`${end}=${encodeURIComponent(span[end].toISOString())}`] : []))
-  return ends.map(end => `&${end}`).join('')
-}
-
 /** @param filter only the workouts started in it; both ends null for every one */
 export function useSessions(filter: DateFilter = { from: null, to: null }) {
   return useInfiniteQuery({
     queryKey: sessionKeys.listOf(filter),
-    queryFn: ({ pageParam, signal }) =>
-      request<SessionPage>(`/api/sessions?status=finished&page=${pageParam}&per_page=${SESSIONS_PER_PAGE}${spanQuery(filter)}`, { signal }),
+    queryFn: ({ pageParam, signal }) => {
+      const params = new URLSearchParams({ status: 'finished', page: String(pageParam), per_page: String(SESSIONS_PER_PAGE) })
+      for (const [key, value] of spanParams(filter)) params.set(key, value)
+      return request<SessionPage>(`/api/sessions?${params}`, { signal })
+    },
     initialPageParam: 1,
     getNextPageParam: nextPageOf,
   })
@@ -226,7 +219,7 @@ export function useSessions(filter: DateFilter = { from: null, to: null }) {
 export function useCalendar(span: Span, enabled = true) {
   return useQuery({
     queryKey: sessionKeys.calendar(span),
-    queryFn: ({ signal }) => requestData<CalendarSession[]>(`/api/sessions/calendar?${spanQuery(span).slice(1)}`, { signal }),
+    queryFn: ({ signal }) => requestData<CalendarSession[]>(`/api/sessions/calendar?${spanParams(span)}`, { signal }),
     enabled,
   })
 }
@@ -265,7 +258,7 @@ export function refreshWorkouts(queryClient: QueryClient): Promise<unknown> {
 
 /** A deleted workout: its cached copies go, in every language. */
 export function forgetWorkout(queryClient: QueryClient, id: string): Promise<unknown> {
-  queryClient.removeQueries({ queryKey: ['sessions', 'detail', id] })
+  queryClient.removeQueries({ queryKey: sessionKeys.detailOf(id) })
   return refreshWorkouts(queryClient)
 }
 

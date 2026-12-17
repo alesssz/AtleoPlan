@@ -10,7 +10,7 @@ import type { Equipment } from '@/api/equipment'
 import type { Muscle } from '@/api/muscles'
 import { planKeys } from '@/api/plans'
 import { sessionKeys } from '@/api/sessions'
-import { nextPageOf, request, requestData, upload } from '@/lib/http'
+import { nextPageOf, request, requestData, upload, type Paginated } from '@/lib/http'
 
 /** backend app/Enums/LoggingType.php */
 export type LoggingType = 'weight_reps' | 'reps' | 'time' | 'distance'
@@ -72,15 +72,7 @@ export interface ExerciseFilters {
   source?: ExerciseSource
 }
 
-/** Laravel's paginated resource; its `links` are not used. */
-export interface ExercisePage {
-  data: Exercise[]
-  meta: {
-    current_page: number
-    last_page: number
-    total: number
-  }
-}
+export type ExercisePage = Paginated<Exercise>
 
 /** backend StoreExerciseRequest; an update may send only some fields. */
 export interface ExerciseInput {
@@ -99,11 +91,15 @@ export interface ExerciseInput {
 /** The backend allows up to 100. */
 export const EXERCISES_PER_PAGE = 50
 
-/** `all` covers every list and every exercise, in every language. */
+/**
+ * `all` covers every list and every exercise, in every language; `detailOf`
+ * every language of one exercise.
+ */
 export const exerciseKeys = {
   all: ['exercises'] as const,
   list: (filters: ExerciseFilters, language: string) => ['exercises', 'list', language, filters] as const,
-  detail: (id: number, language: string) => ['exercises', 'detail', language, id] as const,
+  detailOf: (id: number) => ['exercises', 'detail', id] as const,
+  detail: (id: number, language: string) => [...exerciseKeys.detailOf(id), language] as const,
 }
 
 /** "filter[search]=panca&page=2&per_page=50", in spatie/laravel-query-builder's form. */
@@ -148,6 +144,11 @@ export function useExercise(id: number, language: string) {
   return useQuery(exerciseQuery(id, language))
 }
 
+/** After a new exercise: only the library's lists, since no plan or workout has it yet. */
+function refreshLibrary(queryClient: QueryClient): Promise<unknown> {
+  return queryClient.invalidateQueries({ queryKey: exerciseKeys.all })
+}
+
 /**
  * After a change to an exercise already in use: a plan's items, a workout's
  * exercises and Progress (under the workouts' key) embed it whole, and would
@@ -167,7 +168,7 @@ export function useCreateExercise() {
   return useMutation({
     mutationFn: (input: ExerciseInput) =>
       requestData<Exercise>('/api/exercises', { method: 'POST', body: input }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: exerciseKeys.all }),
+    onSuccess: () => refreshLibrary(queryClient),
   })
 }
 
@@ -187,7 +188,7 @@ export function useDeleteExercise(id: number) {
   return useMutation({
     mutationFn: () => request<void>(`/api/exercises/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
-      queryClient.removeQueries({ predicate: query => query.queryKey[0] === 'exercises' && query.queryKey[1] === 'detail' && query.queryKey[3] === id })
+      queryClient.removeQueries({ queryKey: exerciseKeys.detailOf(id) })
       return refreshExercise(queryClient)
     },
   })
@@ -202,7 +203,7 @@ export function useDuplicateExercise(id: number) {
   return useMutation({
     mutationFn: () =>
       requestData<Exercise>(`/api/exercises/${id}/duplicate`, { method: 'POST' }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: exerciseKeys.all }),
+    onSuccess: () => refreshLibrary(queryClient),
   })
 }
 

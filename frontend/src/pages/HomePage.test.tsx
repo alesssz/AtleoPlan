@@ -2,9 +2,8 @@ import { onlineManager } from '@tanstack/react-query'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { HomeData } from '@/api/home'
+import { homeKeys, type HomeData, type HomeSession } from '@/api/home'
 import { planKeys, type PlanSummary } from '@/api/plans'
-import type { WorkoutSession } from '@/api/sessions'
 import { loadActiveSession, loadFinished, storeActiveSession } from '@/components/workout/session-storage'
 import { startSession, workoutReducer } from '@/components/workout/workout-session'
 import { dayKey } from '@/lib/calendar'
@@ -21,9 +20,9 @@ const routes = [
 ]
 
 /** A workout finished today at the current time, with its totals. */
-function today(changes: Partial<WorkoutSession> = {}): WorkoutSession {
+function today(changes: Partial<HomeSession> = {}): HomeSession {
   const now = new Date().toISOString()
-  return { id: 'w-1', plan_id: 'plan-ppl', day_name: 'Day A – Push', started_at: now, finished_at: now, duration_seconds: 2700, sets_done: 8, ...changes }
+  return { id: 'w-1', plan_id: 'plan-ppl', plan_day_id: null, day_name: 'Day A – Push', started_at: now, finished_at: now, duration_seconds: 2700, sets_done: 8, ...changes }
 }
 
 /** GET /api/home: the test plan active, Day A done last, Day B suggested. */
@@ -208,7 +207,7 @@ describe('HomePage', () => {
     await screen.findByRole('region', { name: 'Push Pull Legs' })
 
     answer = { status: 502 }
-    await refresh(queryClient, ['home'])
+    await refresh(queryClient, homeKeys.all)
 
     expect(screen.getByRole('region', { name: 'Push Pull Legs' })).toBeInTheDocument()
     expect(screen.queryByText('Home could not be loaded.')).not.toBeInTheDocument()

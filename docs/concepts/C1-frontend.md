@@ -241,15 +241,15 @@ The frame, the query cache and component state survive navigation between screen
 - retries once with a fresh cookie on a 419;
 - turns every failure into an `ApiError`: `status` 0 when there was no answer, otherwise the HTTP status; `fieldErrors` with Laravel's 422 messages per field.
 
-`requestData<T>()` gives what is inside the usual `{ data: … }` answer; `nextPageOf()` is the `getNextPageParam` of a Laravel paginated list.
+`requestData<T>()` gives what is inside the usual `{ data: … }` answer. A Laravel paginated list is a `Paginated<T>`, and `nextPageOf()` its `getNextPageParam`. `spanParams()` writes a span's `from` and `to` as query parameters, in UTC, an open end left out: history, the calendar and Progress send dates one way.
 
 **TanStack Query.**
 
-- **Keys** come from each resource's `xxxKeys` object and include the language wherever the server translates the answer.
+- **Keys** come from each resource's `xxxKeys` object, never written by hand, and include the language wherever the server translates the answer, always last: `detail(id, language)` is `[…, 'detail', id, language]`, so `detailOf(id)` is the prefix of one thing's copies in every language, which a delete removes.
 - **`staleTime`** is 30 seconds (`query-client.ts`).
 - **Kept on the phone** for a week, in IndexedDB, and restored when the app starts ([C1.21](#c121-opening-with-no-network)); `gcTime` matches it.
 - **Retries:** twice, only for network and 5xx errors; a 4xx would fail the same way again.
-- **Mutations** invalidate broadly (`['plans']`, not one plan): the server's answer is the truth, and only the optimistic preferences patch the cache by hand ([C1.13.4](#c1134-preferences-on-the-account)). What a change also refreshes is written once per resource: `refreshPlans()` (`api/plans.ts`) and `refreshWorkouts()` (`api/sessions.ts`) mark Home stale with the plans or the workouts, `refreshExercise()` (`api/exercises.ts`) the plans and workouts that embed an exercise; `forgetWorkout()` drops a deleted workout's copies first.
+- **Mutations** invalidate broadly (`['plans']`, not one plan): the server's answer is the truth, and only the optimistic preferences patch the cache by hand ([C1.13.4](#c1134-preferences-on-the-account)). What a change also refreshes is written once per resource: `refreshPlans()` (`api/plans.ts`) and `refreshWorkouts()` (`api/sessions.ts`) mark Home stale with the plans or the workouts, `refreshExercise()` (`api/exercises.ts`) the plans and workouts that embed an exercise (a new one, which nothing uses yet, only the library: `refreshLibrary()`); `forgetWorkout()` drops a deleted workout's copies first.
 - **A 401 on any request** marks the user as signed out, and the guards go to `/login` ([C1.13.1](#c1131-the-one-idea-who-is-signed-in-is-server-data)).
 
 **The `src/api/` pattern.** One file per resource: the response types, the cache keys, plain `fetchX` functions (usable outside React), `xQuery()` options where a hook and code outside it share a key (`planQuery()`, `lastSetsQuery()`, used by Start and the reading ahead of [C1.18.2](#c1182-starting-from-home-one-hook-for-two-pages)), and the hooks. `health.ts` is the smallest.
@@ -1359,7 +1359,7 @@ HomePage                 route `/`, inside AppLayout
 
 | File | Holds |
 |---|---|
-| `api/home.ts` | `HomeData`, `HomeDay`, `homeKeys`, `useHome()` |
+| `api/home.ts` | `HomeData`, `HomeDay`, `HomeSession` (a workout of the month, typed as the calendar reads it), `homeKeys`, `useHome()` |
 | `components/home/ActivePlanCard.tsx` | The card: a tile per day with its numbers (`DayTile`), or from seven days `DayWindow`; Start |
 | `components/home/PlanEndingNotice.tsx` | A plan with a duration in its last week, or past it: `useExtendPlan()`, archive then `/plans`, `useDismissPlanEnding()` |
 | `lib/plan-schedule.ts` | `planSchedule()`: a plan's week and state (`upcoming`, `running`, `ending`, `ended`) on the device's calendar; `endingNoticeDue()`; `planLengthText()` ("8 weeks (2 months)"); no React |

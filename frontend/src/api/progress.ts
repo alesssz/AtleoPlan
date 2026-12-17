@@ -9,7 +9,7 @@ import type { Exercise } from '@/api/exercises'
 import type { Muscle } from '@/api/muscles'
 import { sessionKeys, type LoggedSet } from '@/api/sessions'
 import type { Span } from '@/lib/calendar'
-import { requestData } from '@/lib/http'
+import { requestData, spanParams } from '@/lib/http'
 
 export interface MuscleSets {
   muscle: Muscle
@@ -69,10 +69,7 @@ export const progressKeys = {
 export function useMuscleSets(span: Span, language: string) {
   return useQuery({
     queryKey: progressKeys.muscleSets(span, language),
-    queryFn: ({ signal }) => requestData<MuscleSets[]>(
-      `/api/progress/muscle-sets?from=${encodeURIComponent(span.from.toISOString())}&to=${encodeURIComponent(span.to.toISOString())}`,
-      { signal },
-    ),
+    queryFn: ({ signal }) => requestData<MuscleSets[]>(`/api/progress/muscle-sets?${spanParams(span)}`, { signal }),
   })
 }
 
@@ -91,10 +88,10 @@ export function useDoneExercises(language: string) {
 export function useExerciseSets(id: number, from: Date | null) {
   return useQuery({
     queryKey: progressKeys.exerciseSets(id, from),
-    queryFn: ({ signal }) => requestData<ExerciseWorkout[]>(
-      `/api/exercises/${id}/sets${from ? `?from=${encodeURIComponent(from.toISOString())}` : ''}`,
-      { signal },
-    ),
+    queryFn: ({ signal }) => {
+      const query = spanParams({ from }).toString()
+      return requestData<ExerciseWorkout[]>(`/api/exercises/${id}/sets${query ? `?${query}` : ''}`, { signal })
+    },
   })
 }
 
