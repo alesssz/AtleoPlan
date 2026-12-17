@@ -20,10 +20,11 @@ import { ExercisePicker } from '@/components/plans/editor/ExercisePicker'
 import { itemSummary } from '@/components/plans/plan-format'
 import { Button } from '@/components/ui/button'
 import { alarmOptions, restOver } from '@/lib/alarm'
+import { clock } from '@/lib/format'
+import { setName, setNumber } from '@/lib/set-rules'
 import { useNow } from '@/lib/useNow'
 import { useWakeLock } from '@/lib/useWakeLock'
 import { cn } from '@/lib/utils'
-import { clock } from './clock'
 import { WORKOUT_COLUMN } from './layout'
 import { RestBar } from './RestBar'
 import { finishWorkout } from './finish-workout'
@@ -36,7 +37,7 @@ import { StopwatchPanel } from './StopwatchPanel'
 import { SupersetRounds } from './SupersetRounds'
 import { UpNextCard } from './UpNextCard'
 import { FALLBACK_REST_SECONDS } from './useStartWorkout'
-import { allSetsDone, canRemoveSet, countSets, elapsedSeconds, exerciseFrom, FALLBACK_COUNTDOWN_SECONDS, findSet, hasWorkLeft, isForTime, nextInRound, restLeft, setNumbers, stations, supersetOf, swappedExercise, upNext, workoutReducer, type ActiveSession, type SetField, type WorkoutExercise } from './workout-session'
+import { allSetsDone, canRemoveSet, countSets, elapsedSeconds, exerciseFrom, FALLBACK_COUNTDOWN_SECONDS, findSet, hasWorkLeft, isForTime, nextInRound, restLeft, stations, supersetOf, swappedExercise, upNext, workoutReducer, type ActiveSession, type SetField, type WorkoutExercise } from './workout-session'
 
 interface WorkoutScreenProps {
   initial: ActiveSession
@@ -112,8 +113,7 @@ export function WorkoutScreen({ initial }: WorkoutScreenProps) {
   // A superset's next set, round by round
   const upcomingId = nextInRound(session, group)
   const stepItem = session.exercises[stepping.exercise]
-  const stepNumber = setNumbers(stepItem?.sets ?? [])[stepping.set]
-  const stepName = stepNumber?.warmUp ? t('workout.warmUpName', { number: stepNumber.number }) : t('workout.setName', { number: stepNumber?.number ?? stepping.set + 1 })
+  const stepName = setName(setNumber(stepItem?.sets ?? [], stepping.set), t)
   const swapItem = session.exercises[swapping]
   const infoItem = session.exercises[informing]
   // Looked up by set id: the running stopwatch may belong to another exercise
@@ -122,8 +122,7 @@ export function WorkoutScreen({ initial }: WorkoutScreenProps) {
   const timed = stopwatch ? findSet(session, stopwatch.set_id) : null
   const timedItem = timed ? session.exercises[timed.exercise] : undefined
   const timedSet = timed ? timedItem?.sets[timed.set] : undefined
-  const timedNumber = timed && timedItem ? setNumbers(timedItem.sets)[timed.set] : undefined
-  const timedName = timedNumber?.warmUp ? t('workout.warmUpName', { number: timedNumber.number }) : t('workout.setName', { number: timedNumber?.number ?? 1 })
+  const timedName = setName(setNumber(timedItem?.sets ?? [], timed?.set ?? 0), t)
   // The next exercise with sets left after this screen
   const nextIndex = item ? upNext(session, index) : null
   const nextItem = nextIndex === null ? undefined : session.exercises[nextIndex]

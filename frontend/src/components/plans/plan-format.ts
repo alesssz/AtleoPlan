@@ -5,67 +5,9 @@
 import type { TFunction } from 'i18next'
 import type { LoggingType } from '@/api/exercises'
 import type { PlanItem, PlanSet, SetType } from '@/api/plans'
-import { clock } from '@/components/workout/clock'
-import { formatNumber, formatWeight, type WeightUnit } from '@/lib/format'
-
-/** How many kilograms make a pound, exactly. */
-export const KG_PER_LB = 0.45359237
-
-/**
- * A weight stored in kilograms, in the user's unit.
- * @param kg the weight in kilograms
- * @param unit the user's unit
- * @returns the same weight in that unit: 80 kg → 176.37 lb
- */
-export function weightIn(kg: number, unit: WeightUnit): number {
-  return unit === 'kg' ? kg : kg / KG_PER_LB
-}
-
-/**
- * A length of time as people say it in the gym: whole minutes as minutes,
- * anything else as seconds. 60 → "1 min", 90 → "90 s" (it), "90 sec" (en),
- * "90 Sek." (de): each language's own short unit.
- * @param seconds the time, in seconds
- */
-export function formatSeconds(seconds: number, language: string): string {
-  if (seconds >= 60 && seconds % 60 === 0) {
-    return formatNumber(seconds / 60, language, { style: 'unit', unit: 'minute', unitDisplay: 'short' })
-  }
-  return formatNumber(seconds, language, { style: 'unit', unit: 'second', unitDisplay: 'short' })
-}
-
-/**
- * The time of a timed set, done or planned: as formatSeconds() under a
- * minute and for whole minutes ("45 s", "2 min"), as a clock otherwise
- * ("14:30", "1:12"), never as a heap of seconds ("870 s"). The clock is the
- * stopwatch's own way of writing it, so the time read on the stopwatch is
- * the time written in the set. Rests keep formatSeconds() ("90 s"): there
- * the gym counts in seconds.
- * @param seconds the time, in seconds
- */
-export function durationText(seconds: number, language: string): string {
-  return seconds > 60 && seconds % 60 !== 0 ? clock(seconds) : formatSeconds(seconds, language)
-}
-
-/**
- * A distance: meters under a kilometer, kilometers from there. 400 → "400 m",
- * 1500 → "1.5 km" (en), "1,5 km" (it).
- * @param meters the distance, in meters
- */
-export function formatDistance(meters: number, language: string): string {
-  return meters < 1000
-    ? formatNumber(meters, language, { style: 'unit', unit: 'meter', unitDisplay: 'short' })
-    : formatNumber(meters / 1000, language, { style: 'unit', unit: 'kilometer', unitDisplay: 'short', maximumFractionDigits: 2 })
-}
-
-/**
- * The sets that count: every set but the warm-ups, which count neither for
- * volume nor in the summary. For the API's sets and the editor's draft sets
- * alike.
- */
-export function workingSets<T extends { set_type: SetType }>(sets: T[]): T[] {
-  return sets.filter(set => set.set_type !== 'warm_up')
-}
+import { durationText, formatDistance, formatNumber, formatSeconds, formatWeight, type WeightUnit } from '@/lib/format'
+import { workingSets } from '@/lib/set-rules'
+import { weightIn } from '@/lib/units'
 
 /**
  * How many warm-up sets an exercise has, for "+ 2 warm-up".

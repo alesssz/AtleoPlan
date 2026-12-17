@@ -14,16 +14,16 @@
 import { Check, ChevronDown, ChevronUp, Link2, Plus } from 'lucide-react'
 import { useId, useState, type Dispatch, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { formatSeconds } from '@/components/plans/plan-format'
 import { Button } from '@/components/ui/button'
-import type { WeightUnit } from '@/lib/format'
+import { formatSeconds, type WeightUnit } from '@/lib/format'
+import { setNumber } from '@/lib/set-rules'
 import { cn } from '@/lib/utils'
 import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 import { ADD_ICON, ExerciseHeader } from './ExerciseBlock'
 import { SetRow } from './SetRow'
 import { workoutSetText } from './set-text'
 import { closeRounds, roundBlocks, type OpenedRounds } from './superset-rounds'
-import { isForTime, setNumbers, type ActiveSession, type SetField, type WorkoutAction, type WorkoutExercise } from './workout-session'
+import { isForTime, type ActiveSession, type SetField, type WorkoutAction, type WorkoutExercise } from './workout-session'
 import { recordsBySet } from './live-records'
 
 /** From this many exercises, a phone shows their headers as one line that opens. */
@@ -100,7 +100,7 @@ export function SupersetRounds({ session, group, unit, summaryOf, stopwatchFor, 
       >
         <SetRow
           set={set}
-          number={setNumbers(item.sets)[round] ?? { warmUp: false, number: round + 1 }}
+          number={setNumber(item.sets, round)}
           loggingType={item.exercise.logging_type}
           unit={unit}
           forTime={isForTime(item)}

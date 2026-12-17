@@ -9,10 +9,10 @@ import type { Plan, PlanDay, PlanItem, PlanSet, SetType } from '@/api/plans'
 import type { PersonalRecord } from '@/api/progress'
 import type { LastSets, LoggedSet, SessionInput } from '@/api/sessions'
 import { formatNumber, type WeightUnit } from '@/lib/format'
+import { newId } from '@/lib/id'
 import { countsReps, fieldRules, isTimed, type SetMeasure } from '@/lib/logging-rules'
-import { hasTimedSets } from '@/components/history/compare'
-import { newId, parseDecimal, parseWhole, toKilograms } from '@/components/plans/plan-draft'
-import { weightIn } from '@/components/plans/plan-format'
+import { lastTimeOfKind, workingSets } from '@/lib/set-rules'
+import { parseDecimal, parseWhole, toKilograms, weightIn } from '@/lib/units'
 
 /** One set of the workout: planned, or added; done or not yet. */
 export interface WorkoutSet {
@@ -210,16 +210,12 @@ export function isForTime(item: Pick<WorkoutExercise, 'plan_item' | 'exercise'>)
  * way, or offline.
  */
 function lastOfKind(lastSets: readonly LastSets[], exerciseId: number, timed: boolean): LoggedSet[] {
-  return entryOfKind(lastSets, exerciseId, timed)?.sets ?? []
+  return lastTimeOfKind(lastSets, exerciseId, timed)?.sets ?? []
 }
 
 /** The records of that kind, sent with last time. */
 function bestsOfKind(lastSets: readonly LastSets[], exerciseId: number, timed: boolean): PersonalRecord[] {
-  return entryOfKind(lastSets, exerciseId, timed)?.bests ?? []
-}
-
-function entryOfKind(lastSets: readonly LastSets[], exerciseId: number, timed: boolean): LastSets | undefined {
-  return lastSets.find(entry => entry.exercise_id === exerciseId && hasTimedSets(entry.sets) === timed)
+  return lastTimeOfKind(lastSets, exerciseId, timed)?.bests ?? []
 }
 
 /**
@@ -530,28 +526,6 @@ export function upNext(session: ActiveSession, index: number): number | null {
     const item = session.exercises[position]
     return item !== undefined && hasWorkLeft(item)
   }) ?? null
-}
-
-/** How a set is named on screen. */
-export interface SetNumber {
-  /** True for a warm-up, counted apart from the others. */
-  warmUp: boolean
-  /** Its number among the warm-ups, or among the other sets, from 1. */
-  number: number
-}
-
-/**
- * The numbers of an exercise's sets: warm-ups are counted apart, so the sets
- * that count are 1, 2, 3 whatever warm-ups come first ("W W 1 2 3", not "W W 3
- * 4 5"). Drop and failure sets are numbered with the normal ones: they count
- * for volume.
- */
-export function setNumbers(sets: readonly { set_type: SetType }[]): SetNumber[] {
-  let warmUps = 0
-  let others = 0
-  return sets.map(set => set.set_type === 'warm_up'
-    ? { warmUp: true, number: ++warmUps }
-    : { warmUp: false, number: ++others })
 }
 
 // --- What happens to it -------------------------------------------------------------
@@ -913,9 +887,7 @@ export interface SetCount {
  * sets ticked before the skip: the others were given up on purpose.
  */
 export function countSets(session: ActiveSession): SetCount {
-  const counted = session.exercises
-    .flatMap(item => (item.skipped ? item.sets.filter(set => set.done) : item.sets))
-    .filter(set => set.set_type !== 'warm_up')
+  const counted = workingSets(session.exercises.flatMap(item => (item.skipped ? item.sets.filter(set => set.done) : item.sets)))
   return { done: counted.filter(set => set.done).length, total: counted.length }
 }
 

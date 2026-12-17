@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import type { PlanDay } from '@/api/plans'
-import { groupSupersets, workingSets } from '@/components/plans/plan-format'
+import { groupSupersets } from '@/components/plans/plan-format'
 import { PlanItemRow } from '@/components/plans/PlanItemRow'
 import type { WeightUnit } from '@/lib/format'
+import { workingSets } from '@/lib/set-rules'
 
 interface PlanDayViewProps {
   /** The day, with its exercises and sets. */

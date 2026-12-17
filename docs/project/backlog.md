@@ -18,7 +18,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-8 Write a plan in a spreadsheet, and import it](#feat-8-write-a-plan-in-a-spreadsheet-and-import-it)
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
 - [FE](#fe)
-  - [FE-8 Shared helpers live in the plans folder, and set rules are repeated](#fe-8-shared-helpers-live-in-the-plans-folder-and-set-rules-are-repeated)
   - [FE-9 The account's defaults are scattered, the signed-in user typed as maybe missing](#fe-9-the-accounts-defaults-are-scattered-the-signed-in-user-typed-as-maybe-missing)
   - [FE-10 The api modules follow different patterns](#fe-10-the-api-modules-follow-different-patterns)
   - [FE-11 One per-user store in localStorage, written twice](#fe-11-one-per-user-store-in-localstorage-written-twice)
@@ -64,7 +63,7 @@ Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
-Code clean-up, a branch between features, in this order: [FE-8](#fe-8-shared-helpers-live-in-the-plans-folder-and-set-rules-are-repeated), [FE-9](#fe-9-the-accounts-defaults-are-scattered-the-signed-in-user-typed-as-maybe-missing), [FE-10](#fe-10-the-api-modules-follow-different-patterns), [BE-15](#be-15-progresss-queries-in-the-controller), [FE-11](#fe-11-one-per-user-store-in-localstorage-written-twice), [FE-12](#fe-12-dead-code-and-c1-behind-the-code), [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
+Code clean-up, a branch between features, in this order: [FE-9](#fe-9-the-accounts-defaults-are-scattered-the-signed-in-user-typed-as-maybe-missing), [FE-10](#fe-10-the-api-modules-follow-different-patterns), [BE-15](#be-15-progresss-queries-in-the-controller), [FE-11](#fe-11-one-per-user-store-in-localstorage-written-twice), [FE-12](#fe-12-dead-code-and-c1-behind-the-code), [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
 
 ## OPS
 
@@ -156,14 +155,6 @@ Code clean-up, a branch between features, in this order: [FE-8](#fe-8-shared-hel
 **Recommended.** A in phase 2; B until then.
 
 ## FE
-
-### FE-8 Shared helpers live in the plans folder, and set rules are repeated
-
-**Priority:** medium · **Kind:** refactoring, structure · **Found:** 2026-12-16
-
-**What is missing.** Workout mode, history and progress import ids, units and number parsing from `plans/plan-draft.ts` (`newId`, `parseDecimal`, `parseWhole`, `toKilograms`) and formatting from `plans/plan-format.ts` (`weightIn`, `durationText`, `formatDistance`, `formatSeconds`), which imports `workout/clock` in turn: plans and workout import each other. Around sets: Epley's formula is written four times (`compare.ts`, `live-records.ts`, `exercise-progress.ts`, `record-text.ts`), the warm-up filter four, the 0.001 tolerance and "the last time of the same kind" twice each, "Warm-up / Set N" four times, the fallback of `setNumbers()` three; four set-value types are nearly the same.
-
-**Recommended.** `lib/id.ts`, `lib/units.ts` (kg and lb, decimal and whole parsing), the formatters in `lib/format.ts`; a `set-rules.ts` for Epley, working sets, the tolerance and the last time, and `setNumbers()` with a `setLabel()`. `plan-draft.ts` keeps only the draft. Done when no folder imports another area's module for a generic helper, C1's folder tree says where they live, and `make check` passes.
 
 ### FE-9 The account's defaults are scattered, the signed-in user typed as maybe missing
 

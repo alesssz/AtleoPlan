@@ -157,10 +157,13 @@ frontend/
     ├── pages/              one component per route; auth-schemas.ts
     ├── routes/             RequireAuth, RequireGuest, useAccountPreferences, useDeviceOwner (C1.13)
     ├── i18n/               setup, languages.ts, i18next.d.ts (typed keys), locales/{it,en,es,de}.json
-    ├── lib/                framework-free helpers (http, query-client, query-persistence, form, format, week, download, alarm,
+    ├── lib/                framework-free helpers (http, query-client, query-persistence, form, week, download, alarm,
     │                       pending-sessions, pending-preferences, sync-state, shown-data, device-owner, plan-schedule,
-    │                       password-rules, password-strength, logging-rules) and app-wide hooks (useDebouncedValue, useNow,
-    │                       useWakeLock, usePendingSessions, useSyncState, useServerWatch)
+    │                       password-rules, password-strength) and app-wide hooks (useDebouncedValue, useNow, useWakeLock,
+    │                       usePendingSessions, useSyncState, useServerWatch); what every area shares: id (newId),
+    │                       units (kg and lb, numbers as typed), format (numbers, dates, times, distances, clock),
+    │                       logging-rules (a set's fields by logging type), set-rules (Epley, working sets, last time of
+    │                       the same kind, set numbers and names)
     ├── theme/              theme logic, context, provider, hook
     └── test/               setup.ts; fake API and page rendering (auth-helpers.tsx); AppSelect's choose() and
                             optionsOf() (select-helpers.ts); the guarded routes (route-helpers.tsx); fixtures per
@@ -203,7 +206,7 @@ The frame, the query cache and component state survive navigation between screen
 | Values the whole tree needs | Context, only for the theme | `src/theme/` |
 | What must survive a reload | `localStorage`, behind one module per kind of data | `draft-storage.ts`, `session-storage.ts` |
 
-**Logic lives outside components.** Anything worth testing on its own (conversions, rules, scoring, formatting) is a plain `.ts` module next to the components that use it, with no React: `plan-format.ts`, `compare.ts`, `stepper.ts`, `week-summary.ts`. Their tests render nothing. A rule the server checks too is written once on each side, named alike: `lib/logging-rules.ts` (a set's fields by logging type, the server's `LoggingType`), `lib/password-rules.ts`.
+**Logic lives outside components.** Anything worth testing on its own (conversions, rules, scoring, formatting) is a plain `.ts` module next to the components that use it, with no React: `plan-format.ts`, `compare.ts`, `stepper.ts`, `week-summary.ts`. Their tests render nothing. What more than one area needs (ids, units, formatting, the rules of a set) lives in `lib/`, never in one area's folder for the others to import: a plan module imported by workout mode would tie the two together. A rule the server checks too is written once on each side, named alike: `lib/logging-rules.ts` (a set's fields by logging type, the server's `LoggingType`), `lib/password-rules.ts`.
 
 **Reducers are pure.** They never read the clock, make ids or touch storage: "now" arrives in the action (`{ type: 'toggleSet', now }`), and anything that makes new UUIDs (`exerciseFrom()`, `swappedExercise()`) is built before dispatching. StrictMode calls reducers twice; a reducer that made ids would make two.
 
@@ -681,8 +684,8 @@ The open day has **Start Day A – Push**, beside the tabs ([C1.17](#c117-workou
 
 - **Plain functions** taking `t`; `plan-format.test.ts` covers every row above.
 - **Wrapped between parts only:** `SummaryParts` draws the line with each part, and the "·" after it, in a `whitespace-nowrap` span, so a narrow row (the editor's on a phone, beside an exercise's photo in workout mode) breaks at a " · ", never inside "90 sec". The plan's page, the editor and workout mode use it.
-- **Warm-ups never count** in the line or the day's set count ([D2.8](../design/D2-decisions.md#d28-workout-rules)): `workingSets()` drops them.
-- **Units from `Intl`:** `formatSeconds()` and `formatDistance()` use `style: 'unit'`, so each language writes its own ("90 s", "90 sec", "90 Sek."). A time target past a minute that is not whole minutes is a clock, "1 × 14:30" (`durationText()`, [C1.17.10](#c11710-times-up-next-how-to-do-it)); rests stay in seconds. Weights go through `weightIn()` (1 lb = 0.45359237 kg) and `formatWeight()`.
+- **Warm-ups never count** in the line or the day's set count ([D2.8](../design/D2-decisions.md#d28-workout-rules)): `workingSets()` (`lib/set-rules.ts`) drops them.
+- **Units from `Intl`:** `formatSeconds()` and `formatDistance()` (`lib/format.ts`) use `style: 'unit'`, so each language writes its own ("90 s", "90 sec", "90 Sek."). A time target past a minute that is not whole minutes is a clock, "1 × 14:30" (`durationText()`, [C1.17.10](#c11710-times-up-next-how-to-do-it)); rests stay in seconds. Weights go through `weightIn()` (`lib/units.ts`, 1 lb = 0.45359237 kg) and `formatWeight()`.
 - **User settings:** an exercise without its own rest shows `default_rest_seconds` (`useCurrentUser()`); weights follow `weight_unit` (`useWeightUnit()`, kilograms until the user is loaded).
 - **Supersets:** `groupSupersets()` splits a day into runs in order: neighbours with the same `superset_group` form one run. The backend guarantees neighbours ([C2.5.6](C2-backend.md#c256-validating-nested-data)), so a run is the whole superset. It renders as `<section aria-label="Superset">`: the label carries what the lime bar shows.
 
@@ -784,7 +787,7 @@ dispatch({ type: 'moveItem', day: 0, from: 3, to: 0 })           // the end of a
 - **Components hold no copy of the plan.** `EditorDay`, `EditorItem`, `EditorSet` receive their slice and `dispatch`, and address actions by index (`{ day, item, set }`).
 - **The draft is text, as typed:** `"8-10"`, `"82,5"`, in the user's unit and decimal separator. `toPlanInput()` parses at save: reps into `target_reps_min`/`_max`, pounds into kilograms with three decimals (135 lb → 61.235 kg, [D3.2.3](../design/D3-data-model.md#d323-weights-are-always-in-kilograms)), only the targets that fit the exercise's logging type. `draftFromPlan()` is the inverse.
 - **Supersets stay valid by construction.** After every action `normalizeSupersets()` runs on each day: an exercise dragged out leaves its superset, a superset left with one exercise ends, groups are renumbered 1, 2, 3. The backend accepts only neighbours ([C2.5.6](C2-backend.md#c256-validating-nested-data)), and the editor cannot send anything else.
-- **New rows get a UUID in the browser** (`newId()`: `crypto.randomUUID()`, or a v4 UUID from `crypto.getRandomValues()` where `randomUUID` is missing, as on plain HTTP outside `localhost`), as [D3.2.1](../design/D3-data-model.md#d321-which-kind-of-id) requires; saved rows keep theirs, so workouts stay linked. Any id the browser makes goes through it, the keys of the photos being uploaded included.
+- **New rows get a UUID in the browser** (`newId()`, `lib/id.ts`: `crypto.randomUUID()`, or a v4 UUID from `crypto.getRandomValues()` where `randomUUID` is missing, as on plain HTTP outside `localhost`), as [D3.2.1](../design/D3-data-model.md#d321-which-kind-of-id) requires; saved rows keep theirs, so workouts stay linked. Any id the browser makes goes through it, the keys of the photos being uploaded included.
 
 ### C1.16.3 Drag and drop with dnd-kit
 
@@ -993,7 +996,7 @@ WorkoutPage              /session/:id: loads the workout from the phone; none �
 | `components/workout/finish-workout.ts`, `FinishButton.tsx` | Finishing, and its confirmation: shared by workout mode and `ResumeBanner` |
 | `components/workout/set-fields.ts` | `fieldsFor()`: a set's fields by logging type, shared by rows, header and stepper |
 | `components/workout/stepper.ts` | The stepper's arithmetic (C1.17.7) |
-| `components/workout/clock.ts`, `set-text.ts` | `clock(245)` is `"4:05"`; `loggedSetText()` writes a set as "80×8", or "32 kg · 40 m" with a weight held or carried |
+| `lib/format.ts`, `components/workout/set-text.ts` | `clock(245)` is `"4:05"`; `loggedSetText()` writes a set as "80×8", or "32 kg · 40 m" with a weight held or carried |
 | `components/workout/layout.ts` | `WORKOUT_COLUMN`, the side margins every part shares |
 | `components/workout/useStartWorkout.ts`, `ResumeBanner.tsx` | Starting and resuming, shared with Home ([C1.18](#c118-home)) |
 | `components/workout/usePrepareWorkouts.ts` | Online, reads ahead what Start needs offline: the plan and each day's last sets |
@@ -1046,7 +1049,7 @@ dispatch({ type: 'adjustRest', seconds: 15 })
 | in a superset, the round's last | starts the rest | the next round's first set |
 
   `supersetNext(session, index)` is the next exercise of the round with work left, or `null` at the round's end, which is how the reducer decides whether the round is over. `nextInRound(session, run)` is the set marked: round by round, the first unticked set of each exercise in turn (A 1, B 1, A 2…), passed to `SetRow` as `upcoming` (a faint ring, `aria-current="step"`), its round outlined, and scrolled to by an effect when it changes on the same screen. Exercises with nothing left, or skipped, have no turn, since supersets often pair different set counts. A rest of 0 starts no timer.
-- **Set numbers** come from `setNumbers()`: warm-ups are counted apart, so working sets are 1, 2, 3 after any warm-ups (`W W 1 2 3`). Screen readers hear the same names ("Set 1, kg: 80", "Tick: Set 1").
+- **Set numbers** come from `setNumbers()` and their names from `setName()` (`lib/set-rules.ts`): warm-ups are counted apart, so working sets are 1, 2, 3 after any warm-ups (`W W 1 2 3`). Screen readers hear the same names ("Set 1, kg: 80", "Tick: Set 1").
 - **Header and rows align** because both build their fields with `fieldsFor()` and share widths (`w-12`, `w-16`, `flex-1`, `w-12`). An exercise logged by time hides Last below `sm` in both (`lastOnWideOnly()`): beside ▶, its two fields would be cut to "4…".
 - **Added exercises.** **Add exercises** opens `ExercisePicker`; each pick is built by `exerciseFrom()` (one set per set of last time, or one empty set; the default rest; no plan item) outside the reducer, because it makes UUIDs, then dispatched as `{ type: 'addExercises', exercises }`.
 - **A free workout** (`startFreeSession(now)`, from Home) has no plan, day or exercises. Until the first exercise is added it shows only **Add exercises** and **Cancel workout**, which discards it.
@@ -1223,13 +1226,13 @@ Calisthenics plans are full of "50 push-ups, 50 sit-ups" as fast as possible: re
 | `toSessionInput()` | `duration_seconds` beside `reps` (`LoggingType::optionalFields()`, [C2.5.7](C2-backend.md#c257-the-workouts-endpoints)) |
 | `StopwatchPanel`'s `race` | "Set 2 · 50 reps · Push-ups"; **To beat 1:12**, then "0:14 over" in red; no signal at the target |
 
-**Last time of the same kind.** Push-ups 3 × 15 on Monday and 50 for time on Thursday: Thursday's time to beat is last Thursday's. The backend returns one last time per exercise **and kind** ([C2.5.7](C2-backend.md#c257-the-workouts-endpoints)); the app picks with `hasTimedSets(entry.sets)` (`compare.ts`): any set with seconds makes it timed. `lastOfKind()` does it at start, Add exercises and Swap; `compareWorkout()` in the summary and history. No flag is stored: a set with reps and seconds says it by itself.
+**Last time of the same kind.** Push-ups 3 × 15 on Monday and 50 for time on Thursday: Thursday's time to beat is last Thursday's. The backend returns one last time per exercise **and kind** ([C2.5.7](C2-backend.md#c257-the-workouts-endpoints)); the app picks with `lastTimeOfKind()` (`lib/set-rules.ts`), by `hasTimedSets()`: any set with seconds makes it timed. Workout mode uses it at start, Add exercises and Swap; `compareWorkout()` in the summary and history. No flag is stored: a set with reps and seconds says it by itself.
 
 **Written and compared:** `loggedSetText()` writes "50 in 1:12" (`workout.repsInTime`); `compare.ts` scores `[weight, reps, −seconds]`: more reps first, then less time (C1.19.3).
 
 ### C1.17.10 Times, up next, how to do it
 
-**Times past a minute as m:ss.** "870" says nothing in a row; "14:30" does. Seconds stay the unit everywhere (typed, stored, sent as `duration_seconds`); only the text changes, in `durationText(seconds, language)` (`plan-format.ts`):
+**Times past a minute as m:ss.** "870" says nothing in a row; "14:30" does. Seconds stay the unit everywhere (typed, stored, sent as `duration_seconds`); only the text changes, in `durationText(seconds, language)` (`lib/format.ts`):
 
 | Seconds | Text |
 |---|---|
@@ -1506,7 +1509,8 @@ compareExercise(sets, previous, loggingType)
 
 - **Warm-ups never count;** an exercise with only warm-ups, or skipped, gets `null` and is not counted.
 - **Ties** between best sets go to the total reps of working sets: 3×8 beats 2×8 at the same weight.
-- **Scores are tuples** compared item by item (`compareScores()`), with differences below 0.001 treated as equal: the same multiplication done twice can differ in its last bit.
+- **Shared with records and Progress** (`lib/set-rules.ts`): Epley's estimate (`estimatedOneRepMax()`), the working sets and the tolerance, so a set is scored the same everywhere.
+- **Scores are tuples** compared item by item (`compareScores()`), with differences below 0.001 (`SCORE_TOLERANCE`) treated as equal: the same multiplication done twice can differ in its last bit.
 - **Weights arrive as numbers** (the phone's body) **or exact text** (`"80.000"`, the API); `Number()` reads both.
 - **On screen:** `ComparisonSummary` counts verdicts, lime when more improved than declined; `SessionExercises` shows the verdict and both best sets via `loggedSetText()`. A decline is grey, not red: a lighter day is not a failure.
 - **Folded in the summary** (a Collapsible, closed): the count tells how it went, and the questions and Save stay near the top. It animates on `--radix-collapsible-content-height`; the arrow turns with `group-has-data-open:rotate-180`. On a history page the list is the content, so it is open.

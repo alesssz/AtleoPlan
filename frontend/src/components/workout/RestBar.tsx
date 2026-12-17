@@ -5,8 +5,8 @@
  */
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { clock } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { clock } from './clock'
 import { WORKOUT_COLUMN } from './layout'
 
 interface RestBarProps {

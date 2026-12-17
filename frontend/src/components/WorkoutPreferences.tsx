@@ -13,14 +13,13 @@ import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCurrentUser, useUpdatePreferences, type User } from '@/api/auth'
 import { AppSelect } from '@/components/AppSelect'
-import { formatSeconds } from '@/components/plans/plan-format'
 import { SettingGroup } from '@/components/SettingGroup'
 import { SettingRow } from '@/components/SettingRow'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { loadActiveSession } from '@/components/workout/session-storage'
 import { previewTick, previewTone, TIMER_TICKS, TIMER_TONES, type TimerTick, type TimerTone } from '@/lib/alarm'
-import { formatWeight } from '@/lib/format'
+import { formatSeconds, formatWeight } from '@/lib/format'
 
 type WeightUnit = User['weight_unit']
 

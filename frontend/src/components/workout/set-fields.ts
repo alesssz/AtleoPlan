@@ -9,9 +9,8 @@
  */
 import type { TFunction } from 'i18next'
 import type { LoggingType } from '@/api/exercises'
-import { parseWhole } from '@/components/plans/plan-draft'
-import { durationText } from '@/components/plans/plan-format'
-import type { WeightUnit } from '@/lib/format'
+import { durationText, type WeightUnit } from '@/lib/format'
+import { parseWhole } from '@/lib/units'
 import type { SetField } from './workout-session'
 
 /** A field of a set's row: what it holds, its title, the phone keyboard it opens. */

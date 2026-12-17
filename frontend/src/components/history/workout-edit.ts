@@ -1,5 +1,5 @@
 /*
- * Editing a past workout (FEAT-6's page): the server's workout turned into
+ * Editing a past workout (HistoryEditPage): the server's workout turned into
  * fields as typed, in the user's unit, and back into the body of the PUT
  * that saves it whole. No React, so tested as functions.
  *
@@ -10,14 +10,13 @@
 import type { Exercise } from '@/api/exercises'
 import type { SetType } from '@/api/plans'
 import type { LoggedSet, SessionDetail, SessionInput } from '@/api/sessions'
-import { hasTimedSets } from '@/components/history/compare'
 import { inputTotals } from '@/components/history/totals'
-import { newId, parseDecimal, parseWhole, toKilograms } from '@/components/plans/plan-draft'
-import { weightIn } from '@/components/plans/plan-format'
 import { loadPending } from '@/components/workout/session-storage'
-import type { SetField } from '@/components/workout/workout-session'
 import { formatNumber, type WeightUnit } from '@/lib/format'
-import { countsReps, fieldRules } from '@/lib/logging-rules'
+import { newId } from '@/lib/id'
+import { countsReps, fieldRules, type SetMeasure } from '@/lib/logging-rules'
+import { hasTimedSets } from '@/lib/set-rules'
+import { parseDecimal, parseWhole, toKilograms, weightIn } from '@/lib/units'
 
 /** A set as the page edits it: its values as typed. */
 export interface EditSet {
@@ -31,7 +30,7 @@ export interface EditSet {
   /** The set as the server had it, null for one added here. */
   original: LoggedSet | null
   /** Its fields as first shown, to tell a value left alone. */
-  shown: Record<SetField, string> | null
+  shown: Record<SetMeasure, string> | null
 }
 
 export interface EditExercise {
@@ -59,7 +58,7 @@ function text(value: number | null, language: string): string {
   return value === null ? '' : formatNumber(value, language, { useGrouping: false, maximumFractionDigits: 2 })
 }
 
-function fieldsOf(set: LoggedSet, unit: WeightUnit, language: string): Record<SetField, string> {
+function fieldsOf(set: LoggedSet, unit: WeightUnit, language: string): Record<SetMeasure, string> {
   return {
     weight: set.weight_kg === null ? '' : text(weightIn(Number(set.weight_kg), unit), language),
     reps: text(set.reps, language),
@@ -109,7 +108,7 @@ export function addedSet(item: EditExercise, session: Pick<SessionDetail, 'start
 }
 
 /** The largest value the server takes in each field, in the field's own unit. */
-const LIMITS: Record<SetField, number> = { weight: 9999.999, reps: 9999, seconds: 86_400, meters: 1_000_000 }
+const LIMITS: Record<SetMeasure, number> = { weight: 9999.999, reps: 9999, seconds: 86_400, meters: 1_000_000 }
 
 /**
  * The fields that cannot be saved, as `setId.field`: a required one empty, or
@@ -159,8 +158,8 @@ export function editToInput(session: SessionDetail, edit: WorkoutEdit, unit: Wei
         notes: item.notes,
         sets: item.sets.map((set) => {
           // A field left as it was keeps the server's exact value
-          const same = (field: SetField) => set.original !== null && set.shown !== null && set[field] === set.shown[field]
-          const whole = (field: SetField) => (kept.has(field) ? parseWhole(set[field]) : null)
+          const same = (field: SetMeasure) => set.original !== null && set.shown !== null && set[field] === set.shown[field]
+          const whole = (field: SetMeasure) => (kept.has(field) ? parseWhole(set[field]) : null)
           const weight = parseDecimal(set.weight)
           return {
             id: set.id,

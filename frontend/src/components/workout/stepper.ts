@@ -6,8 +6,8 @@
  * text, adds the step, and writes the text back in the user's language, so
  * typing and tapping can be mixed freely.
  */
-import { parseDecimal } from '@/components/plans/plan-draft'
 import { formatNumber } from '@/lib/format'
+import { parseDecimal } from '@/lib/units'
 import type { SetField } from './workout-session'
 
 /**

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { bestSet, compareExercise, compareWorkout, countVerdicts, exerciseVolume, hasTimedSets, type SetValues } from './compare'
+import { hasTimedSets, type TypedSetValues } from '@/lib/set-rules'
+import { bestSet, compareExercise, compareWorkout, countVerdicts, exerciseVolume } from './compare'
 
 /**
  * A normal set by reps, with a weight or none.
  * @param weight kilograms, as a number or as the API's text; null for none
  */
-function set(weight: number | string | null, reps: number, type: SetValues['set_type'] = 'normal'): SetValues {
+function set(weight: number | string | null, reps: number, type: TypedSetValues['set_type'] = 'normal'): TypedSetValues {
   return { set_type: type, weight_kg: weight, reps, duration_seconds: null, distance_meters: null }
 }
 
@@ -32,17 +33,17 @@ describe('compareExercise', () => {
   })
 
   it('time and distance: the longest', () => {
-    const timed = (seconds: number): SetValues => ({ set_type: 'normal', weight_kg: null, reps: null, duration_seconds: seconds, distance_meters: null })
+    const timed = (seconds: number): TypedSetValues => ({ set_type: 'normal', weight_kg: null, reps: null, duration_seconds: seconds, distance_meters: null })
     expect(compareExercise([timed(90)], [timed(75)], 'time')?.verdict).toBe('better')
-    const run = (meters: number): SetValues => ({ set_type: 'normal', weight_kg: null, reps: null, duration_seconds: null, distance_meters: meters })
+    const run = (meters: number): TypedSetValues => ({ set_type: 'normal', weight_kg: null, reps: null, duration_seconds: null, distance_meters: meters })
     expect(compareExercise([run(400)], [run(500)], 'distance')?.verdict).toBe('worse')
   })
 
   it('a hold or a carry with a weight: the most weight wins, then the longest', () => {
-    const held = (weight: number | null, seconds: number): SetValues => ({ set_type: 'normal', weight_kg: weight, reps: null, duration_seconds: seconds, distance_meters: null })
+    const held = (weight: number | null, seconds: number): TypedSetValues => ({ set_type: 'normal', weight_kg: weight, reps: null, duration_seconds: seconds, distance_meters: null })
     expect(compareExercise([held(20, 30)], [held(null, 45)], 'time')?.verdict).toBe('better')
     expect(compareExercise([held(20, 30)], [held(20, 40)], 'time')?.verdict).toBe('worse')
-    const carried = (weight: number, meters: number): SetValues => ({ set_type: 'normal', weight_kg: weight, reps: null, duration_seconds: null, distance_meters: meters })
+    const carried = (weight: number, meters: number): TypedSetValues => ({ set_type: 'normal', weight_kg: weight, reps: null, duration_seconds: null, distance_meters: meters })
     // The best set: the heavier, even if shorter
     expect(bestSet([carried(24, 40), carried(32, 30)], 'distance')).toEqual(carried(32, 30))
     expect(compareExercise([carried(32, 30)], [carried(24, 40)], 'distance')?.verdict).toBe('better')
@@ -50,7 +51,7 @@ describe('compareExercise', () => {
 
   it('reps for time: the same reps in less time wins', () => {
     // 50 in 1:05 against 50 in 1:12
-    const race = (seconds: number): SetValues => ({ ...set(null, 50), duration_seconds: seconds })
+    const race = (seconds: number): TypedSetValues => ({ ...set(null, 50), duration_seconds: seconds })
 
     expect(compareExercise([race(65)], [race(72)], 'reps')?.verdict).toBe('better')
     expect(compareExercise([race(80)], [race(72)], 'reps')?.verdict).toBe('worse')

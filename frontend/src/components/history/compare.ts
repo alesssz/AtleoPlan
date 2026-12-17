@@ -23,40 +23,21 @@
  * against 3 × 15, so GET /api/sessions/last-sets gives one last time of
  * each kind.
  *
- * The estimated one-rep max is Epley's, weight × (1 + reps / 30), the same as
+ * The estimated one-rep max is Epley's (estimatedOneRepMax), the same as
  * for records. When the best sets tie, the total reps of the working sets
  * decide: 3×8 beats 2×8 at the same weight. Warm-ups never count.
  */
 import type { LoggingType } from '@/api/exercises'
-import type { SetType } from '@/api/plans'
 import { countsReps } from '@/lib/logging-rules'
-
-/** One set's values, whichever way they arrived: from the phone (numbers) or the API (weights as text). */
-export interface SetValues {
-  set_type: SetType
-  /** Kilograms, as a number or as the API's exact text ("80.000"); null for none. */
-  weight_kg: number | string | null
-  reps: number | null
-  duration_seconds: number | null
-  distance_meters: number | null
-}
+import { estimatedOneRepMax, hasTimedSets, lastTimeOfKind, SCORE_TOLERANCE, workingSets, type TypedSetValues } from '@/lib/set-rules'
 
 export type Verdict = 'better' | 'same' | 'worse' | 'first'
 
 export interface Comparison {
   verdict: Verdict
-  best: SetValues
+  best: TypedSetValues
   /** Its best set last time; null the first time. */
-  previousBest: SetValues | null
-}
-
-/**
- * Whether a list of sets was timed: one of them has seconds. True for an
- * exercise logged by time, and for one counted in reps done as fast as
- * possible ("50 in 1:12"); the kind that last time must match.
- */
-export function hasTimedSets(sets: readonly Pick<SetValues, 'duration_seconds'>[]): boolean {
-  return sets.some(set => set.duration_seconds !== null)
+  previousBest: TypedSetValues | null
 }
 
 /**
@@ -66,13 +47,13 @@ export function hasTimedSets(sets: readonly Pick<SetValues, 'duration_seconds'>[
  * A set of reps with seconds, done as fast as possible: [weight, reps, the
  * seconds negated], so that fewer seconds score higher.
  */
-function score(set: SetValues, loggingType: LoggingType): number[] {
+function score(set: TypedSetValues, loggingType: LoggingType): number[] {
   const weight = Number(set.weight_kg ?? 0)
   const reps = set.reps ?? 0
   // Reps done as fast as possible: the same reps in less time is better
   if (countsReps(loggingType) && set.duration_seconds !== null) return [weight, reps, -set.duration_seconds]
   switch (loggingType) {
-    case 'weight_reps': return [weight * (1 + reps / 30)]
+    case 'weight_reps': return [estimatedOneRepMax(weight, reps)]
     case 'reps': return [weight, reps]
     case 'time': return [weight, set.duration_seconds ?? 0]
     case 'distance': return [weight, set.distance_meters ?? 0]
@@ -81,27 +62,22 @@ function score(set: SetValues, loggingType: LoggingType): number[] {
 
 /**
  * Compares two scores item by item: 1 when `a` is higher, -1 when lower, 0
- * when equal. Differences below 0.001 are equal: 80 × (1 + 8/30) computed
- * twice may differ in its last decimal.
+ * when equal, within SCORE_TOLERANCE.
  */
 function compareScores(a: number[], b: number[]): number {
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
     const difference = (a[i] ?? 0) - (b[i] ?? 0)
-    if (Math.abs(difference) > 0.001) return Math.sign(difference)
+    if (Math.abs(difference) > SCORE_TOLERANCE) return Math.sign(difference)
   }
   return 0
-}
-
-function working(sets: readonly SetValues[]): SetValues[] {
-  return sets.filter(set => set.set_type !== 'warm_up')
 }
 
 /**
  * An exercise's best set by the rule of its logging type; null when it has
  * no set that counts.
  */
-export function bestSet(sets: readonly SetValues[], loggingType: LoggingType): SetValues | null {
-  return working(sets).reduce<SetValues | null>((best, set) => (best === null || compareScores(score(set, loggingType), score(best, loggingType)) > 0 ? set : best), null)
+export function bestSet(sets: readonly TypedSetValues[], loggingType: LoggingType): TypedSetValues | null {
+  return workingSets(sets).reduce<TypedSetValues | null>((best, set) => (best === null || compareScores(score(set, loggingType), score(best, loggingType)) > 0 ? set : best), null)
 }
 
 /**
@@ -109,13 +85,13 @@ export function bestSet(sets: readonly SetValues[], loggingType: LoggingType): S
  * @param previous last time's sets; empty when it was never done
  * @returns the comparison; null when nothing that counts was done this time (skipped, or warm-ups only)
  */
-export function compareExercise(sets: readonly SetValues[], previous: readonly SetValues[], loggingType: LoggingType): Comparison | null {
+export function compareExercise(sets: readonly TypedSetValues[], previous: readonly TypedSetValues[], loggingType: LoggingType): Comparison | null {
   const best = bestSet(sets, loggingType)
   if (best === null) return null
   const previousBest = bestSet(previous, loggingType)
   if (previousBest === null) return { verdict: 'first', best, previousBest: null }
   // The best sets first; when they tie, the total reps of the sets that count
-  const totalReps = (list: readonly SetValues[]) => working(list).reduce((sum, set) => sum + (set.reps ?? 0), 0)
+  const totalReps = (list: readonly TypedSetValues[]) => workingSets(list).reduce((sum, set) => sum + (set.reps ?? 0), 0)
   const difference = compareScores(score(best, loggingType), score(previousBest, loggingType)) || Math.sign(totalReps(sets) - totalReps(previous))
   return { verdict: difference > 0 ? 'better' : difference < 0 ? 'worse' : 'same', best, previousBest }
 }
@@ -137,14 +113,14 @@ export function countVerdicts(comparisons: readonly (Comparison | null)[]): Verd
  * kilograms. Meaningful only for an exercise logged as weight × reps, and
  * never added across exercises.
  */
-export function exerciseVolume(sets: readonly SetValues[]): number {
-  return working(sets).reduce((sum, set) => sum + Number(set.weight_kg ?? 0) * (set.reps ?? 0), 0)
+export function exerciseVolume(sets: readonly TypedSetValues[]): number {
+  return workingSets(sets).reduce((sum, set) => sum + Number(set.weight_kg ?? 0) * (set.reps ?? 0), 0)
 }
 
 interface ComparedExercise {
   exercise_id: number
   exercise: { logging_type: LoggingType }
-  sets: readonly SetValues[]
+  sets: readonly TypedSetValues[]
 }
 
 /**
@@ -152,11 +128,10 @@ interface ComparedExercise {
  * @param lastSets last time's sets, by exercise and kind (two entries for an exercise done both for reps and for time); an exercise missing was never done
  * @returns one comparison per exercise; null for one with nothing that counts
  */
-export function compareWorkout(exercises: readonly ComparedExercise[], lastSets: readonly { exercise_id: number, sets: readonly SetValues[] }[]): (Comparison | null)[] {
+export function compareWorkout(exercises: readonly ComparedExercise[], lastSets: readonly { exercise_id: number, sets: readonly TypedSetValues[] }[]): (Comparison | null)[] {
   return exercises.map((item) => {
     // Last time of the same exercise, done the same way: timed or not
-    const timed = hasTimedSets(item.sets)
-    const previous = lastSets.find(entry => entry.exercise_id === item.exercise_id && hasTimedSets(entry.sets) === timed)?.sets ?? []
+    const previous = lastTimeOfKind(lastSets, item.exercise_id, hasTimedSets(item.sets))?.sets ?? []
     return compareExercise(item.sets, previous, item.exercise.logging_type)
   })
 }

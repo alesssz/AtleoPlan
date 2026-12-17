@@ -14,17 +14,11 @@ import type { PersonalRecord, RecordKind } from '@/api/progress'
 import type { SetType } from '@/api/plans'
 import type { WeightUnit } from '@/lib/format'
 import { countsReps } from '@/lib/logging-rules'
+import { estimatedOneRepMax, SCORE_TOLERANCE, workingSets, type SetValues } from '@/lib/set-rules'
 import { doneSets, type WorkoutExercise } from './workout-session'
 
-/** A set's values, in kilograms, as the server stores them. */
-export interface RecordSet {
-  id?: string
-  set_type?: SetType
-  weight_kg: number | string | null
-  reps: number | null
-  duration_seconds: number | null
-  distance_meters: number | null
-}
+/** A set's values; its id and type when it comes from the workout, not from a record. */
+export type RecordSet = SetValues & { id?: string, set_type?: SetType }
 
 /**
  * A set's value for each kind of its logging type; the kinds it has nothing
@@ -40,7 +34,7 @@ export function recordValues(set: RecordSet, loggingType: LoggingType): Partial<
 
   const values: Partial<Record<RecordKind, number>> = {}
   if (weight > 0) values.heaviest = weight
-  if (loggingType === 'weight_reps' && weight > 0 && reps > 0) values.e1rm = weight * (1 + reps / 30)
+  if (loggingType === 'weight_reps' && weight > 0 && reps > 0) values.e1rm = estimatedOneRepMax(weight, reps)
   if (loggingType === 'reps' && reps > 0) values.most_reps = reps
   if (loggingType === 'time' && seconds > 0) values.longest = seconds
   if (loggingType === 'distance' && (set.distance_meters ?? 0) > 0) values.longest = set.distance_meters ?? 0
@@ -49,9 +43,6 @@ export function recordValues(set: RecordSet, loggingType: LoggingType): Partial<
 
 /** As the server orders a set's records: the main measure first, the weight after. */
 const KIND_ORDER: readonly RecordKind[] = ['e1rm', 'most_reps', 'longest', 'fastest', 'heaviest']
-
-/** 80 × (1 + 8/30) worked out twice may differ in its last decimal. */
-const EPSILON = 0.001
 
 export interface BrokenSet {
   /** The set's id, as in the workout. */
@@ -74,14 +65,13 @@ export function brokenSets(sets: readonly (RecordSet & { id: string })[], bests:
   }
 
   const broken: BrokenSet[] = []
-  for (const set of sets) {
-    if (set.set_type === 'warm_up') continue
+  for (const set of workingSets(sets)) {
     const kinds: RecordKind[] = []
     const values = recordValues(set, loggingType)
     for (const kind of KIND_ORDER) {
       const value = values[kind]
       const best = standing.get(kind)
-      if (value === undefined || best === undefined || value <= best + EPSILON) continue
+      if (value === undefined || best === undefined || value <= best + SCORE_TOLERANCE) continue
       kinds.push(kind)
       standing.set(kind, value)
     }

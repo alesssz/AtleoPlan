@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { testExercise } from '@/test/exercise-helpers'
 import { testPlan } from '@/test/plan-helpers'
 import i18n from '@/i18n'
-import { dayName, draftField, draftFromPlan, draftReducer, emptyDraft, newId, newItem, parseDecimal, parseReps, randomUuid, toPlanInput, validateDraft, type DraftAction, type PlanDraft } from './plan-draft'
+import { dayName, draftField, draftFromPlan, draftReducer, emptyDraft, newItem, parseReps, toPlanInput, validateDraft, type DraftAction, type PlanDraft } from './plan-draft'
 
 /** The test plan as a draft, for an English reader in kilograms. */
 function draft(): PlanDraft {
@@ -21,13 +21,6 @@ describe('reading what is typed', () => {
     expect(parseReps(' 8 – 10 ')).toEqual({ min: 8, max: 10 })
     expect(parseReps('')).toBeNull()
     expect(parseReps('eight')).toBe('invalid')
-  })
-
-  it('reads decimals with a dot or a comma', () => {
-    expect(parseDecimal('82,5')).toBe(82.5)
-    expect(parseDecimal('82.5')).toBe(82.5)
-    expect(parseDecimal('')).toBeNull()
-    expect(parseDecimal('1e3')).toBeNaN()
   })
 })
 
@@ -228,31 +221,6 @@ describe('draftReducer', () => {
     const exercise = testExercise()
 
     expect(newItem(exercise).id).not.toBe(newItem(exercise).id)
-  })
-})
-
-describe('newId', () => {
-  /** A version 4 UUID, its version and variant bits included. */
-  const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
-
-  it('builds a version 4 UUID by hand, different every time', () => {
-    const ids = Array.from({ length: 50 }, () => randomUuid())
-
-    for (const id of ids) expect(id).toMatch(UUID_V4)
-    expect(new Set(ids).size).toBe(50)
-  })
-
-  it('still works where the browser gives no crypto.randomUUID (a page on plain http, not localhost)', () => {
-    // As a phone's browser does on http://192.168.…; defineProperty because
-    // crypto's own properties cannot be assigned
-    const original = crypto.randomUUID
-    Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true })
-    try {
-      expect(newId()).toMatch(UUID_V4)
-    }
-    finally {
-      Object.defineProperty(crypto, 'randomUUID', { value: original, configurable: true })
-    }
   })
 })
 
