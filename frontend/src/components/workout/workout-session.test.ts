@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { LastSets } from '@/api/sessions'
 import { testPlan } from '@/test/plan-helpers'
-import { clock } from './clock'
 import { testExercise } from '@/test/exercise-helpers'
 import { loggedSetText, workoutSetText } from './set-text'
-import { allSetsDone, canComplete, canRemoveExercise, canRemoveSet, countdownLeft, countSets, elapsedSeconds, nextInRound, stations, exerciseFrom, hasWorkLeft, isForTime, restLeft, setNumbers, startFreeSession, startSession, stopwatchSeconds, stopwatchTargetAt, supersetNext, swappedExercise, toSessionInput, upNext, workoutReducer, type ActiveSession, type WorkoutAction } from './workout-session'
+import { allSetsDone, canComplete, canRemoveExercise, canRemoveSet, countdownLeft, countSets, elapsedSeconds, nextInRound, stations, exerciseFrom, hasWorkLeft, isForTime, restLeft, startFreeSession, startSession, stopwatchSeconds, stopwatchTargetAt, supersetNext, swappedExercise, toSessionInput, upNext, workoutReducer, type ActiveSession, type WorkoutAction } from './workout-session'
 import { testLoggedSet } from '@/test/session-helpers'
+import { clock } from '@/lib/format'
+import { setNumbers } from '@/lib/set-rules'
 
 /** The moment the workout starts: 18:00 UTC. */
 const START = new Date('2026-11-09T18:00:00Z')

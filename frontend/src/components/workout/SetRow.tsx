@@ -15,11 +15,12 @@ import { kindName } from '@/components/progress/record-text'
 import { SetTypeSelect } from '@/components/plans/SetTypeSelect'
 import { Button } from '@/components/ui/button'
 import type { WeightUnit } from '@/lib/format'
+import { setName, type SetNumber } from '@/lib/set-rules'
 import { cn } from '@/lib/utils'
 import { isTimed } from '@/lib/logging-rules'
 import { fieldsFor, fieldText } from './set-fields'
 import { loggedSetText } from './set-text'
-import { canComplete, type SetField, type SetNumber, type WorkoutSet } from './workout-session'
+import { canComplete, type SetField, type WorkoutSet } from './workout-session'
 
 interface SetHeaderProps {
   /** How the exercise is logged: decides the columns. */
@@ -97,7 +98,7 @@ interface SetRowProps {
 export function SetRow({ set, number, loggingType, unit, forTime, onToggle, onOpenStepper, onTypeChange, onStartStopwatch, stopwatch = null, upcoming = false, units = false, records = [] }: SetRowProps) {
   const { t, i18n } = useTranslation()
   const language = i18n.language
-  const name = number.warmUp ? t('workout.warmUpName', { number: number.number }) : t('workout.setName', { number: number.number })
+  const name = setName(number, t)
 
   const lastText = set.last === null ? '–' : loggedSetText(set.last, loggingType, unit, language)
 

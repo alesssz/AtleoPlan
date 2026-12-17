@@ -19,8 +19,9 @@
  */
 import type { LoggingType } from '@/api/exercises'
 import type { DoneExercise, ExerciseWorkout } from '@/api/progress'
-import { bestSet, compareExercise, exerciseVolume, hasTimedSets, type Comparison, type SetValues, type Verdict } from '@/components/history/compare'
+import { bestSet, compareExercise, exerciseVolume, type Comparison, type Verdict } from '@/components/history/compare'
 import { countsReps } from '@/lib/logging-rules'
+import { estimatedOneRepMax, hasTimedSets, workingSets, type TypedSetValues } from '@/lib/set-rules'
 
 /** Reps done as fast as possible, or not: only for an exercise counted in reps. */
 export type ProgressKind = 'plain' | 'timed'
@@ -53,21 +54,17 @@ export function kindsOf(workouts: readonly ExerciseWorkout[], loggingType: Loggi
   return (['plain', 'timed'] as const).filter(kind => kinds.has(kind))
 }
 
-function kindOfSets(sets: readonly SetValues[]): ProgressKind {
+function kindOfSets(sets: readonly TypedSetValues[]): ProgressKind {
   return hasTimedSets(sets) ? 'timed' : 'plain'
 }
 
-function working(sets: readonly SetValues[]): SetValues[] {
-  return sets.filter(set => set.set_type !== 'warm_up')
-}
-
-function measureOf(sets: readonly SetValues[], best: SetValues, loggingType: LoggingType, kind: ProgressKind): number {
+function measureOf(sets: readonly TypedSetValues[], best: TypedSetValues, loggingType: LoggingType, kind: ProgressKind): number {
   if (kind === 'timed') return best.duration_seconds ?? 0
   switch (loggingType) {
-    case 'weight_reps': return Number(best.weight_kg ?? 0) * (1 + (best.reps ?? 0) / 30)
+    case 'weight_reps': return estimatedOneRepMax(Number(best.weight_kg ?? 0), best.reps ?? 0)
     // The most reps rather than the best set's: with an added weight the
     // best set may have fewer, and the line would fall as the weight rises
-    case 'reps': return Math.max(...working(sets).map(set => set.reps ?? 0))
+    case 'reps': return Math.max(...workingSets(sets).map(set => set.reps ?? 0))
     case 'time': return best.duration_seconds ?? 0
     case 'distance': return best.distance_meters ?? 0
   }
@@ -114,7 +111,7 @@ export function repsAtEachWeight(progress: readonly WorkoutProgress[]): RepsAtWe
   const byWeight = new Map<number, RepsAtWeight>()
   // Oldest first, so a tie keeps the first time it was done
   for (const { workout } of [...progress].reverse()) {
-    for (const set of working(workout.sets)) {
+    for (const set of workingSets(workout.sets)) {
       if (set.weight_kg === null || set.reps === null) continue
       const weightKg = Number(set.weight_kg)
       const current = byWeight.get(weightKg)

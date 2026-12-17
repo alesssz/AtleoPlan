@@ -7,9 +7,10 @@
 import type { TFunction } from 'i18next'
 import type { LoggingType } from '@/api/exercises'
 import type { PersonalRecord, RecordKind } from '@/api/progress'
-import { durationText, formatDistance, weightIn } from '@/components/plans/plan-format'
 import { loggedSetText } from '@/components/workout/set-text'
-import { formatNumber, formatWeight, type WeightUnit } from '@/lib/format'
+import { durationText, formatDistance, formatNumber, formatWeight, type WeightUnit } from '@/lib/format'
+import { estimatedOneRepMax, type SetValues } from '@/lib/set-rules'
+import { weightIn } from '@/lib/units'
 
 export function recordName(record: Pick<PersonalRecord, 'kind'>, loggingType: LoggingType, t: TFunction): string {
   return kindName(record.kind, loggingType, t)
@@ -28,16 +29,13 @@ export interface RecordText {
   set: string | null
 }
 
-/** A record's set: its weight as the API's text or as a number from the phone. */
-export type RecordSetValues = Omit<PersonalRecord['set'], 'weight_kg'> & { weight_kg: string | number | null }
-
-export function recordText(record: { kind: RecordKind, set: RecordSetValues }, loggingType: LoggingType, unit: WeightUnit, language: string, t: TFunction): RecordText {
+export function recordText(record: { kind: RecordKind, set: SetValues }, loggingType: LoggingType, unit: WeightUnit, language: string, t: TFunction): RecordText {
   const { set } = record
   const setText = loggedSetText(set, loggingType, unit, language)
   const kilograms = Number(set.weight_kg ?? 0)
   switch (record.kind) {
     // An estimate, whole, as on an exercise's progress
-    case 'e1rm': return { value: `~${formatNumber(Math.round(weightIn(kilograms * (1 + (set.reps ?? 0) / 30), unit)), language)} ${unit}`, set: setText }
+    case 'e1rm': return { value: `~${formatNumber(Math.round(weightIn(estimatedOneRepMax(kilograms, set.reps ?? 0), unit)), language)} ${unit}`, set: setText }
     case 'heaviest': return { value: `${loggingType === 'reps' ? '+' : ''}${formatWeight(weightIn(kilograms, unit), language, unit)}`, set: setText }
     case 'most_reps': return { value: t('history.reps', { count: set.reps ?? 0 }), set: set.weight_kg === null ? null : setText }
     case 'longest': return {

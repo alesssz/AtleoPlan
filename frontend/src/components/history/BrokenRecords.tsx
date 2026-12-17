@@ -8,12 +8,13 @@ import { useTranslation } from 'react-i18next'
 import type { Exercise } from '@/api/exercises'
 import type { RecordKind } from '@/api/progress'
 import { EstimatedMaxInfo } from '@/components/progress/EstimatedMaxInfo'
-import { recordName, recordText, type RecordSetValues } from '@/components/progress/record-text'
+import { recordName, recordText } from '@/components/progress/record-text'
 import type { WeightUnit } from '@/lib/format'
+import type { SetValues } from '@/lib/set-rules'
 
 export interface BrokenRecordRow {
   kind: RecordKind
-  set: RecordSetValues
+  set: SetValues
   exercise: Pick<Exercise, 'id' | 'name' | 'logging_type'>
 }
 

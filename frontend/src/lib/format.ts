@@ -30,6 +30,52 @@ export function formatWeight(value: number, language: string, unit: WeightUnit =
   })
 }
 
+/** 245 → "4:05", 3723 → "1:02:03"; below 0 reads as 0. The stopwatch's and the rest bar's way. */
+export function clock(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.floor(totalSeconds))
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  const two = (value: number) => String(value).padStart(2, '0')
+  return hours > 0 ? `${hours}:${two(minutes)}:${two(seconds % 60)}` : `${minutes}:${two(seconds % 60)}`
+}
+
+/**
+ * A length of time as people say it in the gym: whole minutes as minutes,
+ * anything else as seconds. 60 → "1 min", 90 → "90 s" (it), "90 sec" (en),
+ * "90 Sek." (de): each language's own short unit.
+ * @param seconds the time, in seconds
+ */
+export function formatSeconds(seconds: number, language: string): string {
+  if (seconds >= 60 && seconds % 60 === 0) {
+    return formatNumber(seconds / 60, language, { style: 'unit', unit: 'minute', unitDisplay: 'short' })
+  }
+  return formatNumber(seconds, language, { style: 'unit', unit: 'second', unitDisplay: 'short' })
+}
+
+/**
+ * The time of a timed set, done or planned: as formatSeconds() under a
+ * minute and for whole minutes ("45 s", "2 min"), as a clock otherwise
+ * ("14:30", "1:12"), never as a heap of seconds ("870 s"). The clock is the
+ * stopwatch's own way of writing it, so the time read on the stopwatch is
+ * the time written in the set. Rests keep formatSeconds() ("90 s"): there
+ * the gym counts in seconds.
+ * @param seconds the time, in seconds
+ */
+export function durationText(seconds: number, language: string): string {
+  return seconds > 60 && seconds % 60 !== 0 ? clock(seconds) : formatSeconds(seconds, language)
+}
+
+/**
+ * A distance: meters under a kilometer, kilometers from there. 400 → "400 m",
+ * 1500 → "1.5 km" (en), "1,5 km" (it).
+ * @param meters the distance, in meters
+ */
+export function formatDistance(meters: number, language: string): string {
+  return meters < 1000
+    ? formatNumber(meters, language, { style: 'unit', unit: 'meter', unitDisplay: 'short' })
+    : formatNumber(meters / 1000, language, { style: 'unit', unit: 'kilometer', unitDisplay: 'short', maximumFractionDigits: 2 })
+}
+
 /** Home's heading: "giovedì 5 novembre" (it), "Thursday, November 5" (en). */
 export function formatLongDate(date: Date, language: string): string {
   return new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' }).format(date)

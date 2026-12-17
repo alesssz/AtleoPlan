@@ -9,8 +9,9 @@ import type { Exercise, LoggingType } from '@/api/exercises'
 import type { Plan, PlanInput, PlanItem, PlanSetInput, SetType } from '@/api/plans'
 import { parseDayKey } from '@/lib/calendar'
 import { formatNumber, type WeightUnit } from '@/lib/format'
+import { newId } from '@/lib/id'
 import { countsReps } from '@/lib/logging-rules'
-import { KG_PER_LB, weightIn } from './plan-format'
+import { parseDecimal, parseWhole, toKilograms, weightIn } from '@/lib/units'
 
 /** One set while it is being edited: the type, and each target as typed. */
 export interface DraftSet {
@@ -85,30 +86,6 @@ export const SET_TYPES: readonly SetType[] = ['normal', 'warm_up', 'drop', 'fail
 /** The short sign of each type, shown instead of the set's number: "W" for a warm-up. */
 export const SET_TYPE_SIGNS: Record<SetType, string | null> = { normal: null, warm_up: 'W', drop: 'D', failure: 'F' }
 
-/**
- * A new UUID, made in the browser: the device names its own rows, so a plan can
- * be built with no network.
- *
- * crypto.randomUUID() exists only in a secure context (HTTPS or localhost):
- * the app opened from a phone at http://192.168.1.20:5673 has none. There the
- * same kind of UUID (version 4, random) is built from
- * crypto.getRandomValues(), which every page has (randomUuid below).
- */
-export function newId(): string {
-  return typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : randomUuid()
-}
-
-/** A version 4 UUID (RFC 9562) built from crypto.getRandomValues(). */
-export function randomUuid(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16))
-  // Byte 6: the version, 0100
-  bytes[6] = (bytes[6]! & 0x0f) | 0x40
-  // Byte 8: the variant, 10
-  bytes[8] = (bytes[8]! & 0x3f) | 0x80
-  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
-}
-
 // --- Reading what the user typed ---------------------------------------------
 
 /**
@@ -123,38 +100,6 @@ export function parseReps(text: string): { min: number, max: number } | null | '
   // No second number: "8" means 8 to 8
   const max = match[2] === undefined ? min : Number(match[2])
   return { min, max }
-}
-
-/**
- * Reads a decimal number as typed, with a dot or a comma: "82.5", "82,5".
- * @returns the number; null for an empty field; NaN when it is not a number
- */
-export function parseDecimal(text: string): number | null {
-  const trimmed = text.trim()
-  if (trimmed === '') return null
-  // Only digits and one separator; Number() alone would accept "1e3" or " "
-  if (!/^\d+(?:[.,]\d+)?$/.test(trimmed)) return Number.NaN
-  return Number(trimmed.replace(',', '.'))
-}
-
-/**
- * Reads a whole number as typed: "90".
- * @returns the number; null for an empty field; NaN when it is not one
- */
-export function parseWhole(text: string): number | null {
-  const trimmed = text.trim()
-  if (trimmed === '') return null
-  return /^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN
-}
-
-/**
- * A weight in the user's unit, in kilograms for the API, rounded to the three
- * decimals the database keeps: 135 lb → 61.235 kg.
- * @param unit the user's unit
- */
-export function toKilograms(value: number, unit: WeightUnit): number {
-  const kg = unit === 'kg' ? value : value * KG_PER_LB
-  return Math.round(kg * 1000) / 1000
 }
 
 // --- From the API to a draft, and back -----------------------------------------

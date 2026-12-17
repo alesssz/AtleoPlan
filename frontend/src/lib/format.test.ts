@@ -1,5 +1,41 @@
 import { describe, expect, it } from 'vitest'
-import { formatClockTime, formatDayParts, formatDaysAgo, formatDuration, formatLongDate, formatNumber, formatShortDate, formatTimeRange, formatWeight, formatWorkoutWhen } from './format'
+import { clock, durationText, formatClockTime, formatDayParts, formatDaysAgo, formatDistance, formatDuration, formatLongDate, formatNumber, formatSeconds, formatShortDate, formatTimeRange, formatWeight, formatWorkoutWhen } from './format'
+
+describe('clock', () => {
+  it('writes minutes and seconds, hours when there are some, never below zero', () => {
+    expect(clock(245)).toBe('4:05')
+    expect(clock(3723)).toBe('1:02:03')
+    expect(clock(-3)).toBe('0:00')
+  })
+})
+
+describe('formatSeconds', () => {
+  it('says whole minutes as minutes, anything else as seconds', () => {
+    expect(formatSeconds(45, 'it')).toBe('45 s')
+    expect(formatSeconds(180, 'it')).toBe('3 min')
+    expect(formatSeconds(90, 'de')).toBe('90 Sek.')
+  })
+})
+
+describe('durationText', () => {
+  it('writes a set\'s time past a minute as a clock, never as a heap of seconds', () => {
+    // Under a minute and whole minutes: as formatSeconds
+    expect(durationText(45, 'it')).toBe('45 s')
+    expect(durationText(60, 'it')).toBe('1 min')
+    expect(durationText(180, 'en')).toBe('3 min')
+    // Anything else past a minute: minutes and seconds, as the stopwatch
+    expect(durationText(870, 'it')).toBe('14:30')
+    expect(durationText(72, 'en')).toBe('1:12')
+    expect(durationText(3723, 'en')).toBe('1:02:03')
+  })
+})
+
+describe('formatDistance', () => {
+  it('writes meters under a kilometer, kilometers from there', () => {
+    expect(formatDistance(400, 'en')).toBe('400 m')
+    expect(formatDistance(1500, 'it')).toBe('1,5 km')
+  })
+})
 
 describe('formatWeight', () => {
   // [language, what 82.5 kg must look like]

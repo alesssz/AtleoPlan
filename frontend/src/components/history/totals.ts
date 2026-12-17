@@ -9,6 +9,7 @@
  * the same numbers in both.
  */
 import type { SessionInput, WorkoutSession } from '@/api/sessions'
+import { workingSets } from '@/lib/set-rules'
 
 export interface Totals {
   /** The time trained, pauses left out, in seconds; null when unknown. */
@@ -24,7 +25,7 @@ export interface Totals {
  * @param input the body of PUT /api/sessions/{id}: only ticked sets
  */
 export function inputTotals(input: SessionInput): Totals {
-  const counted = input.exercises.flatMap(exercise => exercise.sets).filter(set => set.set_type !== 'warm_up')
+  const counted = workingSets(input.exercises.flatMap(exercise => exercise.sets))
   return {
     durationSeconds: input.duration_seconds,
     exercises: input.exercises.filter(exercise => exercise.sets.length > 0).length,

@@ -19,7 +19,6 @@ import {
   type ExercisePhoto,
 } from '@/api/exercises'
 import { FormBanner } from '@/components/FormBanner'
-import { newId } from '@/components/plans/plan-draft'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,6 +33,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/http'
+import { newId } from '@/lib/id'
 import { cn } from '@/lib/utils'
 
 /** One file being sent, or that failed. */

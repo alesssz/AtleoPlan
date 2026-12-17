@@ -24,10 +24,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { addPending } from '@/components/workout/session-storage'
 import { fieldsFor } from '@/components/workout/set-fields'
-import { setNumbers, type SetField } from '@/components/workout/workout-session'
 import { LoadError } from '@/components/LoadError'
 import { formatWorkoutWhen, type WeightUnit } from '@/lib/format'
+import type { SetMeasure } from '@/lib/logging-rules'
 import { outcomeOf, sendPendingSessions } from '@/lib/pending-sessions'
+import { setName, setNumbers } from '@/lib/set-rules'
 import { shownData } from '@/lib/shown-data'
 import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 import { Loading } from '@/components/Loading'
@@ -172,7 +173,7 @@ function ExerciseSets({ item, unit, problems, onChange, onAdd }: ExerciseSetsPro
   const titleId = `exercise-${item.id}`
   const cover = item.exercise.photos[0]
 
-  function setValue(setId: string, field: SetField, value: string) {
+  function setValue(setId: string, field: SetMeasure, value: string) {
     onChange(current => ({ ...current, sets: current.sets.map(set => (set.id === setId ? { ...set, [field]: value } : set)) }))
   }
 
@@ -201,7 +202,7 @@ function ExerciseSets({ item, unit, problems, onChange, onAdd }: ExerciseSetsPro
           <div className="flex flex-col gap-2 sm:gap-3">
             {item.sets.map((set, index) => {
               const number = numbers[index]!
-              const name = number.warmUp ? t('workout.warmUpName', { number: number.number }) : t('workout.setName', { number: number.number })
+              const name = setName(number, t)
               return (
                 <div key={set.id} role="row" className="flex items-center gap-2 rounded-xl p-1 sm:gap-3">
                   <span role="cell" className="w-12 shrink-0">

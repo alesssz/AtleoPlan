@@ -8,16 +8,12 @@
  * so all write a set the same way.
  */
 import type { LoggingType } from '@/api/exercises'
-import type { LoggedSet } from '@/api/sessions'
-import { durationText, formatDistance, weightIn } from '@/components/plans/plan-format'
 import i18n from '@/i18n'
-import { formatNumber, type WeightUnit } from '@/lib/format'
-import { clock } from './clock'
+import { clock, durationText, formatDistance, formatNumber, type WeightUnit } from '@/lib/format'
+import type { SetValues } from '@/lib/set-rules'
+import { weightIn } from '@/lib/units'
 import { fieldText } from './set-fields'
 import type { WorkoutSet } from './workout-session'
-
-/** The values of a set that its text needs: from the API (weight as text) or from the phone (a number). */
-export type SetTextValues = Pick<LoggedSet, 'reps' | 'duration_seconds' | 'distance_meters'> & { weight_kg: string | number | null }
 
 /** A weight as a field and the Last column write it: 82.5 → "82,5" in Italian. */
 export function weightText(kilograms: string | number, unit: WeightUnit, language: string): string {
@@ -33,7 +29,7 @@ function withWeight(text: string, weight: string): string {
  * One logged set as short text, in the user's unit and language.
  * @returns "80×8", "+10×6", "12", "1 min", "14:30", "400 m", "32 kg · 40 m" or "50 in 1:12"
  */
-export function loggedSetText(set: SetTextValues, loggingType: LoggingType, unit: WeightUnit, language: string): string {
+export function loggedSetText(set: SetValues, loggingType: LoggingType, unit: WeightUnit, language: string): string {
   const held = set.weight_kg === null ? '' : `${weightText(set.weight_kg, unit, language)} ${unit}`
   // A time over a minute as a clock, "14:30", not "870 s"
   if (loggingType === 'time') return withWeight(durationText(set.duration_seconds ?? 0, language), held)
