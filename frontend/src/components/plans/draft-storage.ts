@@ -1,11 +1,10 @@
 /*
  * The plan editor's draft, kept in localStorage per plan and per user
  * (deviceOwner()) so that leaving the editor or closing the tab loses
- * nothing; a save or "Discard changes" removes it. Every access is guarded:
- * private mode, or full or blocked storage, throws, and the editor must still
- * work.
+ * nothing; a save or "Discard changes" removes it.
  */
 import { ownedKey } from '@/lib/device-owner'
+import { readStored, writeStored } from '@/lib/owned-storage'
 import type { PlanDraft } from './plan-draft'
 
 const PREFIX = 'atleoplan.planDraft.'
@@ -29,42 +28,22 @@ export function draftKey(planId: string | undefined): string | null {
  * @returns the draft, or null when there is none, or it cannot be read
  */
 export function loadDraft(key: string | null): StoredDraft | null {
-  if (key === null) return null
-  try {
-    const text = localStorage.getItem(key)
-    if (text === null) return null
-    // Trusted: only this file writes these keys. A draft kept before plans
-    // had a duration lacks its two fields
-    const stored = JSON.parse(text) as StoredDraft
-    const draft: PlanDraft = { ...stored.draft }
-    draft.durationWeeks ??= ''
-    draft.startsOn ??= ''
-    return { ...stored, draft }
-  }
-  catch {
-    return null
-  }
+  const stored = readStored<StoredDraft>(key)
+  if (stored === null) return null
+  // A draft kept before plans had a duration lacks its two fields
+  const draft: PlanDraft = { ...stored.draft }
+  draft.durationWeeks ??= ''
+  draft.startsOn ??= ''
+  return { ...stored, draft }
 }
 
 export function storeDraft(key: string | null, draft: PlanDraft): void {
-  if (key === null) return
-  try {
-    localStorage.setItem(key, JSON.stringify({ draft, savedAt: new Date().toISOString() } satisfies StoredDraft))
-  }
-  catch {
-    // Storage full or blocked: the draft lives only on screen
-  }
+  writeStored(key, { draft, savedAt: new Date().toISOString() } satisfies StoredDraft)
 }
 
 /**
  * Forgets a draft: after a save, or "Discard changes".
  */
 export function clearDraft(key: string | null): void {
-  if (key === null) return
-  try {
-    localStorage.removeItem(key)
-  }
-  catch {
-    // Nothing to do: the draft could not have been kept either
-  }
+  writeStored(key, null)
 }

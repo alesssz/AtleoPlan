@@ -20,6 +20,7 @@ Recipes for the React app: a new page, data from the API, a form, tests, transla
 - [H3.9 A shadcn/ui component](#h39-a-shadcnui-component)
 - [H3.10 When something goes wrong](#h310-when-something-goes-wrong)
 - [H3.12 A chart](#h312-a-chart)
+- [H3.13 A value kept on the phone](#h313-a-value-kept-on-the-phone)
 - [H3.11 Commands at a glance](#h311-commands-at-a-glance)
 
 ---
@@ -288,6 +289,17 @@ Setup problems: [S1.10](../start/S1-setup.md#s110-troubleshooting).
 3. **Colours from the theme's variables** (`var(--primary)`, `var(--muted-foreground)`), which follow light and dark; never a hex. A bar's own colour comes from `shape`, as `Cell` is deprecated.
 4. **The chart is `aria-hidden`,** and the same numbers are written beside it for screen readers (a `sr-only` list or table), never colour alone ([D1.7](../design/D1-ui.md#d17-responsive-layout-and-accessibility)). Tests read that list, with the chart mocked away (`vi.mock`): jsdom draws none, and a lazy Recharts slows the next test.
 5. **Check it at a phone's width** ([H3.8.1](#h381-phone-tablet-and-desktop-widths)): labels that do not fit are thinned (`interval`), not shrunk.
+
+---
+
+## H3.13 A value kept on the phone
+
+What must survive a reload goes in `localStorage`, per user ([C1.13.2](../concepts/C1-frontend.md#c1132-the-guards)):
+
+1. **A key `atleoplan.<thing>`,** which `lib/owned-storage.ts` ends with the user's id. Once released it never changes: phones would lose what they keep under the old one.
+2. **One module per kind of data,** next to its screens (`session-storage.ts`), or in `lib/` when more than one area needs it. It reads and writes with `readOwned()` and `writeOwned()`, never `localStorage` directly: they swallow a private window's or a full storage's errors.
+3. **A value screens follow as it changes** (a queue, a badge) is a `createOwnedStore()`: hooks read it with `useSyncExternalStore(store.subscribe, store.snapshot)`.
+4. **A test** stores, reloads with `load…()`, and checks another user sees nothing (`setDeviceOwner()`); `src/test/setup.ts` clears the storage between tests.
 
 ---
 

@@ -36,11 +36,11 @@ import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { addPending, loadFinished, loadPending, removePending, storeFinished, type FinishedWorkout, type WorkoutOutcome } from '@/components/workout/session-storage'
+import { loadFinished, storeFinished, type FinishedWorkout } from '@/components/workout/session-storage'
 import { doneSets } from '@/components/workout/workout-session'
 import { formatWorkoutWhen } from '@/lib/format'
 import { ApiError } from '@/lib/http'
-import { outcomeOf, sendPendingSessions } from '@/lib/pending-sessions'
+import { addPending, loadPending, outcomeOf, removePending, sendPendingSessions, type WorkoutOutcome } from '@/lib/pending-sessions'
 
 /** The longest notes the backend takes (SaveSessionRequest: max:2000). */
 const NOTES_MAX = 2000

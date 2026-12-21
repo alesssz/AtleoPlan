@@ -1,7 +1,7 @@
 import { act, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SessionInput } from '@/api/sessions'
-import { addPending, loadPending } from '@/components/workout/session-storage'
+import { addPending, loadPending } from './pending-sessions'
 import { RequireAuth } from '@/routes/RequireAuth'
 import { type FakeAnswer, fakeApi, ok, renderRoutes, signedInAs } from '@/test/auth-helpers'
 import { isServerReachable } from './http'

@@ -20,7 +20,8 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { loadActiveSession, pendingSnapshot, subscribeToPending } from '@/components/workout/session-storage'
+import { pendingSnapshot, subscribeToPending } from '@/lib/pending-sessions'
+import { loadActiveSession } from '@/components/workout/session-storage'
 
 export function SignOutButton({ className }: { className?: string }) {
   const { t } = useTranslation()

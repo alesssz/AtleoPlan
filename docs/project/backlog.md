@@ -18,7 +18,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-8 Write a plan in a spreadsheet, and import it](#feat-8-write-a-plan-in-a-spreadsheet-and-import-it)
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
 - [FE](#fe)
-  - [FE-11 One per-user store in localStorage, written twice](#fe-11-one-per-user-store-in-localstorage-written-twice)
   - [FE-12 Dead code, and C1 behind the code](#fe-12-dead-code-and-c1-behind-the-code)
   - [FE-13 Workout mode's screen, the editor's props, summary and history](#fe-13-workout-modes-screen-the-editors-props-summary-and-history)
 - [BE](#be)
@@ -60,7 +59,7 @@ Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
-Code clean-up, a branch between features, in this order: [FE-11](#fe-11-one-per-user-store-in-localstorage-written-twice), [FE-12](#fe-12-dead-code-and-c1-behind-the-code), [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
+Code clean-up, a branch between features, in this order: [FE-12](#fe-12-dead-code-and-c1-behind-the-code), [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
 
 ## OPS
 
@@ -152,14 +151,6 @@ Code clean-up, a branch between features, in this order: [FE-11](#fe-11-one-per-
 **Recommended.** A in phase 2; B until then.
 
 ## FE
-
-### FE-11 One per-user store in localStorage, written twice
-
-**Priority:** low · **Kind:** refactoring, structure · **Found:** 2026-12-16
-
-**What is missing.** The queue of workouts to send (`components/workout/session-storage.ts`) and the preferences waiting (`lib/pending-preferences.ts`) read, write, subscribe to the `storage` event and cache their snapshot with nearly the same code; `draft-storage.ts` repeats the same try/catch a third time, and four modules keep a listener `Set` of their own. `lib/pending-sessions.ts` and `lib/useSyncState.ts` import the queue from `components/workout/`. The online state's subscription is copied in `useSyncState.ts`, `useServerWatch.ts` and `usePrepareWorkouts.ts`.
-
-**Recommended.** `lib/owned-storage.ts` (`readOwned`, `writeOwned`, `createOwnedStore`) and a `useOnline()`; the workouts' queue moved to `lib/` beside the preferences. The storage keys stay as they are, or what phones keep is lost. Done when the two queues share the store and `lib/` imports nothing from `components/`.
 
 ### FE-12 Dead code, and C1 behind the code
 

@@ -9,10 +9,44 @@
  * - Any other 4xx: it stays, so nothing is lost, but retrying will not help;
  *   it is reported for a person to look at.
  */
-import { sendSession } from '@/api/sessions'
-import { loadPending, removePending, type WorkoutOutcome } from '@/components/workout/session-storage'
-import { deviceOwner } from '@/lib/device-owner'
-import { ApiError, TOO_MANY_REQUESTS } from '@/lib/http'
+import { sendSession, type SessionInput } from '@/api/sessions'
+import { deviceOwner } from './device-owner'
+import { ApiError, TOO_MANY_REQUESTS } from './http'
+import { createOwnedStore } from './owned-storage'
+
+const store = createOwnedStore<Record<string, SessionInput>>('atleoplan.pendingSessions', {}, queue => Object.keys(queue).length === 0)
+
+/** The workouts waiting to be sent, by id. */
+export function loadPending(): Record<string, SessionInput> {
+  return store.load()
+}
+
+/** loadPending(), but the same object until the queue changes, as useSyncExternalStore needs. */
+export const pendingSnapshot = store.snapshot
+
+/**
+ * Called after every change of the queue: here, or in another tab.
+ * @returns the function that stops listening
+ */
+export const subscribeToPending = store.subscribe
+
+export function addPending(id: string, input: SessionInput): void {
+  store.write({ ...loadPending(), [id]: input })
+}
+
+/**
+ * Takes a workout off the queue: the backend has it, or will never take it
+ * (410: deleted elsewhere).
+ */
+export function removePending(id: string): void {
+  store.write(Object.fromEntries(Object.entries(loadPending()).filter(([key]) => key !== id)))
+}
+
+/**
+ * What happened to a finished workout when it was sent: on the server,
+ * waiting for the network, or refused (and kept on the phone).
+ */
+export type WorkoutOutcome = 'saved' | 'queued' | 'refused'
 
 export interface SendReport {
   sent: string[]
