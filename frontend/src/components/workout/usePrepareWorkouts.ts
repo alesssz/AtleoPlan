@@ -3,11 +3,12 @@
  * day's last sets, and its exercises' photos. The answers are kept on the
  * phone with the rest of the cache, the photos by the service worker.
  */
-import { onlineManager, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { planQuery, type Plan } from '@/api/plans'
 import { lastSetsQuery } from '@/api/sessions'
+import { useOnline } from '@/lib/useOnline'
 
 /**
  * Both sizes of each photo, once: workout mode shows the thumbnails, How to
@@ -35,10 +36,6 @@ function subscribeToController(onChange: () => void): () => void {
   return () => container.removeEventListener('controllerchange', onChange)
 }
 
-// Bound once: a function new at each render would have useSyncExternalStore
-// unsubscribe and subscribe again every time
-const subscribeToOnline = onlineManager.subscribe.bind(onlineManager)
-
 /**
  * On Home for the active plan, on a plan's page for that plan. Prefetches, not
  * queries: nothing on screen shows these answers, so they must not be read
@@ -49,7 +46,7 @@ export function usePrepareWorkouts(planId: string | undefined): void {
   const queryClient = useQueryClient()
   const { i18n } = useTranslation()
   const language = i18n.language
-  const online = useSyncExternalStore(subscribeToOnline, () => onlineManager.isOnline())
+  const online = useOnline()
   const controlled = useSyncExternalStore(subscribeToController, isControlled)
 
   useEffect(() => {

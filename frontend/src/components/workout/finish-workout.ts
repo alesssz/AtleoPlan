@@ -5,8 +5,8 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { refreshWorkouts } from '@/api/sessions'
 import type { WeightUnit } from '@/lib/format'
-import { outcomeOf, sendPendingSessions } from '@/lib/pending-sessions'
-import { addPending, storeActiveSession, storeFinished } from './session-storage'
+import { addPending, outcomeOf, sendPendingSessions } from '@/lib/pending-sessions'
+import { storeActiveSession, storeFinished } from './session-storage'
 import { toSessionInput, workoutReducer, type ActiveSession } from './workout-session'
 
 /**

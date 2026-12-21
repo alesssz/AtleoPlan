@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SessionInput } from '@/api/sessions'
-import { addPending, loadPending } from '@/components/workout/session-storage'
 import { setDeviceOwner } from '@/lib/device-owner'
 import { fakeApi, ok, testUser } from '@/test/auth-helpers'
-import { outcomeOf, sendPendingSessions, sendProgress } from './pending-sessions'
+import { addPending, loadPending, outcomeOf, sendPendingSessions, sendProgress } from './pending-sessions'
 
 /** A body to queue; its content does not matter to the queue. */
 const body = { exercises: [] } as unknown as SessionInput

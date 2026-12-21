@@ -158,9 +158,9 @@ frontend/
     ├── routes/             RequireAuth, RequireGuest, useAccountPreferences, useDeviceOwner (C1.13)
     ├── i18n/               setup, languages.ts, i18next.d.ts (typed keys), locales/{it,en,es,de}.json
     ├── lib/                framework-free helpers (http, query-client, query-persistence, form, week, download, alarm,
-    │                       pending-sessions, pending-preferences, sync-state, shown-data, device-owner, plan-schedule,
-    │                       password-rules, password-strength) and app-wide hooks (useDebouncedValue, useNow, useWakeLock,
-    │                       usePendingSessions, useSyncState, useServerWatch); what every area shares: id (newId),
+    │                       pending-sessions, pending-preferences, sync-state, shown-data, device-owner, owned-storage,
+    │                       plan-schedule, password-rules, password-strength) and app-wide hooks (useDebouncedValue,
+    │                       useNow, useOnline, useWakeLock, usePendingSessions, useSyncState, useServerWatch); what every area shares: id (newId),
     │                       units (kg and lb, numbers as typed), format (numbers, dates, times, distances, clock),
     │                       logging-rules (a set's fields by logging type), set-rules (Epley, working sets, last time of
     │                       the same kind, set numbers and names)
@@ -204,7 +204,7 @@ The frame, the query cache and component state survive navigation between screen
 | A screen's own workflow (the plan draft, the workout) | `useReducer` over a pure reducer in a plain module | `plan-draft.ts`, `workout-session.ts` |
 | Local UI state (a dialog's view, a chosen day) | `useState` | `FinishButton`, `ActivePlanCard` |
 | Values the whole tree needs | Context, only for the theme | `src/theme/` |
-| What must survive a reload | `localStorage`, behind one module per kind of data | `draft-storage.ts`, `session-storage.ts` |
+| What must survive a reload | `localStorage`, per user, through `lib/owned-storage.ts`, behind one module per kind of data | `draft-storage.ts`, `session-storage.ts`, `pending-sessions.ts` |
 
 **Logic lives outside components.** Anything worth testing on its own (conversions, rules, scoring, formatting) is a plain `.ts` module next to the components that use it, with no React: `plan-format.ts`, `compare.ts`, `stepper.ts`, `week-summary.ts`. Their tests render nothing. What more than one area needs (ids, units, formatting, the rules of a set) lives in `lib/`, never in one area's folder for the others to import: a plan module imported by workout mode would tie the two together. A rule the server checks too is written once on each side, named alike: `lib/logging-rules.ts` (a set's fields by logging type, the server's `LoggingType`), `lib/password-rules.ts`.
 
@@ -421,6 +421,8 @@ Guards are parent routes in `src/routes/`.
 It also calls `useAccountPreferences` ([C1.13.4](#c1134-preferences-on-the-account)), `usePendingSessions` ([C1.17.5](#c1175-the-queue-of-workouts-to-send)) and `useDeviceOwner`.
 
 **`useDeviceOwner` ties the phone's storage to the user.** A phone can be shared, so what lives in `localStorage` (the workout in progress, the queue, the finished workout, the plan drafts) is kept per user: each key ends with the owner's id, `atleoplan.activeSession.12` (`lib/device-owner.ts`, `ownedKey()`).
+
+Every module reads and writes them through `lib/owned-storage.ts`: `readOwned()` and `writeOwned()` (null removes the key) swallow what a private window or a full storage throws. The two queues waiting for the network, the workouts and the preferences, are each a `createOwnedStore()`: `load()`, `write()` (an empty value removes the key, and the listeners hear it), `subscribe()` (also on the `storage` event from another tab, or a cleared storage) and `snapshot()`, the same object until the stored text changes, as `useSyncExternalStore` needs. The keys on phones never change, or what they keep is lost; `owned-storage.test.ts` and `session-storage.test.ts` read data stored under them.
 
 - **Set in the render, not in an effect:** the pages below read the storage in their own first render, before any effect runs.
 - **Nobody known** (signed out, still loading): reads find nothing, writes are dropped.
@@ -998,7 +1000,7 @@ WorkoutPage              /session/:id: loads the workout from the phone; none �
 | File | Holds |
 |---|---|
 | `components/workout/workout-session.ts` | Types, `startSession()`, `startFreeSession()`, `exerciseFrom()`, `swappedExercise()`, readers (clock, rest left, can a set be ticked, what comes next), the reducer, `toSessionInput()`; no React |
-| `components/workout/session-storage.ts` | The workout in progress, the queue, the finished workout, in `localStorage`, per user |
+| `components/workout/session-storage.ts` | The workout in progress and the finished workout, in `localStorage`, per user |
 | `components/workout/finish-workout.ts`, `FinishButton.tsx` | Finishing, and its confirmation: shared by workout mode and `ResumeBanner` |
 | `components/workout/set-fields.ts` | `fieldsFor()`: a set's fields by logging type, shared by rows, header and stepper |
 | `components/workout/stepper.ts` | The stepper's arithmetic (C1.17.7) |
@@ -1006,7 +1008,7 @@ WorkoutPage              /session/:id: loads the workout from the phone; none �
 | `components/workout/layout.ts` | `WORKOUT_COLUMN`, the side margins every part shares |
 | `components/workout/useStartWorkout.ts`, `ResumeBanner.tsx` | Starting and resuming, shared with Home ([C1.18](#c118-home)) |
 | `components/workout/usePrepareWorkouts.ts` | Online, reads ahead what Start needs offline: the plan and each day's last sets |
-| `lib/pending-sessions.ts`, `lib/usePendingSessions.ts` | Sending the queue; the hook that sends it, with the preferences waiting, on start-up and on `online` |
+| `lib/pending-sessions.ts`, `lib/usePendingSessions.ts` | The queue and its sending; the hook that sends it, with the preferences waiting, on start-up and on `online` |
 | `lib/useNow.ts`, `lib/useWakeLock.ts`, `lib/alarm.ts` | The current moment at an interval; the screen kept on; beep and vibration |
 
 **Full screen, app-like.** `session/:id` sits inside `RequireAuth` beside `AppLayout` ([C1.5](#c15-routing)). The screen is an `h-dvh` column (the height the browser really shows, toolbars excluded): the bars stay put and only the middle scrolls, so ✕, Finish, the rest timer and Next are always in reach; `env(safe-area-inset-top)` clears the notch. Every part uses `WORKOUT_COLUMN`, the app's page margins (`px-5 sm:px-8 lg:px-12`) at full width. Buttons follow [D1.5](../design/D1-ui.md#d15-design-system): 48 px (`xl`), lime only for Finish workout, outlined for the rest, plain for icons. The middle is `relative` so the absolutely positioned `sr-only` "Rest over" text stays inside it instead of stretching the page.
@@ -1094,7 +1096,7 @@ useEffect(() => {
 
 ### C1.17.5 The queue of workouts to send
 
-`session-storage.ts` keeps three `localStorage` keys per user, each ending with the user's id ([C1.13.2](#c1132-the-guards)):
+Three `localStorage` keys per user, each ending with the user's id ([C1.13.2](#c1132-the-guards)): the workout in progress and the one just finished in `session-storage.ts`, the queue in `lib/pending-sessions.ts`, beside its sending.
 
 | Key | Holds | Written |
 |---|---|---|
@@ -1126,7 +1128,7 @@ The confirmation counts working sets (`countSets()`): "3 of 7 sets done, warm-up
 
 **When it retries:** `usePendingSessions(owner)`, in `RequireAuth`, sends the queue when the signed-in app starts, when another user signs in, and on the `online` event; a round that sent something invalidates the cached lists. Every round started by `useSendPending()` sends the preferences waiting first ([C1.13.4](#c1134-preferences-on-the-account)), then the workouts. This is the part of offline sync ([D2.7](../design/D2-decisions.md#d27-offline-and-sync)) a workout needs; IndexedDB and background sync are postponed ([FEAT-3](../project/backlog.md#feat-3-workout-mode-and-home)); the service worker that opens the app with no network is in [C1.21](#c121-opening-with-no-network).
 
-**What the user sees: `SyncIndicator`** ([D1.6](../design/D1-ui.md#d16-states-and-edge-cases)), in `AppLayout` and `SideNav`. `useSyncState()` follows four things with `useSyncExternalStore`: the network (`onlineManager`), the preferences waiting (`subscribeToPendingPreferences()`, `preferencesWaiting()`), the queue (`subscribeToPending()`, called after every change here and on the `storage` event from another tab; `pendingSnapshot()` keeps the same object until the list changes), and the rounds of sending (`subscribeToSendProgress()`: whether one runs, what the last refused). `syncState()` picks one: offline first, since nothing can be done until the network returns; then refusals, which need a person; then what waits. Refusals live in memory only: every round goes over the whole queue, so the first one after the app opens finds them again. **Send** and **Try again** go through `useSendPending()`, the same round as the `online` event's. **One round at a time:** a round asked for while another runs starts after it and finds only what the first left, so two triggers at once (the server's return and the sign-in) never send a workout twice. **Only the signed-in user's queue:** a round stops when the user changes while it runs, so the rest of one user's queue never reaches another's account.
+**What the user sees: `SyncIndicator`** ([D1.6](../design/D1-ui.md#d16-states-and-edge-cases)), in `AppLayout` and `SideNav`. `useSyncState()` follows four things with `useSyncExternalStore`: the network (`useOnline()`, TanStack Query's `onlineManager`), the preferences waiting (`subscribeToPendingPreferences()`, `preferencesWaiting()`), the queue (`subscribeToPending()`, called after every change here and on the `storage` event from another tab; `pendingSnapshot()` keeps the same object until the list changes), and the rounds of sending (`subscribeToSendProgress()`: whether one runs, what the last refused). `syncState()` picks one: offline first, since nothing can be done until the network returns; then refusals, which need a person; then what waits. Refusals live in memory only: every round goes over the whole queue, so the first one after the app opens finds them again. **Send** and **Try again** go through `useSendPending()`, the same round as the `online` event's. **One round at a time:** a round asked for while another runs starts after it and finds only what the first left, so two triggers at once (the server's return and the sign-in) never send a workout twice. **Only the signed-in user's queue:** a round stops when the user changes while it runs, so the rest of one user's queue never reaches another's account.
 
 **A server that does not answer** looks like being online to the browser. `request()` (`lib/http.ts`) marks the server unreachable on no answer, a time limit, or a proxy's 502, 503 or 504, and reachable again on any other answer (`isServerReachable()`, `subscribeToServer()`). `syncState()` puts it right after offline, as `unreachable`, and `ConnectionBanner`, above every page in `AppLayout`, says what happens to the workouts meanwhile. Nothing would notice the server's return, since the browser fires no `online` event: `useServerWatch()`, in `RequireAuth`, asks `GET /api/health` every 10 seconds (`SERVER_CHECK_INTERVAL_MS`) while it is away and the network is there, and when it answers again sends the queue and marks every query stale. With the server there but the queue still waiting (a round that met a 500), `usePendingSessions` tries it again every 30 seconds (`QUEUE_RETRY_INTERVAL_MS`); not while the state is `refused`, since a 4xx would fail the same way.
 
