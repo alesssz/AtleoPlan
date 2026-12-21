@@ -22,7 +22,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FE-12 Dead code, and C1 behind the code](#fe-12-dead-code-and-c1-behind-the-code)
   - [FE-13 Workout mode's screen, the editor's props, summary and history](#fe-13-workout-modes-screen-the-editors-props-summary-and-history)
 - [BE](#be)
-  - [BE-15 Progress's queries in the controller](#be-15-progresss-queries-in-the-controller)
   - [BE-17 Small query helpers and checks written by hand](#be-17-small-query-helpers-and-checks-written-by-hand)
 
 ## How this page works
@@ -61,7 +60,7 @@ Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
-Code clean-up, a branch between features, in this order: [BE-15](#be-15-progresss-queries-in-the-controller), [FE-11](#fe-11-one-per-user-store-in-localstorage-written-twice), [FE-12](#fe-12-dead-code-and-c1-behind-the-code), [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
+Code clean-up, a branch between features, in this order: [FE-11](#fe-11-one-per-user-store-in-localstorage-written-twice), [FE-12](#fe-12-dead-code-and-c1-behind-the-code), [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
 
 ## OPS
 
@@ -191,14 +190,6 @@ Code clean-up, a branch between features, in this order: [BE-15](#be-15-progress
 **Recommended.** A piece by piece, when a feature touches that screen anyway; not a branch of its own.
 
 ## BE
-
-### BE-15 Progress's queries in the controller
-
-**Priority:** low · **Kind:** refactoring · **Found:** 2026-12-16
-
-**What is missing.** About 150 lines of `ProgressController` build queries (sets per muscle, the exercises and their recent workouts, an exercise's sets, the records' grouping), where controllers stay thin ([C2.2](../concepts/C2-backend.md#c22-code-conventions)). An exercise's history is read two ways, `SessionExercise::doneBy()` in one and `whereHas` in the other, both for `historyEntry()`; the line loading the sets grouped by exercise is the same in `ProgressController` and `FindLastSets`. `FindLastSets`, an action, returns `LoggedSetResource`s, so `WorkoutSessionController` digs into `->resource` and runs one more query to work out the logging type the SQL already had.
-
-**Recommended.** `Actions/Workouts/ExerciseHistory` (the latest N, or since a date, one path through `doneBy()`), a `MuscleSetCounts`, one loader for the sets; `FindLastSets` selecting the logging type and whether a set is timed, and returning plain data. Done when the controller only validates, calls and returns, `ProgressApiTest` unchanged.
 
 ### BE-17 Small query helpers and checks written by hand
 
