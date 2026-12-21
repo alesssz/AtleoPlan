@@ -526,7 +526,7 @@ A plan saved as a file by **Export** and read back by **Import plan** ([D1.4.7](
 
 ## D3.6 Workouts
 
-**In the code:** the migrations `…_create_{workout_sessions,session_exercises,logged_sets}_table.php`, the models `WorkoutSession`, `SessionExercise` and `LoggedSet`, the actions `SaveWorkoutSession`, `FindLastSets` and `HomeSummary`, `Plan::suggestedDay()`. The API that saves and reads them: [C2.5.7](../concepts/C2-backend.md#c257-the-workouts-endpoints).
+**In the code:** the migrations `…_create_{workout_sessions,session_exercises,logged_sets}_table.php`, the models `WorkoutSession`, `SessionExercise` and `LoggedSet`, the actions `SaveWorkoutSession`, `FindLastSets`, `HomeSummary` and Progress's (`ExerciseHistory`, `MuscleSetCounts`, `RecordsByExercise`), `Plan::suggestedDay()`. The API that saves and reads them: [C2.5.7](../concepts/C2-backend.md#c257-the-workouts-endpoints).
 
 ### D3.6.1 `workout_sessions`
 
@@ -727,7 +727,7 @@ Each comes with a new migration when its phase arrives ([D1.8](D1-ui.md#d18-rele
 
 **A relation to a soft-deleted row gives `null`.** A plain `belongsTo(Exercise::class)` hides soft-deleted exercises, so history would have a session exercise with no exercise and crash on `$row->exercise->name`. The relations from `plan_items` and `session_exercises` use `->withTrashed()` ([D3.5.5](#d355-the-relations-in-code)).
 
-**`SoftDeletes` hides rows only in queries on its own model.** `SessionExercise::where('exercise_id', $id)->count()` still counts the exercises of deleted sessions. Queries about history start from `WorkoutSession`; one that cannot (a join, a `DB::table()` query that counts or ranks, such as `FindLastSets`) starts from `SessionExercise::doneBy()`, which joins the workouts and keeps the user's finished ones not deleted, and has a test for it. `FindRecords`, one SQL statement, writes the same filters itself.
+**`SoftDeletes` hides rows only in queries on its own model.** `SessionExercise::where('exercise_id', $id)->count()` still counts the exercises of deleted sessions. Queries about history start from `WorkoutSession`; one that cannot (a join, a `DB::table()` query that counts or ranks, such as `FindLastSets` and `ExerciseHistory`) starts from `SessionExercise::doneBy()`, which joins the workouts and keeps the user's finished ones not deleted, and has a test for it. `FindRecords`, one SQL statement, writes the same filters itself.
 
 **A `decimal` column is a string in PHP.** With the cast `'weight_kg' => 'decimal:3'` the value is `"80.000"`, to stay exact. Adding them in PHP turns them into floats, so sums run in the database ([D3.8](#d38-computed-never-stored)).
 

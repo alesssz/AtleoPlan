@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
 
 /**
  * One completed set. Unticking a set deletes its row.
@@ -58,5 +59,22 @@ class LoggedSet extends Model
     public function sessionExercise(): BelongsTo
     {
         return $this->belongsTo(SessionExercise::class);
+    }
+
+    /**
+     * The sets of the exercises found by a history query (SessionExercise::doneBy()),
+     * in one query, each exercise's in order.
+     *
+     * @param  iterable<string>  $sessionExerciseIds
+     * @return Collection<string, Collection<int, self>> by session exercise id
+     */
+    public static function groupedBySessionExercise(iterable $sessionExerciseIds): Collection
+    {
+        return self::query()
+            ->whereIn('session_exercise_id', collect($sessionExerciseIds)->all())
+            ->orderBy('position')
+            ->get()
+            ->groupBy('session_exercise_id')
+            ->toBase();
     }
 }

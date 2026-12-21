@@ -5,12 +5,12 @@ namespace App\Http\Controllers;
 use App\Actions\Workouts\FindLastSets;
 use App\Actions\Workouts\FindRecords;
 use App\Actions\Workouts\SaveWorkoutSession;
-use App\Enums\LoggingType;
 use App\Enums\RecordKind;
 use App\Http\Requests\LastSetsRequest;
 use App\Http\Requests\ListSessionsRequest;
 use App\Http\Requests\SaveSessionRequest;
 use App\Http\Requests\SessionCalendarRequest;
+use App\Http\Resources\LoggedSetResource;
 use App\Http\Resources\WorkoutSessionResource;
 use App\Models\Exercise;
 use App\Models\WorkoutSession;
@@ -78,7 +78,7 @@ class WorkoutSessionController extends Controller
 
         return (new WorkoutSessionResource($withTotals))
             ->additional(['meta' => [
-                'last_sets' => $lastSets->for($session->user, $exerciseIds, $withTotals),
+                'last_sets' => array_map($this->lastTime(...), $lastSets->for($session->user, $exerciseIds, $withTotals)),
                 'records' => array_map(fn (object $row) => ['exercise_id' => $row->exercise_id, ...FindRecords::toArray($row)], $records->brokenIn($withTotals)),
             ]]);
     }
@@ -151,21 +151,33 @@ class WorkoutSessionController extends Controller
     {
         $ids = $request->exerciseIds();
         $bests = collect($records->current($request->user(), $ids))->groupBy('exercise_id');
-        $countedInReps = Exercise::query()->whereKey($ids)
-            ->whereIn('logging_type', LoggingType::countedInReps())
-            ->pluck('id')
-            ->all();
 
-        $entries = array_map(function (array $entry) use ($bests, $countedInReps) {
-            $timed = $entry['sets']->resource->contains(fn ($set) => $set->duration_seconds !== null);
-            $forTime = $timed && in_array($entry['exercise_id'], $countedInReps, true);
+        $entries = array_map(function (array $entry) use ($bests) {
+            $forTime = $entry['timed'] && $entry['logging_type']->countsReps();
 
-            return [...$entry, 'bests' => $bests->get($entry['exercise_id'], collect())
+            return [...$this->lastTime($entry), 'bests' => $bests->get($entry['exercise_id'], collect())
                 ->filter(fn (object $row) => ($row->kind === RecordKind::Fastest) === $forTime)
                 ->map(fn (object $row) => FindRecords::toArray($row))
                 ->values()];
         }, $lastSets->for($request->user(), $ids));
 
         return response()->json(['data' => $entries]);
+    }
+
+    /**
+     * An entry of FindLastSets as the API sends it: its sets written out, its
+     * kind left to the sets themselves.
+     *
+     * @param  array<string, mixed>  $entry
+     * @return array<string, mixed>
+     */
+    private function lastTime(array $entry): array
+    {
+        return [
+            'exercise_id' => $entry['exercise_id'],
+            'session_id' => $entry['session_id'],
+            'started_at' => $entry['started_at'],
+            'sets' => LoggedSetResource::collection($entry['sets']),
+        ];
     }
 }
