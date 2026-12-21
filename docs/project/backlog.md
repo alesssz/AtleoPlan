@@ -18,7 +18,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-8 Write a plan in a spreadsheet, and import it](#feat-8-write-a-plan-in-a-spreadsheet-and-import-it)
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
 - [FE](#fe)
-  - [FE-12 Dead code, and C1 behind the code](#fe-12-dead-code-and-c1-behind-the-code)
   - [FE-13 Workout mode's screen, the editor's props, summary and history](#fe-13-workout-modes-screen-the-editors-props-summary-and-history)
 - [BE](#be)
   - [BE-17 Small query helpers and checks written by hand](#be-17-small-query-helpers-and-checks-written-by-hand)
@@ -59,7 +58,7 @@ Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
-Code clean-up, a branch between features, in this order: [FE-12](#fe-12-dead-code-and-c1-behind-the-code), [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
+Code clean-up, a branch between features, in this order: [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
 
 ## OPS
 
@@ -151,18 +150,6 @@ Code clean-up, a branch between features, in this order: [FE-12](#fe-12-dead-cod
 **Recommended.** A in phase 2; B until then.
 
 ## FE
-
-### FE-12 Dead code, and C1 behind the code
-
-**Priority:** low · **Kind:** clean-up, docs · **Found:** 2026-12-16
-
-**What is missing.**
-- Never imported: `components/ui/card.tsx`, `components/ui/separator.tsx`; `EmptyState`'s `comingSoon`, never passed, with `ComingSoon.tsx` and `common.comingSoon`; `ExerciseBlock`'s `upcomingId`, always `null`.
-- i18n keys that look unused in the four languages: `app.name`, `app.tagline`, `pages.home.title`, `pages.home.description`, `home.start`, `home.trained`, `workout.start` (checked again before deleting: some keys are built from parts).
-- Exported, used only in their own file: `fetchMuscles`, `fetchEquipment`, `fetchExercisePage`, `exerciseListQuery`, `EXERCISES_PER_PAGE`, `fetchSession`, `fetchPlan` (whose comment says Home uses it), `healthKeys`, `muscleKeys`, `equipmentKeys`, `newSet`, `normalizeSupersets`, `formatSetTarget`, `MERGE_ROUNDS_FROM`, `FIELD_STEPS`, `weightText`.
-- C1: `week-summary.ts` is now `period-summary.ts` (C1.2, C1.4); the folder tree misses `api/progress.ts` and some of `lib/`; C1.2 calls `lib/` framework-free, and nine of its files import `@/api`; C1.6 says only the preferences patch the cache by hand, and history's edit does too; Plans is said to use `ComingSoon`; C1.19.5 says history's edit draws sets with `SetHeader`/`SetRow`, and it copies their classes instead.
-
-**Recommended.** One branch: delete, un-export, correct C1 (history's edit sharing `SetRow`'s column classes, or C1 saying it does not). Done when `make check` passes and C1 names only files that exist.
 
 ### FE-13 Workout mode's screen, the editor's props, summary and history
 

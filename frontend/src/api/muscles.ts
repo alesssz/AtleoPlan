@@ -14,14 +14,14 @@ export interface Muscle {
   name: string
 }
 
-export const muscleKeys = {
+const muscleKeys = {
   /** The language is in the key, so switching it fetches the names again. */
   all: (language: string) => ['muscles', language] as const,
 }
 
 const FIXED_LIST_STALE_TIME_MS = 60 * 60 * 1000
 
-export function fetchMuscles(signal?: AbortSignal): Promise<Muscle[]> {
+function fetchMuscles(signal?: AbortSignal): Promise<Muscle[]> {
   return requestData<Muscle[]>('/api/muscles', { signal })
 }
 

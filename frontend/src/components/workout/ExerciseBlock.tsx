@@ -119,8 +119,6 @@ interface ExerciseBlockProps {
   summary: string | null
   /** The running stopwatch, as SetRow takes it, by set id. */
   stopwatchFor: (setId: string) => 'this' | 'other' | null
-  /** The set to do next on a superset's screen; null elsewhere. */
-  upcomingId: string | null
   /** The seconds to get ready before a timed set (Profile). */
   countdown: number
   dispatch: Dispatch<WorkoutAction>
@@ -129,7 +127,7 @@ interface ExerciseBlockProps {
   onOpenStepper: (set: number, field: SetField) => void
 }
 
-export function ExerciseBlock({ item, index, unit, summary, stopwatchFor, upcomingId, countdown, dispatch, onOpenInfo, onSwap, onOpenStepper }: ExerciseBlockProps) {
+export function ExerciseBlock({ item, index, unit, summary, stopwatchFor, countdown, dispatch, onOpenInfo, onSwap, onOpenStepper }: ExerciseBlockProps) {
   const { t } = useTranslation()
   const headingId = useId()
   const forTime = isForTime(item)
@@ -156,7 +154,6 @@ export function ExerciseBlock({ item, index, unit, summary, stopwatchFor, upcomi
             onTypeChange={setType => dispatch({ type: 'setSetType', exercise: index, set: position, setType })}
             onStartStopwatch={() => dispatch({ type: 'startStopwatch', exercise: index, set: position, now: new Date().toISOString(), countdown })}
             stopwatch={stopwatchFor(set.id)}
-            upcoming={set.id === upcomingId}
             records={records.get(set.id)}
           />
         ))}

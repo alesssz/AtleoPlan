@@ -138,34 +138,38 @@ frontend/
     │   ├── plans.ts          plans (C1.15, C1.16)
     │   ├── sessions.ts       workouts (C1.17, C1.19)
     │   ├── home.ts           Home's single request (C1.18)
+    │   ├── progress.ts       Progress (C1.22)
     │   └── health.ts, muscles.ts, equipment.ts
     ├── components/
     │   ├── ui/               shadcn/ui components
     │   ├── layout/           AppLayout, AuthLayout, SideNav, BottomTabBar, nav-items, SyncIndicator, ConnectionBanner
     │   ├── brand/            BrandMark, Wordmark
-    │   ├── home/             Home's pieces; week-summary.ts (C1.18)
+    │   ├── home/             Home's pieces; period-summary.ts (C1.18)
     │   ├── history/          summary and history pieces; totals.ts, compare.ts, feeling.ts (C1.19)
     │   ├── exercises/        library pieces; exercise-form.ts (C1.14)
+    │   ├── progress/         Progress's pieces; weeks.ts, plan-days.ts, exercise-progress.ts, record-text.ts (C1.22)
     │   ├── plans/            plan screens' pieces; plan-format.ts and SummaryParts (C1.15), plan-draft.ts, draft-storage.ts (C1.16),
     │   │                     plan-file.ts (C1.15.6)
     │   │   └── editor/         the plan editor (C1.16)
     │   ├── workout/          workout mode: workout-session.ts, session-storage.ts, the screen's pieces (C1.17);
     │   │                     useStartWorkout.ts, usePrepareWorkouts.ts and ResumeBanner, shared with Home (C1.18)
     │   └── *.tsx             shared across pages: PageHeader, EmptyState, LoadError, Loading, CardSection, BackLink,
-    │                         ConfirmDeleteDialog, SegmentedButtons, ShowMoreButton, ComingSoon, SettingRow, FormField,
+    │                         ConfirmDeleteDialog, SegmentedButtons, ShowMoreButton, SettingRow, FormField,
     │                         PasswordField, NewPasswordField, FormSection, FormActions, FillTabs, FormBanner…
     ├── pages/              one component per route; auth-schemas.ts
     ├── routes/             RequireAuth, RequireGuest, useAccountPreferences, useDeviceOwner (C1.13)
     ├── i18n/               setup, languages.ts, i18next.d.ts (typed keys), locales/{it,en,es,de}.json
-    ├── lib/                framework-free helpers (http, query-client, query-persistence, form, week, download, alarm,
-    │                       pending-sessions, pending-preferences, sync-state, shown-data, device-owner, owned-storage,
-    │                       plan-schedule, password-rules, password-strength) and app-wide hooks (useDebouncedValue,
-    │                       useNow, useOnline, useWakeLock, usePendingSessions, useSyncState, useServerWatch); what every area shares: id (newId),
-    │                       units (kg and lb, numbers as typed), format (numbers, dates, times, distances, clock),
-    │                       logging-rules (a set's fields by logging type), set-rules (Epley, working sets, last time of
-    │                       the same kind, set numbers and names)
+    ├── lib/                what every area shares, no component in it: the server's plumbing (http, query-client,
+    │                       query-persistence, device-owner, owned-storage, shown-data), the queues waiting for the
+    │                       network (pending-sessions, pending-preferences, sync-state), helpers (form, week, calendar,
+    │                       download, alarm, folded, last-row, plan-schedule, password-rules, password-strength, utils),
+    │                       id (newId), units (kg and lb, numbers as typed), format (numbers, dates, times, distances,
+    │                       clock), logging-rules (a set's fields by logging type), set-rules (Epley, working sets, last
+    │                       time of the same kind, set numbers and names); app-wide hooks (useDebouncedValue, useNow,
+    │                       useOnline, useWakeLock, useShownCount, useWiderThan, usePendingSessions, useSyncState,
+    │                       useServerWatch)
     ├── theme/              theme logic, context, provider, hook
-    └── test/               setup.ts; fake API and page rendering (auth-helpers.tsx); AppSelect's choose() and
+    └── test/               setup.ts; fake API and page rendering (auth-helpers.tsx); fake sounds (audio-helpers.ts); AppSelect's choose() and
                             optionsOf() (select-helpers.ts); the guarded routes (route-helpers.tsx); fixtures per
                             area (exercise-, plan-, session-helpers.ts)
 ```
@@ -206,7 +210,7 @@ The frame, the query cache and component state survive navigation between screen
 | Values the whole tree needs | Context, only for the theme | `src/theme/` |
 | What must survive a reload | `localStorage`, per user, through `lib/owned-storage.ts`, behind one module per kind of data | `draft-storage.ts`, `session-storage.ts`, `pending-sessions.ts` |
 
-**Logic lives outside components.** Anything worth testing on its own (conversions, rules, scoring, formatting) is a plain `.ts` module next to the components that use it, with no React: `plan-format.ts`, `compare.ts`, `stepper.ts`, `week-summary.ts`. Their tests render nothing. What more than one area needs (ids, units, formatting, the rules of a set) lives in `lib/`, never in one area's folder for the others to import: a plan module imported by workout mode would tie the two together. A rule the server checks too is written once on each side, named alike: `lib/logging-rules.ts` (a set's fields by logging type, the server's `LoggingType`), `lib/password-rules.ts`.
+**Logic lives outside components.** Anything worth testing on its own (conversions, rules, scoring, formatting) is a plain `.ts` module next to the components that use it, with no React: `plan-format.ts`, `compare.ts`, `stepper.ts`, `period-summary.ts`. Their tests render nothing. What more than one area needs (ids, units, formatting, the rules of a set) lives in `lib/`, never in one area's folder for the others to import: a plan module imported by workout mode would tie the two together. A rule the server checks too is written once on each side, named alike: `lib/logging-rules.ts` (a set's fields by logging type, the server's `LoggingType`), `lib/password-rules.ts`.
 
 **Reducers are pure.** They never read the clock, make ids or touch storage: "now" arrives in the action (`{ type: 'toggleSet', now }`), and anything that makes new UUIDs (`exerciseFrom()`, `swappedExercise()`) is built before dispatching. StrictMode calls reducers twice; a reducer that made ids would make two.
 
@@ -249,7 +253,7 @@ The frame, the query cache and component state survive navigation between screen
 - **`staleTime`** is 30 seconds (`query-client.ts`).
 - **Kept on the phone** for a week, in IndexedDB, and restored when the app starts ([C1.21](#c121-opening-with-no-network)); `gcTime` matches it.
 - **Retries:** twice, only for network and 5xx errors; a 4xx would fail the same way again.
-- **Mutations** invalidate broadly (`['plans']`, not one plan): the server's answer is the truth, and only the optimistic preferences patch the cache by hand ([C1.13.4](#c1134-preferences-on-the-account)). What a change also refreshes is written once per resource: `refreshPlans()` (`api/plans.ts`) and `refreshWorkouts()` (`api/sessions.ts`) mark Home stale with the plans or the workouts, `refreshExercise()` (`api/exercises.ts`) the plans and workouts that embed an exercise (a new one, which nothing uses yet, only the library: `refreshLibrary()`); `forgetWorkout()` drops a deleted workout's copies first.
+- **Mutations** invalidate broadly (`['plans']`, not one plan): the server's answer is the truth. Two changes patch the cache by hand: the optimistic preferences ([C1.13.4](#c1134-preferences-on-the-account)), and a past workout's edit, whose page shows the change at once while it waits to be sent ([C1.19.5](#c1195-editing-a-past-workout)). What a change also refreshes is written once per resource: `refreshPlans()` (`api/plans.ts`) and `refreshWorkouts()` (`api/sessions.ts`) mark Home stale with the plans or the workouts, `refreshExercise()` (`api/exercises.ts`) the plans and workouts that embed an exercise (a new one, which nothing uses yet, only the library: `refreshLibrary()`); `forgetWorkout()` drops a deleted workout's copies first.
 - **A 401 on any request** marks the user as signed out, and the guards go to `/login` ([C1.13.1](#c1131-the-one-idea-who-is-signed-in-is-server-data)).
 
 **The `src/api/` pattern.** One file per resource: the response types, the cache keys, plain `fetchX` functions (usable outside React), `xQuery()` options where a hook and code outside it share a key (`planQuery()`, `lastSetsQuery()`, used by Start and the reading ahead of [C1.18.2](#c1182-starting-from-home-one-hook-for-two-pages)), and the hooks. `health.ts` is the smallest.
@@ -318,7 +322,7 @@ The frame, the query cache and component state survive navigation between screen
 | `border-glow` (utility) | Card background with a 1 px lime-to-transparent border: the page's one main card ([D1.5](../design/D1-ui.md#d15-design-system)'s rule) | `EmptyState`, Home's plan and calendar, the active plan in Plans, a plan's and an exercise's main card, a workout's numbers, Progress's latest workouts, workout mode's exercise header (alone, not in a superset), sign-in, Profile's header |
 | `Button size="xl"` | The 48 px main action, glowing when enabled | every call to action |
 | `PageHeader` | Title, main actions on the right (`actions`), description; `eyebrow` only where it adds information ([D1.5](../design/D1-ui.md#d15-design-system) "Page header") | every page but Home |
-| `EmptyState` | Illustration, title, sentence, actions; `comingSoon` adds the badge | Plans, Exercises, Progress, Home |
+| `EmptyState` | Illustration, title, sentence, actions | Plans, Exercises, Progress, Home |
 | `LoadError`, `NotHere` | What could not be read and **Retry**; with `notFound`, on a 403 or 404, "not here" and the way back | every page that reads data |
 | `Loading`, `SkeletonRows` | The skeletons while a screen or a list is read, and what is read for a screen reader | every page that reads data |
 | `CardSection` | A card with its heading (a region, named by it), an optional hint and something beside the heading | Progress |
@@ -660,7 +664,7 @@ The plan list and a plan's page ([D1.4.6](../design/D1-ui.md#d146-plan-list), [D
 
 | Route | Page | Made of |
 |---|---|---|
-| `/plans`, `/plans?archived=1` | `PlansPage` | `PlanCard`, `EmptyState`, `ComingSoon`, `ImportPlanButton`; `usePlans()`, `useImportPlan()` |
+| `/plans`, `/plans?archived=1` | `PlansPage` | `PlanCard`, `EmptyState`, `ImportPlanButton`; `usePlans()`, `useImportPlan()` |
 | `/plans/:id`, `/plans/:id?day=2` | `PlanDetailPage` | `DayTabs` (a tab per day, or from seven days a menu between ‹ and ›) and Start on one row, `PlanDayView` → `PlanItemRow`, `PlanMenu` (⋯: archive, export, delete with `ConfirmDeleteDialog`); `usePlan()`, `usePlanAction()`, `useExportPlan()`, `useDeletePlan()`, `useSignedInUser()` |
 
 ```
@@ -1005,7 +1009,7 @@ WorkoutPage              /session/:id: loads the workout from the phone; none �
 | `components/workout/set-fields.ts` | `fieldsFor()`: a set's fields by logging type, shared by rows, header and stepper |
 | `components/workout/stepper.ts` | The stepper's arithmetic (C1.17.7) |
 | `lib/format.ts`, `components/workout/set-text.ts` | `clock(245)` is `"4:05"`; `loggedSetText()` writes a set as "80×8", or "32 kg · 40 m" with a weight held or carried |
-| `components/workout/layout.ts` | `WORKOUT_COLUMN`, the side margins every part shares |
+| `components/workout/layout.ts` | `WORKOUT_COLUMN`, the side margins every part shares; `SET_COLUMNS`, the set table's columns, shared with a past workout's edit |
 | `components/workout/useStartWorkout.ts`, `ResumeBanner.tsx` | Starting and resuming, shared with Home ([C1.18](#c118-home)) |
 | `components/workout/usePrepareWorkouts.ts` | Online, reads ahead what Start needs offline: the plan and each day's last sets |
 | `lib/pending-sessions.ts`, `lib/usePendingSessions.ts` | The queue and its sending; the hook that sends it, with the preferences waiting, on start-up and on `online` |
@@ -1475,7 +1479,7 @@ HistoryDetailPage        /progress/history/:id: date and start–end above the t
 | `components/history/totals.ts` | `inputTotals()` (from the phone's body), `sessionTotals()` (from the server) |
 | `components/history/compare.ts` | `compareExercise()`, `compareWorkout()`, `countVerdicts()`, `bestSet()`, `exerciseVolume()` (C1.19.3) |
 | `components/history/feeling.ts` | The five feelings, `feelingName()` |
-| `pages/HistoryEditPage.tsx` | `/progress/history/:id/edit`: each exercise's sets as workout mode draws them, Add set, feeling, notes, `FormActions` |
+| `pages/HistoryEditPage.tsx` | `/progress/history/:id/edit`: each exercise's sets in workout mode's columns, Add set, feeling, notes, `FormActions` |
 | `components/history/workout-edit.ts` | `editFrom()`, `editToInput()`, `addedSet()`, `editProblems()`, `editedDetail()`, `withPending()` (C1.19.5) |
 
 ### C1.19.2 The summary: drawn from the phone
@@ -1544,7 +1548,7 @@ compareExercise(sets, previous, loggingType)
 - **`addedSet()`** repeats the last set's values, a warm-up's as a normal set, with a new id; done at the workout's end, as nothing says when.
 - **Saving** is the summary's: `addPending()` then `sendPendingSessions()`, a `PUT` of the whole workout. The cache of the workout's page gets `editedDetail()` at once (the server's shape, totals by `inputTotals()`); the lists and Home are marked stale only once the server has it, since read sooner they would bring the old workout back. The page opens with `WorkoutEditedState`: saved, will be sent, or refused.
 - **A change waiting in the queue wins** (`withPending()`): while it waits, the server still answers the old workout, so both pages lay the queued body over it. Opening Edit again starts from the change, not from the server.
-- **Drawn as workout mode draws its sets** (`SetHeader`, `SetRow`): the photo and the name, small capital titles hidden from screen readers, a row per set with its type (`SetTypeSelect`, ghost) and its values centred in large fields, `<input>`s here rather than the stepper's buttons, and the bin in ✓'s column; Add set the whole width. Each exercise is a `role="table"`, every field named "Set 2, kg".
+- **Drawn with workout mode's columns** (`SET_COLUMNS` in `components/workout/layout.ts`, which `SetHeader` and `SetRow` take too): the photo and the name, small capital titles hidden from screen readers, a row per set with its type (`SetTypeSelect`, ghost) and its values centred in large fields, `<input>`s here rather than the stepper's buttons, and the bin in ✓'s column; Add set the whole width. Each exercise is a `role="table"`, every field named "Set 2, kg".
 
 ### C1.19.6 Testing it
 

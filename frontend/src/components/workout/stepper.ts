@@ -16,7 +16,7 @@ import type { SetField } from './workout-session'
  * (`weight_step`, 2.5 by default, in the user's unit): one rep, five
  * seconds, ten meters.
  */
-export const FIELD_STEPS: Record<Exclude<SetField, 'weight'>, number> = {
+const FIELD_STEPS: Record<Exclude<SetField, 'weight'>, number> = {
   reps: 1,
   seconds: 5,
   meters: 10,

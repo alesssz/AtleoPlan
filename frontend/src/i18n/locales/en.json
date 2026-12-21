@@ -1,8 +1,4 @@
 {
-  "app": {
-    "name": "AtleoPlan",
-    "tagline": "Your plans, your progress"
-  },
   "nav": {
     "label": "Main navigation",
     "home": "Home",
@@ -13,10 +9,6 @@
     "skipToContent": "Skip to content"
   },
   "pages": {
-    "home": {
-      "title": "Home",
-      "description": "Your active plan, the suggested day and this week's workouts."
-    },
     "plans": {
       "title": "Plans",
       "description": "Your workout plans, their days and exercises."
@@ -121,7 +113,6 @@
     "reload": "Reload"
   },
   "common": {
-    "comingSoon": "Coming soon",
     "close": "Close"
   },
   "home": {
@@ -141,7 +132,6 @@
     "exercises_other": "{{count}} exercises",
     "minutes_one": "about {{count}} min",
     "minutes_other": "about {{count}} min",
-    "start": "Start",
     "startError": "The plan could not be loaded. Check the connection and try again.",
     "noDays": "This plan has no days yet.",
     "editPlan": "Edit the plan",
@@ -150,7 +140,6 @@
     "freeTitle": "Free workout",
     "freeText": "No plan: add the exercises as you go.",
     "freeStart": "Start a free workout",
-    "trained": "workout done",
     "history": "See every workout",
     "calendar": {
       "views": "Calendar view",
@@ -845,7 +834,6 @@
     }
   },
   "workout": {
-    "start": "Start this day",
     "resume": "Resume",
     "inProgress": "Workout in progress: {{day}}",
     "busy": "Finish or resume the workout in progress first.",

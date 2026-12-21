@@ -1,8 +1,4 @@
 {
-  "app": {
-    "name": "AtleoPlan",
-    "tagline": "Tus rutinas, tu progreso"
-  },
   "nav": {
     "label": "Navegación principal",
     "home": "Inicio",
@@ -13,10 +9,6 @@
     "skipToContent": "Saltar al contenido"
   },
   "pages": {
-    "home": {
-      "title": "Inicio",
-      "description": "Tu rutina activa, el día sugerido y los entrenamientos de esta semana."
-    },
     "plans": {
       "title": "Rutinas",
       "description": "Tus rutinas de entrenamiento, con sus días y ejercicios."
@@ -121,7 +113,6 @@
     "reload": "Recargar"
   },
   "common": {
-    "comingSoon": "Próximamente",
     "close": "Cerrar"
   },
   "home": {
@@ -141,7 +132,6 @@
     "exercises_other": "{{count}} ejercicios",
     "minutes_one": "unos {{count}} min",
     "minutes_other": "unos {{count}} min",
-    "start": "Empezar",
     "startError": "No se pudo cargar el plan. Revisa la conexión y vuelve a intentarlo.",
     "noDays": "Este plan aún no tiene días.",
     "editPlan": "Editar el plan",
@@ -150,7 +140,6 @@
     "freeTitle": "Entrenamiento libre",
     "freeText": "Sin plan: añade los ejercicios sobre la marcha.",
     "freeStart": "Empezar un entrenamiento libre",
-    "trained": "entrenamiento hecho",
     "history": "Ver todos los entrenamientos",
     "calendar": {
       "views": "Vista del calendario",
@@ -845,7 +834,6 @@
     }
   },
   "workout": {
-    "start": "Empezar este día",
     "resume": "Reanudar",
     "inProgress": "Entrenamiento en curso: {{day}}",
     "busy": "Termina o reanuda primero el entrenamiento en curso.",

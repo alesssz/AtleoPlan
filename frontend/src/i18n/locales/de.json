@@ -1,8 +1,4 @@
 {
-  "app": {
-    "name": "AtleoPlan",
-    "tagline": "Deine Pläne, dein Fortschritt"
-  },
   "nav": {
     "label": "Hauptnavigation",
     "home": "Start",
@@ -13,10 +9,6 @@
     "skipToContent": "Zum Inhalt springen"
   },
   "pages": {
-    "home": {
-      "title": "Start",
-      "description": "Dein aktiver Plan, der vorgeschlagene Tag und die Trainings dieser Woche."
-    },
     "plans": {
       "title": "Pläne",
       "description": "Deine Trainingspläne mit ihren Tagen und Übungen."
@@ -121,7 +113,6 @@
     "reload": "Neu laden"
   },
   "common": {
-    "comingSoon": "Demnächst",
     "close": "Schließen"
   },
   "home": {
@@ -141,7 +132,6 @@
     "exercises_other": "{{count}} Übungen",
     "minutes_one": "etwa {{count}} Min.",
     "minutes_other": "etwa {{count}} Min.",
-    "start": "Starten",
     "startError": "Der Plan konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.",
     "noDays": "Dieser Plan hat noch keine Tage.",
     "editPlan": "Plan bearbeiten",
@@ -150,7 +140,6 @@
     "freeTitle": "Freies Training",
     "freeText": "Ohne Plan: Füge die Übungen unterwegs hinzu.",
     "freeStart": "Freies Training starten",
-    "trained": "Training erledigt",
     "history": "Alle Trainings ansehen",
     "calendar": {
       "views": "Kalenderansicht",
@@ -845,7 +834,6 @@
     }
   },
   "workout": {
-    "start": "Diesen Tag starten",
     "resume": "Fortsetzen",
     "inProgress": "Training läuft: {{day}}",
     "busy": "Beende oder setze zuerst das laufende Training fort.",

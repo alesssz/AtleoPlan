@@ -89,7 +89,7 @@ export interface ExerciseInput {
 }
 
 /** The backend allows up to 100. */
-export const EXERCISES_PER_PAGE = 50
+const EXERCISES_PER_PAGE = 50
 
 /**
  * `all` covers every list and every exercise, in every language; `detailOf`
@@ -103,7 +103,7 @@ export const exerciseKeys = {
 }
 
 /** "filter[search]=panca&page=2&per_page=50", in spatie/laravel-query-builder's form. */
-export function exerciseListQuery(filters: ExerciseFilters, page: number): string {
+function exerciseListQuery(filters: ExerciseFilters, page: number): string {
   const params = new URLSearchParams()
   const search = filters.search?.trim()
   if (search) params.set('filter[search]', search)
@@ -116,7 +116,7 @@ export function exerciseListQuery(filters: ExerciseFilters, page: number): strin
   return params.toString()
 }
 
-export function fetchExercisePage(filters: ExerciseFilters, page: number, signal?: AbortSignal): Promise<ExercisePage> {
+function fetchExercisePage(filters: ExerciseFilters, page: number, signal?: AbortSignal): Promise<ExercisePage> {
   return request<ExercisePage>(`/api/exercises?${exerciseListQuery(filters, page)}`, { signal })
 }
 

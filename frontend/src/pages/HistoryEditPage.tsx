@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { SET_COLUMNS } from '@/components/workout/layout'
 import { fieldsFor } from '@/components/workout/set-fields'
 import { LoadError } from '@/components/LoadError'
 import { formatWorkoutWhen, type WeightUnit } from '@/lib/format'
@@ -29,6 +30,7 @@ import type { SetMeasure } from '@/lib/logging-rules'
 import { addPending, outcomeOf, sendPendingSessions } from '@/lib/pending-sessions'
 import { setName, setNumbers } from '@/lib/set-rules'
 import { shownData } from '@/lib/shown-data'
+import { cn } from '@/lib/utils'
 import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 import { Loading } from '@/components/Loading'
 import { BackLink } from '@/components/BackLink'
@@ -158,7 +160,7 @@ interface ExerciseSetsProps {
 }
 
 /**
- * One exercise's sets, drawn as workout mode draws them (SetHeader, SetRow):
+ * One exercise's sets, drawn with workout mode's columns (SET_COLUMNS):
  * the photo and the name, small capital titles, a row per set with its type
  * and its values centred in large fields, typed here rather than stepped,
  * and the bin where workout mode has ✓; Add a set the row's whole width.
@@ -191,20 +193,20 @@ function ExerciseSets({ item, unit, problems, onChange, onAdd }: ExerciseSetsPro
       {item.sets.length > 0 && (
         <div role="table" aria-labelledby={titleId}>
           {/* Hidden from screen readers, which hear each field's own name */}
-          <div role="row" aria-hidden="true" className="mb-2 flex items-center gap-2 px-1 text-xs font-bold tracking-wider text-muted-foreground uppercase sm:gap-3">
-            <span className="w-12 shrink-0 text-center">{t('workout.colSet')}</span>
+          <div role="row" aria-hidden="true" className={SET_COLUMNS.header}>
+            <span className={cn(SET_COLUMNS.narrow, 'text-center')}>{t('workout.colSet')}</span>
             {shown.map(spec => (
-              <span key={spec.field} className="min-w-0 flex-1 text-center">{spec.field === 'seconds' ? t('workout.colSeconds') : spec.label}</span>
+              <span key={spec.field} className={cn(SET_COLUMNS.value, 'text-center')}>{spec.field === 'seconds' ? t('workout.colSeconds') : spec.label}</span>
             ))}
-            <span className="w-12 shrink-0" />
+            <span className={SET_COLUMNS.narrow} />
           </div>
           <div className="flex flex-col gap-2 sm:gap-3">
             {item.sets.map((set, index) => {
               const number = numbers[index]!
               const name = setName(number, t)
               return (
-                <div key={set.id} role="row" className="flex items-center gap-2 rounded-xl p-1 sm:gap-3">
-                  <span role="cell" className="w-12 shrink-0">
+                <div key={set.id} role="row" className={SET_COLUMNS.row}>
+                  <span role="cell" className={SET_COLUMNS.narrow}>
                     <SetTypeSelect
                       value={set.set_type}
                       onChange={type => onChange(current => ({ ...current, sets: current.sets.map(entry => (entry.id === set.id ? { ...entry, set_type: type } : entry)) }))}
@@ -216,7 +218,7 @@ function ExerciseSets({ item, unit, problems, onChange, onAdd }: ExerciseSetsPro
                   {shown.map((spec) => {
                     const invalid = problems.has(`${set.id}.${spec.field}`)
                     return (
-                      <span key={spec.field} role="cell" className="min-w-0 flex-1">
+                      <span key={spec.field} role="cell" className={SET_COLUMNS.value}>
                         <input
                           inputMode={spec.inputMode}
                           value={set[spec.field]}
@@ -224,12 +226,12 @@ function ExerciseSets({ item, unit, problems, onChange, onAdd }: ExerciseSetsPro
                           aria-label={`${name}, ${spec.spoken}`}
                           aria-invalid={invalid || undefined}
                           onChange={event => setValue(set.id, spec.field, event.target.value)}
-                          className="h-12 w-full min-w-0 rounded-xl border border-input bg-transparent px-2 text-center text-lg font-semibold tabular-nums transition-colors outline-none placeholder:text-muted-foreground hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50"
+                          className={cn(SET_COLUMNS.field, 'w-full placeholder:text-muted-foreground aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20')}
                         />
                       </span>
                     )
                   })}
-                  <span role="cell" className="w-12 shrink-0">
+                  <span role="cell" className={SET_COLUMNS.narrow}>
                     <Button
                       type="button"
                       variant="ghost"

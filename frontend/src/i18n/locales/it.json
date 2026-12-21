@@ -1,8 +1,4 @@
 {
-  "app": {
-    "name": "AtleoPlan",
-    "tagline": "Le tue schede, i tuoi progressi"
-  },
   "nav": {
     "label": "Navigazione principale",
     "home": "Home",
@@ -13,10 +9,6 @@
     "skipToContent": "Vai al contenuto"
   },
   "pages": {
-    "home": {
-      "title": "Home",
-      "description": "La tua scheda attiva, il giorno consigliato e gli allenamenti della settimana."
-    },
     "plans": {
       "title": "Schede",
       "description": "Le tue schede di allenamento, con i loro giorni ed esercizi."
@@ -121,7 +113,6 @@
     "reload": "Ricarica"
   },
   "common": {
-    "comingSoon": "In arrivo",
     "close": "Chiudi"
   },
   "home": {
@@ -141,7 +132,6 @@
     "exercises_other": "{{count}} esercizi",
     "minutes_one": "circa {{count}} min",
     "minutes_other": "circa {{count}} min",
-    "start": "Inizia",
     "startError": "Non è stato possibile caricare il piano. Controlla la connessione e riprova.",
     "noDays": "Questo piano non ha ancora giorni.",
     "editPlan": "Modifica il piano",
@@ -150,7 +140,6 @@
     "freeTitle": "Allenamento libero",
     "freeText": "Senza piano: aggiungi gli esercizi strada facendo.",
     "freeStart": "Inizia un allenamento libero",
-    "trained": "allenamento fatto",
     "history": "Vedi tutti gli allenamenti",
     "calendar": {
       "views": "Vista del calendario",
@@ -845,7 +834,6 @@
     }
   },
   "workout": {
-    "start": "Inizia questo giorno",
     "resume": "Riprendi",
     "inProgress": "Allenamento in corso: {{day}}",
     "busy": "Prima concludi o riprendi l'allenamento in corso.",
