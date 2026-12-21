@@ -224,7 +224,7 @@ export function useCalendar(span: Span, enabled = true) {
   })
 }
 
-export function fetchSession(id: string, signal?: AbortSignal): Promise<SessionWithLastSets> {
+function fetchSession(id: string, signal?: AbortSignal): Promise<SessionWithLastSets> {
   return request<{ data: SessionDetail, meta: { last_sets: LastSets[], records?: BrokenRecord[] } }>(`/api/sessions/${id}`, { signal })
     // records: missing from an answer cached before they came
     .then(answer => ({ session: answer.data, lastSets: answer.meta.last_sets, records: answer.meta.records ?? [] }))

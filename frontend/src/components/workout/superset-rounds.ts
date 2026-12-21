@@ -5,7 +5,7 @@
  */
 
 /** Closed rounds in a row, this many or more, merge into one line. */
-export const MERGE_ROUNDS_FROM = 2
+const MERGE_ROUNDS_FROM = 2
 
 /**
  * Rounds opened by a tap, from a line: one round, or a merged line's span,

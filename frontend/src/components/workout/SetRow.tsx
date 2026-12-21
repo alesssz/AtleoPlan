@@ -18,6 +18,7 @@ import type { WeightUnit } from '@/lib/format'
 import { setName, type SetNumber } from '@/lib/set-rules'
 import { cn } from '@/lib/utils'
 import { isTimed } from '@/lib/logging-rules'
+import { SET_COLUMNS } from './layout'
 import { fieldsFor, fieldText } from './set-fields'
 import { loggedSetText } from './set-text'
 import { canComplete, type SetField, type WorkoutSet } from './workout-session'
@@ -48,14 +49,14 @@ export function SetHeader({ loggingType, unit, forTime }: SetHeaderProps) {
   const { t } = useTranslation()
 
   return (
-    <div aria-hidden="true" className="mb-2 flex items-center gap-2 px-1 text-xs sm:gap-3 font-bold tracking-wider text-muted-foreground uppercase">
-      <span className="w-12 shrink-0 text-center">{t('workout.colSet')}</span>
+    <div aria-hidden="true" className={SET_COLUMNS.header}>
+      <span className={cn(SET_COLUMNS.narrow, 'text-center')}>{t('workout.colSet')}</span>
       {!forTime && <span className={cn('w-16 shrink-0 text-center', lastOnWideOnly(loggingType))}>{t('workout.colLast')}</span>}
       {fieldsFor(loggingType, unit, t, forTime).map(({ field, label }) => (
-        <span key={field} className="min-w-0 flex-1 text-center">{label}</span>
+        <span key={field} className={cn(SET_COLUMNS.value, 'text-center')}>{label}</span>
       ))}
-      {isTimed(loggingType, forTime) && <span className="w-12 shrink-0" />}
-      <span className="w-12 shrink-0" />
+      {isTimed(loggingType, forTime) && <span className={SET_COLUMNS.narrow} />}
+      <span className={SET_COLUMNS.narrow} />
     </div>
   )
 }
@@ -109,7 +110,7 @@ export function SetRow({ set, number, loggingType, unit, forTime, onToggle, onOp
     <li
       id={`set-${set.id}`}
       aria-current={stopwatch === 'this' ? 'true' : upcoming ? 'step' : undefined}
-      className={cn('flex scroll-my-24 flex-wrap items-center gap-2 rounded-xl p-1 sm:gap-3', set.done && 'bg-primary/10', stopwatch === 'this' ? 'ring-2 ring-primary' : upcoming && 'ring-1 ring-primary/60')}
+      className={cn(SET_COLUMNS.row, 'scroll-my-24 flex-wrap', set.done && 'bg-primary/10', stopwatch === 'this' ? 'ring-2 ring-primary' : upcoming && 'ring-1 ring-primary/60')}
     >
       <SetTypeSelect
         value={set.set_type}
@@ -133,7 +134,7 @@ export function SetRow({ set, number, loggingType, unit, forTime, onToggle, onOp
           type="button"
           aria-label={t('workout.fieldButton', { name, field: spoken, value: set[field] === '' ? t('workout.fieldEmpty') : set[field] })}
           onClick={() => onOpenStepper(field)}
-          className="h-12 min-w-0 flex-1 truncate rounded-xl border border-input bg-transparent px-2 text-center text-lg font-semibold tabular-nums transition-colors outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-input/50"
+          className={cn(SET_COLUMNS.value, SET_COLUMNS.field, 'truncate')}
         >
           {set[field] === ''
             // Empty, with no title above: the unit says what goes there
@@ -150,7 +151,7 @@ export function SetRow({ set, number, loggingType, unit, forTime, onToggle, onOp
 
       {/* Once the set is done ▶ goes, its place kept so the columns align */}
       {isTimed(loggingType, forTime) && (set.done
-        ? <span className="w-12 shrink-0" />
+        ? <span className={SET_COLUMNS.narrow} />
         : (
             <Button size="icon-xl" variant="outline" className="border-primary/70 text-primary" aria-label={t('workout.stopwatch.start', { name })} disabled={stopwatch !== null} onClick={onStartStopwatch}>
               <Play aria-hidden="true" className="fill-current" />

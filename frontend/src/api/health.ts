@@ -9,7 +9,7 @@ export interface Health {
   status: 'ok'
 }
 
-export const healthKeys = {
+const healthKeys = {
   all: ['health'] as const,
 }
 

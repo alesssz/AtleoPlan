@@ -14,13 +14,13 @@ export interface Equipment {
   name: string
 }
 
-export const equipmentKeys = {
+const equipmentKeys = {
   all: (language: string) => ['equipment', language] as const,
 }
 
 const FIXED_LIST_STALE_TIME_MS = 60 * 60 * 1000
 
-export function fetchEquipment(signal?: AbortSignal): Promise<Equipment[]> {
+function fetchEquipment(signal?: AbortSignal): Promise<Equipment[]> {
   return requestData<Equipment[]>('/api/equipment', { signal })
 }
 

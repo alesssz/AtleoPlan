@@ -329,7 +329,6 @@ export function WorkoutScreen({ initial }: WorkoutScreenProps) {
               unit={unit}
               summary={planSummary(item)}
               stopwatchFor={stopwatchFor}
-              upcomingId={null}
               countdown={countdown}
               dispatch={dispatch}
               onOpenInfo={() => openInfo(index)}

@@ -116,8 +116,7 @@ export function usePlan(id: string, language: string) {
   return useQuery(planQuery(id, language))
 }
 
-/** Also used on its own by Home's Start, which needs the plan only when tapped. */
-export function fetchPlan(id: string, signal?: AbortSignal): Promise<Plan> {
+function fetchPlan(id: string, signal?: AbortSignal): Promise<Plan> {
   return requestData<Plan>(`/api/plans/${id}`, { signal })
 }
 

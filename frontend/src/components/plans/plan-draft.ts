@@ -116,7 +116,7 @@ function numberField(value: number, language: string): string {
  * A new set for an exercise, with a sensible target to start from: 8–10 reps,
  * or a minute for a timed exercise.
  */
-export function newSet(loggingType: LoggingType): DraftSet {
+function newSet(loggingType: LoggingType): DraftSet {
   return {
     set_type: 'normal',
     reps: countsReps(loggingType) ? '8-10' : '',
@@ -380,7 +380,7 @@ export function draftField(serverField: string): string {
  * Changes the list in place: the reducer calls it on its own copy.
  * @param items a day's exercises, in order
  */
-export function normalizeSupersets(items: DraftItem[]): void {
+function normalizeSupersets(items: DraftItem[]): void {
   const seen = new Set<number>()
   let previous: number | null = null
   for (const item of items) {

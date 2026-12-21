@@ -16,7 +16,7 @@ import { fieldText } from './set-fields'
 import type { WorkoutSet } from './workout-session'
 
 /** A weight as a field and the Last column write it: 82.5 → "82,5" in Italian. */
-export function weightText(kilograms: string | number, unit: WeightUnit, language: string): string {
+function weightText(kilograms: string | number, unit: WeightUnit, language: string): string {
   return formatNumber(weightIn(Number(kilograms), unit), language, { maximumFractionDigits: 2 })
 }
 

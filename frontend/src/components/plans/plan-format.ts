@@ -21,7 +21,7 @@ export function warmUpCount(sets: { set_type: SetType }[]): number {
  * ("8–10", or "8" when both ends are the same), a time, or a distance.
  * @returns the target, or null when the set has none
  */
-export function formatSetTarget(set: PlanSet, loggingType: LoggingType, language: string): string | null {
+function formatSetTarget(set: PlanSet, loggingType: LoggingType, language: string): string | null {
   if (loggingType === 'time') {
     return set.target_duration_seconds === null ? null : durationText(set.target_duration_seconds, language)
   }
