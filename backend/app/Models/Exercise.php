@@ -34,7 +34,7 @@ use Spatie\Translatable\HasTranslations;
  * - Translated columns fall back to English, then to any language there is (set
  *   in AppServiceProvider).
  * - Soft-deleted, so plans and history that point to an exercise keep working.
- * - Photos and videos are medialibrary collections.
+ * - Photos are a medialibrary collection.
  *
  * owner_id is set through `$user->exercises()`, so no request can give an
  * exercise to someone else. external_id, level, category and
@@ -344,7 +344,7 @@ class Exercise extends Model implements HasMedia
     }
 
     /**
-     * The photo and video collections. Count and size limits are checked by
+     * The photo collection. Count and size limits are checked by
      * StoreExercisePhotoRequest.
      */
     public function registerMediaCollections(): void
@@ -352,9 +352,6 @@ class Exercise extends Model implements HasMedia
         // The first photo is the cover
         $this->addMediaCollection('photos')
             ->acceptsMimeTypes(ExercisePhotos::MIME_TYPES);
-
-        $this->addMediaCollection('videos')
-            ->acceptsMimeTypes(['video/mp4', 'video/quicktime', 'video/webm']);
     }
 
     /**

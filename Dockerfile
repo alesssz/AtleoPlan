@@ -10,10 +10,9 @@ ARG PHP_VERSION=8.4
 # --- Base ------------------------------------------------------------------------
 FROM dunglas/frankenphp:${FRANKENPHP_VERSION}-php${PHP_VERSION}-bookworm AS base
 
-# - ffmpeg      video conversion and posters
 # - git, unzip  for Composer
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg git unzip \
+ && apt-get install -y --no-install-recommends git unzip \
  && rm -rf /var/lib/apt/lists/*
 
 # - intl       per-language number and date formats; Filament requires it

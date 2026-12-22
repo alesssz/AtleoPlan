@@ -25,7 +25,7 @@ A new table is designed here first ([H1.2](../how-to/H1-database.md#h12-a-new-ta
   - [D3.4.1 `muscles` and `equipment`](#d341-muscles-and-equipment)
   - [D3.4.2 `exercises`](#d342-exercises)
   - [D3.4.3 `exercise_muscle`](#d343-exercise_muscle)
-  - [D3.4.4 Photos and videos](#d344-photos-and-videos)
+  - [D3.4.4 Photos](#d344-photos)
   - [D3.4.5 Translations](#d345-translations)
   - [D3.4.6 Searching](#d346-searching)
   - [D3.4.7 What is not in the table](#d347-what-is-not-in-the-table)
@@ -67,7 +67,7 @@ users
 ├── exercises                 personal ones; public ones have no owner
 │   ├── exercise_muscle ───→ muscles
 │   ├── ───────────────────→ equipment
-│   └── media                photos and videos (spatie/laravel-medialibrary)
+│   └── media                photos (spatie/laravel-medialibrary)
 ├── plans
 │   └── plan_days
 │       └── plan_items ────→ exercises
@@ -247,7 +247,7 @@ The names in Italian, Spanish and German are in the seeders. Equipment reads as 
 | `level` | string, nullable | From the import: beginner, intermediate, expert. Not shown yet |
 | `category` | string, nullable | From the import: strength, stretching, cardio… Not shown yet |
 | `machine_translated` | jsonb | Languages not yet reviewed by a person, such as `["es", "de"]`; default `[]` |
-| `youtube_url` | string, nullable | The editor's alternative to uploading a video |
+| `youtube_url` | string, nullable | A video of the exercise on YouTube; videos are not uploaded ([D2.5](D2-decisions.md#d25-photos)) |
 | `search_text` | text, default `''` | Every name and alias in every language, normalised, for the search ([D3.4.6](#d346-searching)); written by the model on every save |
 | `created_at`, `updated_at`, `deleted_at` | | Soft deletes ([D3.7.2](#d372-deleting-an-exercise-a-soft-delete)) |
 
@@ -256,7 +256,7 @@ The names in Italian, Spanish and German are in the seeders. Equipment reads as 
 - casts: `logging_type` to `LoggingType`, `machine_translated` to an array; the defaults repeated in `$attributes`, which a new model does not read from the table;
 - `owner_id` is not fillable: the owner is set by creating through the relation, `$user->exercises()->create(…)`;
 - `muscles()` through the pivot class `ExerciseMuscle` ([D3.4.3](#d343-exercise_muscle)), `equipment()`, `owner()`;
-- the media collections `photos` and `videos`, with the accepted file types of [D2.5](D2-decisions.md#d25-photos-and-videos);
+- the media collection `photos`, with the accepted file types of [D2.5](D2-decisions.md#d25-photos);
 - `public`, the library's own exercises (the admin panel, a plan's import), and the scopes of the library's list: `visibleTo`, `search` ([D3.4.6](#d346-searching)), `withPrimaryMuscle`, `usingEquipment`, `fromSource`, `orderByName` ([C2.6](../concepts/C2-backend.md#c26-database-migrations-models-factories-seeders)), and `isOwnedBy($user)`.
 
 ### D3.4.3 `exercise_muscle`
@@ -273,11 +273,11 @@ The primary key is `(exercise_id, muscle_id)`: a muscle appears once per exercis
 
 **The role as an enum.** The pivot class `ExerciseMuscle extends Pivot` casts `role` to `MuscleRole`; both sides of the relation use it (`->using(ExerciseMuscle::class)->withPivot('role')`), so `$muscle->pivot->role` is `MuscleRole::Primary`, not a string ([H1.4](../how-to/H1-database.md#h14-models)).
 
-### D3.4.4 Photos and videos
+### D3.4.4 Photos
 
-They live in spatie/laravel-medialibrary's `media` table, in the collections `photos` and `videos`, not in columns of `exercises`. Its `order_column` holds the order chosen in the editor; the first photo is the cover. Each photo's file is in a folder named after its id: on the `public` disk (`storage/app/public/<media id>/`) for the library, on `private_media` (`storage/app/private/media/<media id>/`) for a user's own exercise, which nobody else may see; the row's `disk` says which. Its two WebP copies, `thumb` (400 px) and `large` (1600 px), in `<media id>/conversions/`; the row's `generated_conversions` says which copies exist ([C2.5.9](../concepts/C2-backend.md#c259-the-photos-of-an-exercise)).
+They live in spatie/laravel-medialibrary's `media` table, in the collection `photos`, not in columns of `exercises`. Its `order_column` holds the order chosen in the editor; the first photo is the cover. Each photo's file is in a folder named after its id: on the `public` disk (`storage/app/public/<media id>/`) for the library, on `private_media` (`storage/app/private/media/<media id>/`) for a user's own exercise, which nobody else may see; the row's `disk` says which. Its two WebP copies, `thumb` (400 px) and `large` (1600 px), in `<media id>/conversions/`; the row's `generated_conversions` says which copies exist ([C2.5.9](../concepts/C2-backend.md#c259-the-photos-of-an-exercise)).
 
-- The limits of [D2.5](D2-decisions.md#d25-photos-and-videos) (2 videos, 5 photos, sizes) are checked when uploading, not by the database.
+- The limits of [D2.5](D2-decisions.md#d25-photos) (5 photos, sizes) are checked when uploading, not by the database.
 - A soft-deleted exercise **keeps its files**: medialibrary removes them only on `forceDelete()`.
 
 ### D3.4.5 Translations
@@ -733,7 +733,7 @@ Each comes with a new migration when its phase arrives ([D1.8](D1-ui.md#d18-rele
 
 **Database cascades run no PHP.** No model event fires, so medialibrary never hears about it and files stay on disk. Anything with files is deleted through Eloquent ([D3.7.4](#d374-deleting-an-account-an-action-in-the-code)).
 
-**`delete()` on a soft-deleting model keeps the files.** Only `forceDelete()` removes them, which is what a soft delete needs ([D3.4.4](#d344-photos-and-videos)).
+**`delete()` on a soft-deleting model keeps the files.** Only `forceDelete()` removes them, which is what a soft delete needs ([D3.4.4](#d344-photos)).
 
 **`->index()` goes before `->constrained()`.** `constrained()` returns the foreign key's definition, not the column's, so column modifiers such as `->index()` and `->nullable()` must come first.
 

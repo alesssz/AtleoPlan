@@ -102,6 +102,6 @@ Every document is indexed in [docs/README.md](docs/README.md); work known and wa
 
 ## Status
 
-Everything above runs locally; deploying is [OPS-3](docs/project/backlog.md#ops-3-deploy-to-the-free-server). Next come the offline app (a PWA that opens with no network), then progress charts, records, shared plans and exercise videos.
+Everything above runs locally; deploying is [OPS-3](docs/project/backlog.md#ops-3-deploy-to-the-free-server). Next come the offline app (a PWA that opens with no network), then progress charts, records and shared plans.
 
 A personal project, made public to be read. There is no licence: the code can be read and studied, but all rights are reserved. A security problem is reported privately, as [SECURITY.md](SECURITY.md) says.

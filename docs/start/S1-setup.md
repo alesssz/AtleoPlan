@@ -33,7 +33,7 @@ The development stack ([`Dockerfile`](../../Dockerfile), [`compose.yaml`](../../
 
 | Service | What it is |
 |---|---|
-| `backend` | Laravel on FrankenPHP (PHP 8.4 inside Caddy), with Composer, ffmpeg and the PHP extensions the app needs |
+| `backend` | Laravel on FrankenPHP (PHP 8.4 inside Caddy), with Composer and the PHP extensions the app needs |
 | `queue` | Same image, runs the queued jobs (the photos' converted copies) |
 | `postgres` | PostgreSQL 18, data in the `postgres-data` volume |
 | `mailpit` | Catches every email the app sends |

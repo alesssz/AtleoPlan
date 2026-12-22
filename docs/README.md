@@ -42,7 +42,7 @@ The how-to guides and the concepts go in pairs: H2 is the recipe for an endpoint
 | Document | What it covers |
 |---|---|
 | [D1. UI design](design/D1-ui.md) | Users, design principles, user journeys, navigation and routes, every screen, design system, states (empty, loading, error, offline), responsive layout and accessibility, release phases |
-| [D2. Decisions](design/D2-decisions.md) | Name, stack, exercise library and its import, languages, photo and video limits and storage, hosting, offline sync, workout rules, plan files, local development, continuous integration |
+| [D2. Decisions](design/D2-decisions.md) | Name, stack, exercise library and its import, languages, photo limits and storage, hosting, offline sync, workout rules, plan files, local development, continuous integration |
 | [D3. Data model](design/D3-data-model.md) | Every table of the MVP: columns, relations, ids, what happens on delete, what is computed, traps to avoid |
 
 ### C · Concepts
