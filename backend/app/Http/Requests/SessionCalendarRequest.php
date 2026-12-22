@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\ReadsMoments;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -51,15 +50,5 @@ class SessionCalendarRequest extends FormRequest
                 }
             },
         ];
-    }
-
-    /**
-     * Both required, so neither is null.
-     *
-     * @return array{CarbonImmutable, CarbonImmutable} the start, included, and the end, excluded
-     */
-    public function span(): array
-    {
-        return [$this->moment('from'), $this->moment('to')];
     }
 }

@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\Paginates;
 use App\Http\Requests\Concerns\ReadsMoments;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -36,13 +35,5 @@ class ListSessionsRequest extends FormRequest
             'from' => ['sometimes', 'date'],
             'to' => ['sometimes', 'date', Rule::when($this->filled('from'), 'after:from')],
         ];
-    }
-
-    /**
-     * @return array{?CarbonImmutable, ?CarbonImmutable} the start, included, and the end, excluded; null where not asked
-     */
-    public function span(): array
-    {
-        return [$this->moment('from'), $this->moment('to')];
     }
 }

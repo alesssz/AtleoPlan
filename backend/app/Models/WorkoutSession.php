@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\SetType;
+use Carbon\CarbonInterface;
 use Database\Factories\WorkoutSessionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -84,11 +85,6 @@ class WorkoutSession extends Model
         return $this->hasMany(SessionExercise::class)->orderBy('position');
     }
 
-    public function isOpen(): bool
-    {
-        return $this->finished_at === null;
-    }
-
     /**
      * @param  Builder<WorkoutSession>  $query
      */
@@ -96,6 +92,29 @@ class WorkoutSession extends Model
     protected function finished(Builder $query, bool $finished = true): void
     {
         $finished ? $query->whereNotNull('finished_at') : $query->whereNull('finished_at');
+    }
+
+    /**
+     * Started in a span: the device's midnights, so the start is included
+     * and the end excluded. Either end may be null, left open.
+     *
+     * @param  Builder<WorkoutSession>  $query
+     */
+    #[Scope]
+    protected function startedBetween(Builder $query, ?CarbonInterface $from, ?CarbonInterface $to): void
+    {
+        self::whereStartedBetween($query->getQuery(), $from, $to);
+    }
+
+    /**
+     * startedBetween() for a history query (SessionExercise::doneBy()), which
+     * joins this table but is not an Eloquent query.
+     */
+    public static function whereStartedBetween(QueryBuilder $query, ?CarbonInterface $from, ?CarbonInterface $to): QueryBuilder
+    {
+        return $query
+            ->when($from, fn (QueryBuilder $q, CarbonInterface $from) => $q->where('workout_sessions.started_at', '>=', $from))
+            ->when($to, fn (QueryBuilder $q, CarbonInterface $to) => $q->where('workout_sessions.started_at', '<', $to));
     }
 
     /**

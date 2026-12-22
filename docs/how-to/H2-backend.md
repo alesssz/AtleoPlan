@@ -75,7 +75,7 @@ A plan arrives whole: days, items, sets ([C2.5.6](../concepts/C2-backend.md#c256
 Data made on a phone that may be offline, sent late and maybe twice ([C2.5.7](../concepts/C2-backend.md#c257-the-workouts-endpoints)):
 
 1. **The id is a UUID made on the phone,** and the route is a `PUT` to it: `Route::put('/sessions/{session}', …)->whereUuid('session')`, with no route model binding (there may be no row yet).
-2. **The action** finds the row by id, deleted ones included: someone else's is a 403, a deleted one a **410 Gone** (the phone stops resending), an unknown one is created (201), a known one replaced (200).
+2. **The action** finds the row by id, deleted ones included: someone else's is a 403 (the policy's `update`, asked only of a row that exists), a deleted one a **410 Gone** (the phone stops resending), an unknown one is created (201), a known one replaced (200).
 3. **Links to other data are kept only if still valid** (the plan, its day, each item), emptied otherwise: a workout is never refused because a plan changed on another device.
 4. **Every moment the phone sends goes through `Carbon::parse($value)->utc()`** before reaching the model. Laravel writes dates as `Y-m-d H:i:s` without the offset, so `18:00+01:00` would be stored as 18:00 UTC, an hour late, with no error.
 5. **Tests:** the same body sent twice gives one row; a deleted row answers 410 and writes nothing; someone else's plan id is emptied; a moment with an offset is stored in UTC.

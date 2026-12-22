@@ -107,7 +107,7 @@ class ImportPlan
     {
         // 1
         if (! empty($data['external_id'])) {
-            $public = Exercise::query()->whereNull('owner_id')->where('external_id', $data['external_id'])->first();
+            $public = Exercise::query()->public()->where('external_id', $data['external_id'])->first();
             if ($public !== null) {
                 return $public;
             }
@@ -124,7 +124,7 @@ class ImportPlan
 
         // 3
         return Exercise::query()
-            ->whereNull('owner_id')
+            ->public()
             ->whereRaw('lower(trim(name->>?)) = ?', [app()->getLocale(), $name])
             ->first();
     }

@@ -20,8 +20,8 @@ use App\Models\WorkoutSession;
  *       "recent_sessions": [{ …WorkoutSessionResource with totals… }, …]
  *     }
  *
- * - **The suggested day** is Plan::suggestedDay(); `last_day` gives "last time
- *   you did Day 1".
+ * - **The suggested day** is Plan::suggestedDay(), from the last day done,
+ *   read once for it and for `last_day` ("last time you did Day 1").
  * - **The estimated duration** of a day is PlanDay::estimatedMinutes(), as on
  *   the plan's page.
  * - **The session left open** is the most recent one not finished: Home offers
@@ -42,8 +42,8 @@ class HomeSummary
     {
         // Enough to count and estimate, without the exercises themselves
         $plan = $user->activePlan()->withCount('days')->with('days.items.sets')->first();
-        $suggested = $plan?->suggestedDay();
         $lastDayId = $plan?->lastDoneDayId();
+        $suggested = $plan?->dayAfter($lastDayId);
         $open = $user->workoutSessions()->finished(false)->latest('started_at')->first();
 
         return [

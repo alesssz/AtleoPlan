@@ -17,4 +17,15 @@ trait ReadsMoments
     {
         return $this->filled($key) ? CarbonImmutable::parse((string) $this->query($key))->utc() : null;
     }
+
+    /**
+     * `from` and `to`, for WorkoutSession::startedBetween(). Never null where
+     * the rules require them.
+     *
+     * @return array{?CarbonImmutable, ?CarbonImmutable} the start, included, and the end, excluded; null where not sent
+     */
+    public function span(): array
+    {
+        return [$this->moment('from'), $this->moment('to')];
+    }
 }

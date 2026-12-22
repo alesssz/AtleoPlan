@@ -257,7 +257,7 @@ The names in Italian, Spanish and German are in the seeders. Equipment reads as 
 - `owner_id` is not fillable: the owner is set by creating through the relation, `$user->exercises()->create(…)`;
 - `muscles()` through the pivot class `ExerciseMuscle` ([D3.4.3](#d343-exercise_muscle)), `equipment()`, `owner()`;
 - the media collections `photos` and `videos`, with the accepted file types of [D2.5](D2-decisions.md#d25-photos-and-videos);
-- the scopes of the library's list: `visibleTo`, `search` ([D3.4.6](#d346-searching)), `withPrimaryMuscle`, `usingEquipment`, `fromSource`, `orderByName` ([C2.6](../concepts/C2-backend.md#c26-database-migrations-models-factories-seeders)), and `isOwnedBy($user)`.
+- `public`, the library's own exercises (the admin panel, a plan's import), and the scopes of the library's list: `visibleTo`, `search` ([D3.4.6](#d346-searching)), `withPrimaryMuscle`, `usingEquipment`, `fromSource`, `orderByName` ([C2.6](../concepts/C2-backend.md#c26-database-migrations-models-factories-seeders)), and `isOwnedBy($user)`.
 
 ### D3.4.3 `exercise_muscle`
 
@@ -450,7 +450,7 @@ The models are `app/Models/Plan*.php`. What is not obvious from the schema:
 - `Plan::items()` is a *has many through* that reaches every item of every day in one query ([H1.4](../how-to/H1-database.md#h14-models)).
 - The way back up: `PlanDay::plan()`, `PlanItem::day()`, `PlanSet::item()`, `Plan::user()`; on `User`, `plans()` and `activePlan()`.
 - Casts: `set_type` to `SetType`, `target_weight_kg` and `target_rpe` to exact decimals (strings, [D3.11](#d311-traps-to-avoid)), `archived_at` to a date. `PlanSet` has `$timestamps = false`.
-- `isOwnedBy($user)`, `isArchived()`, `suggestedDay()` ([D3.6.4](#d364-how-the-screens-use-these-tables)), and the plan list's scopes `archived()` and `activeFirst()`.
+- `isOwnedBy($user)`, `isArchived()`, `suggestedDay()` and `dayAfter()` ([D3.6.4](#d364-how-the-screens-use-these-tables)), and the plan list's scopes `archived()` and `activeFirst()`.
 - `PlanDay::estimatedMinutes($defaultRest)`: how long a day takes, worked out from its sets and rests, never stored ([C2.5.7](../concepts/C2-backend.md#c257-the-workouts-endpoints)).
 
 A whole plan loads with `Plan::with('days.items.sets')`, one query per level.
@@ -613,7 +613,7 @@ Every other value field stays empty. A set with both `reps` and `duration_second
 
 The phone sends the whole session, with its exercises and sets, when the network is back, and may send it more than once; the server must end in the same state however many times it receives it ([D2.7](D2-decisions.md#d27-offline-and-sync)). `PUT /api/sessions/{id}`, through `SaveWorkoutSession` ([C2.5.7](../concepts/C2-backend.md#c257-the-workouts-endpoints), [H2.5](../how-to/H2-backend.md#h25-writes-from-a-phone)), in one transaction:
 
-1. **Finds the session by its UUID, soft-deleted ones included.** Another user's: 403. Deleted: nothing is written and the answer is **410 Gone**, which the phone's queue reads as "done, do not retry". Unknown: a new session.
+1. **Finds the session by its UUID, soft-deleted ones included.** Another user's: 403, by `WorkoutSessionPolicy::update()`. Deleted: nothing is written and the answer is **410 Gone**, which the phone's queue reads as "done, do not retry". Unknown: a new session.
 2. **Keeps only the links to the plan that still hold:** the plan if it is still the user's, the day if it is still in that plan, each item if it is still in one of the user's plans; the others become empty. A workout done offline is never refused because the plan changed meanwhile, and it keeps its copied names.
 3. **Makes the exercises and the sets exactly the ones sent,** matched by UUID, each list's order as the position. Rows not sent are deleted: an exercise removed, a set unticked.
 4. **Converts every moment to UTC** before writing it: Laravel stores dates without the offset, so "18:00+01:00" would otherwise be stored as 18:00 UTC.

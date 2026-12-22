@@ -13,6 +13,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Saves a whole workout sent by the phone, which may send it late and more than
@@ -56,9 +57,8 @@ class SaveWorkoutSession
             // A deleted session must be found, to be left alone
             $session = WorkoutSession::withTrashed()->find($id);
 
-            if ($session !== null && $session->user_id !== $user->id) {
-                // Someone else's UUID: the same 403 as a policy's
-                throw new AuthorizationException;
+            if ($session !== null) {
+                Gate::forUser($user)->authorize('update', $session);
             }
             if ($session?->trashed()) {
                 return null;

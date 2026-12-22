@@ -146,11 +146,11 @@ class FindRecords
      * if it beat the workouts before it. History shows them under the
      * workout, as the summary did.
      *
+     * @param  list<int>  $exerciseIds  the workout's exercises, which its page has read already
      * @return list<object{exercise_id: int, kind: RecordKind, set_id: string, weight_kg: string|null, reps: int|null, duration_seconds: int|null, distance_meters: int|null, session_id: string, started_at: string}>
      */
-    public function brokenIn(WorkoutSession $session): array
+    public function brokenIn(WorkoutSession $session, array $exerciseIds): array
     {
-        $exerciseIds = $session->sessionExercises()->pluck('exercise_id')->unique()->values()->all();
         if ($exerciseIds === []) {
             return [];
         }

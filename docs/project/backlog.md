@@ -19,8 +19,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
   - [FEAT-11 Videos of an exercise](#feat-11-videos-of-an-exercise)
 - [FE](#fe)
   - [FE-13 Workout mode's screen, the editor's props, summary and history](#fe-13-workout-modes-screen-the-editors-props-summary-and-history)
-- [BE](#be)
-  - [BE-17 Small query helpers and checks written by hand](#be-17-small-query-helpers-and-checks-written-by-hand)
 
 ## How this page works
 
@@ -58,7 +56,7 @@ Phase 2: [FEAT-11](#feat-11-videos-of-an-exercise).
 
 Before deploying: the security settings among [OPS-3](#ops-3-deploy-to-the-free-server)'s steps.
 
-Code clean-up, a branch between features, in this order: [BE-17](#be-17-small-query-helpers-and-checks-written-by-hand); [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history) when a feature touches those screens.
+Code clean-up: [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history), when a feature touches those screens.
 
 ## OPS
 
@@ -166,18 +164,3 @@ Code clean-up, a branch between features, in this order: [BE-17](#be-17-small-qu
 - B) Leave them: each is readable, and long is not wrong.
 
 **Recommended.** A piece by piece, when a feature touches that screen anyway; not a branch of its own.
-
-## BE
-
-### BE-17 Small query helpers and checks written by hand
-
-**Priority:** low · **Kind:** clean-up · **Found:** 2026-12-16
-
-**What is missing.**
-- `started_at` between two moments is written three times (`WorkoutSessionController` twice, `ProgressController`); `span()` is the same in `ListSessionsRequest` and `SessionCalendarRequest`.
-- A public exercise is `whereNull('owner_id')` four times outside the model (Filament's `ExerciseResource`, `ImportPlan`); `PlanController` writes `whereNotNull('finished_at')` beside the `finished()` scope.
-- `/api/home` runs two queries twice: `Plan::suggestedDay()` reads the days again and calls `lastDoneDayId()`, which `HomeSummary` has just done; a workout's page reads its exercises' ids again in `FindRecords::brokenIn()`.
-- `SaveWorkoutSession` checks the owner by hand and throws `AuthorizationException`, beside `WorkoutSessionPolicy`.
-- `WorkoutSession::isOpen()` is used nowhere.
-
-**Recommended.** `startedBetween()` and `public()` scopes, `span()` in `ReadsMoments`, `suggestedDay()` taking what Home has loaded, an `update` rule in the policy, `isOpen()` deleted; one branch, the tests unchanged.

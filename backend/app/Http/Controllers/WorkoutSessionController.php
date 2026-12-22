@@ -14,7 +14,6 @@ use App\Http\Resources\LoggedSetResource;
 use App\Http\Resources\WorkoutSessionResource;
 use App\Models\Exercise;
 use App\Models\WorkoutSession;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -49,8 +48,7 @@ class WorkoutSessionController extends Controller
         $sessions = $request->user()->workoutSessions()
             ->withTotals()
             ->when($request->query('status'), fn ($query, string $status) => $query->finished($status === 'finished'))
-            ->when($from, fn ($query, CarbonImmutable $from) => $query->where('started_at', '>=', $from))
-            ->when($to, fn ($query, CarbonImmutable $to) => $query->where('started_at', '<', $to))
+            ->startedBetween($from, $to)
             ->latest('started_at')
             ->paginate($request->perPage())
             ->withQueryString();
@@ -79,7 +77,7 @@ class WorkoutSessionController extends Controller
         return (new WorkoutSessionResource($withTotals))
             ->additional(['meta' => [
                 'last_sets' => array_map($this->lastTime(...), $lastSets->for($session->user, $exerciseIds, $withTotals)),
-                'records' => array_map(fn (object $row) => ['exercise_id' => $row->exercise_id, ...FindRecords::toArray($row)], $records->brokenIn($withTotals)),
+                'records' => array_map(fn (object $row) => ['exercise_id' => $row->exercise_id, ...FindRecords::toArray($row)], $records->brokenIn($withTotals, $exerciseIds)),
             ]]);
     }
 
@@ -126,8 +124,7 @@ class WorkoutSessionController extends Controller
         [$from, $to] = $request->span();
         $sessions = $request->user()->workoutSessions()
             ->finished()
-            ->where('started_at', '>=', $from)
-            ->where('started_at', '<', $to)
+            ->startedBetween($from, $to)
             ->oldest('started_at')
             ->get(['id', 'started_at', 'duration_seconds', 'plan_day_id']);
 
