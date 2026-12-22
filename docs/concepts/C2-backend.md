@@ -485,7 +485,7 @@ Export and import ([D3.5.8](../design/D3-data-model.md#d358-the-plan-file)): `Ex
 
 ### C2.5.9 The photos of an exercise
 
-[D2.5](../design/D2-decisions.md#d25-photos-and-videos), [D1.4.5](../design/D1-ui.md#d145-exercise-editor): photos of personal exercises uploaded from the app, their copies, Duplicate as mine. Public exercises' photos are managed in the panel ([C2.8.2](#c282-the-exercise-library-screen)).
+[D2.5](../design/D2-decisions.md#d25-photos), [D1.4.5](../design/D1-ui.md#d145-exercise-editor): photos of personal exercises uploaded from the app, their copies, Duplicate as mine. Public exercises' photos are managed in the panel ([C2.8.2](#c282-the-exercise-library-screen)).
 
 **Storage:** medialibrary collection `photos` (the first is the cover). Conversions are queued, so an upload answers at once and the `queue` container makes the copies. Two disks (`ExercisePhotos::diskFor()`):
 
@@ -507,7 +507,7 @@ Export and import ([D3.5.8](../design/D3-data-model.md#d358-the-plan-file)): `Ex
 | `thumb` | ≤ 400 × 400 px, WebP | lists' 40–56 px squares and workout mode's 80 px one, sharp on dense screens |
 | `large` | ≤ 1600 × 1600 px, WebP | the exercise's page |
 
-`Fit::Max` keeps proportions and never enlarges. The original stays on disk ([D2.5](../design/D2-decisions.md#d25-photos-and-videos)).
+`Fit::Max` keeps proportions and never enlarges. The original stays on disk ([D2.5](../design/D2-decisions.md#d25-photos)).
 
 **`ExercisePhotoResource`:** `id`, `url` (`large`), `thumb_url`: `/storage/…` paths for the library, the route's for a user's own. Until a conversion exists its address is the original's (`…/original`), so the photo shows at once; an upload's own answer is always that case. A new address once it exists, so the service worker never keeps the original in its place.
 
@@ -555,7 +555,7 @@ Signing in has its own limit ([C2.7.4](#c274-slowing-down-password-guessing)). O
 - **Two limits of one limiter have two keys** (`minute:12`, `day:12`), or they would share one count.
 - **A refused body counts too:** the limit runs before the Form Request.
 - **Past a limit, 429** with `Retry-After`. The app treats it as "not now": the queue of workouts tries again later instead of reporting a refusal, a screen keeps the data it has (`shownData()`, [C1.17.5](C1-frontend.md#c1175-the-queue-of-workouts-to-send)), and a form says to wait a minute.
-- **Not limited here:** how much one account may keep (personal exercises, plans, bytes of photos), to add if the limits are not enough; the size of a body, which PHP caps at `post_max_size` (110 MB, room for videos) and Caddy will cap lower in production. Lists inside a body are counted before validation ([C2.5.6](#c256-validating-nested-data)).
+- **Not limited here:** how much one account may keep (personal exercises, plans, bytes of photos), to add if the limits are not enough; the size of a body, which PHP caps at `post_max_size` (16 MB, room for a 10 MB photo) and Caddy will cap in production. Lists inside a body are counted before validation ([C2.5.6](#c256-validating-nested-data)).
 
 ---
 
@@ -954,9 +954,9 @@ Only the literal `admin` is read from `to`, never an address (open redirect, C2.
 
 ## C2.9 Queues and jobs
 
-- **Queued today:** medialibrary's photo conversions ([C2.5.9](#c259-the-photos-of-an-exercise)); video conversion comes with videos ([D2.5](../design/D2-decisions.md#d25-photos-and-videos)).
+- **Queued today:** medialibrary's photo conversions ([C2.5.9](#c259-the-photos-of-an-exercise)).
 - **The queue is a Postgres table** (`QUEUE_CONNECTION=database`): no extra service to run or host.
-- **The worker** is the `queue` container (`queue:listen --tries=3 --timeout=300`), which reloads code per job; failures go to `failed_jobs`.
+- **The worker** is the `queue` container (`queue:listen --tries=3`), which reloads code per job; failures go to `failed_jobs`.
 - **Tests run jobs synchronously** (`QUEUE_CONNECTION=sync` in `phpunit.xml`).
 
 ---

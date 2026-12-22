@@ -8,7 +8,7 @@ The project's technical and product decisions, each with its reason and the alte
 - [D2.2 Stack](#d22-stack)
 - [D2.3 Exercise library](#d23-exercise-library)
 - [D2.4 Languages](#d24-languages)
-- [D2.5 Photos and videos](#d25-photos-and-videos)
+- [D2.5 Photos](#d25-photos)
 - [D2.6 Hosting](#d26-hosting)
 - [D2.7 Offline and sync](#d27-offline-and-sync)
 - [D2.8 Workout rules](#d28-workout-rules)
@@ -43,7 +43,7 @@ Before buying a domain or opening store accounts, the name is checked against do
 | Charts | **Recharts** | Simple line and bar charts; loaded with a chart only, not with the app's start | — |
 | Translations | **react-i18next** (frontend), Laravel language files and **spatie/laravel-translatable** (backend) | See [D2.4](#d24-languages) | — |
 | Tests | **Pest** (backend), **Vitest** + Testing Library (frontend), **Playwright** (end to end) | Vitest runs on Vite's own configuration | — |
-| Local development | **Backend in Docker**, **frontend directly on the host** (macOS or Windows) with Node 24 (pinned in `.nvmrc`) ([S1.7](../start/S1-setup.md#s17-the-frontend-on-the-host)) | The backend needs PHP, its extensions and ffmpeg, which stay off the host, and runs the same image as production. The frontend needs only Node; VS Code's TypeScript and ESLint read `frontend/node_modules` from the host; Vite's hot reload is faster on the host's own disk. In production the React app is static files served by Caddy, so the dev server has no production twin to match | Frontend in Docker: `node_modules` would live in a Docker volume, invisible to VS Code (or installed twice), and hot reload is slower through Docker's file sharing on macOS |
+| Local development | **Backend in Docker**, **frontend directly on the host** (macOS or Windows) with Node 24 (pinned in `.nvmrc`) ([S1.7](../start/S1-setup.md#s17-the-frontend-on-the-host)) | The backend needs PHP and its extensions, which stay off the host, and runs the same image as production. The frontend needs only Node; VS Code's TypeScript and ESLint read `frontend/node_modules` from the host; Vite's hot reload is faster on the host's own disk. In production the React app is static files served by Caddy, so the dev server has no production twin to match | Frontend in Docker: `node_modules` would live in a Docker volume, invisible to VS Code (or installed twice), and hot reload is slower through Docker's file sharing on macOS |
 
 ---
 
@@ -84,17 +84,16 @@ Before buying a domain or opening store accounts, the name is checked against do
 
 ---
 
-## D2.5 Photos and videos
+## D2.5 Photos
 
 **Limits**
 
 | | Accepted upload | Stored after processing |
 |---|---|---|
-| **Video** (phase 2) | Up to **30 s** and **100 MB**; mp4, mov (iPhone), webm | 720p, H.264, no audio, about 2 Mbit/s (about **8 MB for 30 s**), plus a poster image. The original is deleted. |
 | **Photo** | Up to **10 MB** and **50 megapixels**; jpg, png, webp | The original, drawn again without its metadata, plus two WebP copies: at most 1600 px for the exercise's page, at most 400 px for lists and workout mode |
-| **Per exercise** | At most **2 videos and 5 photos** | |
+| **Per exercise** | At most **5 photos** | |
 
-Why these numbers: two or three reps are enough to show how an exercise is done (10–15 s), so 30 s leaves room. 100 MB covers 30 s of 4K from an iPhone. The server converts every video (a queue job running ffmpeg), also because the HEVC videos of iPhones do not play in every browser. Media are handled with spatie/laravel-medialibrary.
+Media are handled with spatie/laravel-medialibrary.
 
 **Photos** ([C2.5.9](../concepts/C2-backend.md#c259-the-photos-of-an-exercise)):
 - **The original is kept.** medialibrary always keeps the file uploaded, and its copies are files beside it. Keeping it lets the copies be made again if their sizes change (`make exercises-thumbnails`, `media-library:regenerate`); the app never shows it once the copies exist. At most 50 MB per exercise, on a 200 GB disk.
@@ -104,11 +103,11 @@ Why these numbers: two or three reps are enough to show how an exercise is done 
 
 The imported photos take 98.7 MB; their small copies 20.7 MB (about 12 KB each instead of 56), and the lists load those.
 
-**Videos come in phase 2** ([D1.8](D1-ui.md#d18-release-phases-and-open-questions)): the `videos` collection exists, with nothing that fills it yet.
+**No uploaded videos: a YouTube link instead.** Photos and the link show how an exercise is done. Uploading would cost more than it gives: a queue job running ffmpeg for every video (an iPhone's HEVC does not play in every browser), uploads of up to 100 MB, several megabytes of disk each, and a player of our own, which offline would need the whole file on the phone. The link costs a text column ([D3.4](D3-data-model.md#d34-exercise-library)).
 
 **Storage: the server's disk first, R2 later.**
 
-- **Now:** files are stored on the disk of the server that runs the app ([D2.6](#d26-hosting)): free, simple, and 200 GB are far more than needed (the imported photos take 98 MB; a thousand videos about 8 GB).
+- **Now:** files are stored on the disk of the server that runs the app ([D2.6](#d26-hosting)): free, simple, and 200 GB are far more than needed (the imported photos take 98 MB).
 - **Later**, with real users: Cloudflare R2 (10 GB free) on a **dedicated Cloudflare account**, so the app's storage, quota and costs stay separate and the app can be handed over on its own. Switching is a change of `FILESYSTEM_DISK` in `.env`, not of the code.
 - Files on the server's disk need **backups**, planned with the deployment: both disks, the library's and the users' own.
 
@@ -133,7 +132,7 @@ The imported photos take 98.7 MB; their small copies 20.7 MB (about 12 KB each i
           └────────────┘     └──┬────────┬──┘
                                 │        │
                        ┌────────▼─┐  ┌───▼─────────────────┐
-                       │ Postgres │  │ Queue worker, ffmpeg│
+                       │ Postgres │  │ Queue worker        │
                        └──────────┘  │ scheduler           │
                                      └─────────────────────┘
                  Oracle Cloud Always Free VM (Docker Compose)
@@ -141,7 +140,7 @@ The imported photos take 98.7 MB; their small copies 20.7 MB (about 12 KB each i
 
 | Piece | Choice | Why |
 |---|---|---|
-| Server | **Oracle Cloud Always Free**, an ARM (Ampere A1) VM with 4 cores and 24 GB of RAM, 200 GB of disk, 10 TB of traffic a month | Free for good, not a trial; more than enough for Laravel, the worker, Postgres and ffmpeg; ARM like a Mac with Apple silicon, so the same Docker images run locally and on the server |
+| Server | **Oracle Cloud Always Free**, an ARM (Ampere A1) VM with 4 cores and 24 GB of RAM, 200 GB of disk, 10 TB of traffic a month | Free for good, not a trial; more than enough for Laravel, the worker and Postgres; ARM like a Mac with Apple silicon, so the same Docker images run locally and on the server |
 | Front door | **Caddy** (or FrankenPHP, which is Caddy with PHP inside, supported by Laravel Octane) | Gets and renews HTTPS certificates by itself; a short config sends pages to React and API calls to Laravel |
 | Domain | **DuckDNS**, `atleoplan.duckdns.org` | Free, HTTPS works with Caddy; a paid domain (`atleoplan.app`, about €14 a year at Cloudflare Registrar) when the app opens to the public |
 | One domain | Frontend and API at the same address | Sanctum's cookie auth works without CORS |
@@ -150,8 +149,8 @@ The imported photos take 98.7 MB; their small copies 20.7 MB (about 12 KB each i
 
 **Set aside:**
 
-- **Vercel:** fine for the React app alone, but Laravel needs a place that is always on (queue worker, ffmpeg, disk, database), which serverless functions are not. Its Hobby plan is also for non-commercial use only. With the frontend there and the API elsewhere, Sanctum's cookie auth gets complicated.
-- **Render (free) + Neon:** the free service sleeps when idle and takes tens of seconds to wake; no free background worker for the videos.
+- **Vercel:** fine for the React app alone, but Laravel needs a place that is always on (queue worker, disk, database), which serverless functions are not. Its Hobby plan is also for non-commercial use only. With the frontend there and the API elsewhere, Sanctum's cookie auth gets complicated.
+- **Render (free) + Neon:** the free service sleeps when idle and takes tens of seconds to wake; no free background worker for the photos' copies.
 - **Laravel Cloud:** the paid alternative if managing a server is not wanted: `git push` and it runs everything, a few dollars a month at this size.
 
 Free tiers change often: they are checked again when the app is first deployed.
@@ -207,7 +206,7 @@ A plan can be saved as a file and imported again, on the same server or another 
 
 ## D2.10 Local development
 
-**The backend stack runs in Docker on macOS and Windows; the frontend runs directly on the host** (Vite, Node 24). PHP and Composer are never installed on the host: one image gives the same PHP, the same extensions and ffmpeg everywhere ([S1.5](../start/S1-setup.md#s15-first-start-the-docker-stack)).
+**The backend stack runs in Docker on macOS and Windows; the frontend runs directly on the host** (Vite, Node 24). PHP and Composer are never installed on the host: one image gives the same PHP and the same extensions everywhere ([S1.5](../start/S1-setup.md#s15-first-start-the-docker-stack)).
 
 **The code is shared, the Composer packages are in a volume.** With `vendor/` in the bind mount, every API call takes 1 to 2 seconds locally, on macOS and Windows alike. Docker Desktop runs Linux in a virtual machine; `./backend`, shared with it, is slow to read file by file, and after every pause of two seconds PHP's OPcache checks the date of the thousand files a request uses, 96% of them in `vendor/` ([C2.4](../concepts/C2-backend.md#c24-the-life-of-a-request)). With `vendor/` in a Docker named volume, a request after a pause went from about 1,200 ms to about 90 ms. The code stays shared, so a saved change is still seen at the next request. The host's `backend/vendor/` is a copy for the editor, refreshed by Composer after every change. How to measure it: [H2.11](../how-to/H2-backend.md#h211-finding-out-what-is-going-on).
 

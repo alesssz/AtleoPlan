@@ -103,11 +103,11 @@ Data made on a phone that may be offline, sent late and maybe twice ([C2.5.7](..
 
 ## H2.7 Work in the background
 
-1. `make artisan c="make:job ConvertVideo"`, implementing `ShouldQueue`; data in the constructor (a model is stored as its id and reloaded when the job runs).
-2. Dispatch: `ConvertVideo::dispatch($media)`.
+1. `make artisan c="make:job SendWeeklyReport"`, implementing `ShouldQueue`; data in the constructor (a model is stored as its id and reloaded when the job runs).
+2. Dispatch: `SendWeeklyReport::dispatch($user)`.
 3. Watch it: `make logs s=queue`; failures after three tries: `make artisan c="queue:failed"`, `c="queue:retry all"`.
 4. After changing a job's code: `make restart`.
-5. Tests run jobs synchronously; to check a job was sent without running it, `Queue::fake()` and `Queue::assertPushed(ConvertVideo::class)`.
+5. Tests run jobs synchronously; to check a job was sent without running it, `Queue::fake()` and `Queue::assertPushed(SendWeeklyReport::class)`.
 
 Bulk work that would start Laravel once per job (`queue:listen`) runs inside the command instead: `QUEUE_CONVERSIONS_BY_DEFAULT=false`, as `make exercises-import` does.
 

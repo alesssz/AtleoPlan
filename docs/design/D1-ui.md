@@ -66,7 +66,7 @@ Five journeys cover the MVP; the third, the workout, is the one to get right fir
 
 1. Exercises → **+** → new exercise form.
 2. I enter name, muscle groups, equipment, description.
-3. I upload a photo or a short video, or paste a YouTube link.
+3. I upload a photo, or paste a YouTube link.
 4. I save: the exercise appears in the library with a **Mine** badge.
 
 **1.2.2 I build a plan**
@@ -199,7 +199,7 @@ Fifteen screens, each with its purpose, content and actions. Workout mode (D1.4.
 
 ### D1.4.4 Exercise details
 
-- **Media at the top:** carousel of photos and videos; videos play muted and looping, a tap opens them full screen.
+- **Media at the top:** carousel of photos; the YouTube link, when there is one, opens the video on YouTube.
 - Step-by-step instructions, muscles worked (main and secondary), equipment. Tips and common mistakes come later, when there is content for them ([D3.4](D3-data-model.md#d34-exercise-library)).
 - **My history,** under what the exercise is: the best set ever, the last 3 workouts with it, each against the one before, and the link to its whole progress on Progress ([D1.4.12](#d1412-progress)). A section, not a tab: the page stays one scroll, and the charts are Progress's.
 - Actions: **Add to plan**, **Edit** (only for my own exercises), **Duplicate as mine** (for public ones, to customise them: a copy with the photos, in my language, opened in the editor).
@@ -209,9 +209,8 @@ Fifteen screens, each with its purpose, content and actions. Workout mode (D1.4.
 
 - Fields: name, description, instructions, main muscle, secondary muscles, equipment, logging type (weight × reps, reps only, time, distance). A form with sections (D1.5 "Forms with sections"): **The exercise** (name, description, instructions), **How it is logged**, **Muscles and equipment**, **Video**. The photos stay a card of their own under the form: each change to them is saved at once, not by the form's Save. **Cancel** and **Save** in the bar at the bottom, as in the plan editor.
 - A personal exercise is written in the user's language only; public exercises get every language in the admin panel ([D1.4.15](#d1415-admin-panel-filament)).
-- **Photos:** drag and drop or pick files, a progress bar for each, move earlier or later (the first is the cover), remove after a question; a failed upload stays with its reason, **Retry** and **Dismiss**. The limits are stated next to the field ([D2.5](D2-decisions.md#d25-photos-and-videos)): JPEG, PNG or WebP, up to 10 MB, at most 5. On the edit page, each change saved at once. A new exercise gets its photos after Create, which opens its edit page at the photos, with "Exercise created" and **Go to the exercise** under them.
-- **Videos** (phase 2): up to 30 s and 100 MB, at most 2; after upload a video shows "Processing…" until the server has converted it, and the exercise can be saved and used meanwhile.
-- Alternative **YouTube link** field, with a preview.
+- **Photos:** drag and drop or pick files, a progress bar for each, move earlier or later (the first is the cover), remove after a question; a failed upload stays with its reason, **Retry** and **Dismiss**. The limits are stated next to the field ([D2.5](D2-decisions.md#d25-photos)): JPEG, PNG or WebP, up to 10 MB, at most 5. On the edit page, each change saved at once. A new exercise gets its photos after Create, which opens its edit page at the photos, with "Exercise created" and **Go to the exercise** under them.
+- **YouTube link,** in the Video section, with a preview: videos are not uploaded ([D2.5](D2-decisions.md#d25-photos)).
 
 ### D1.4.6 Plan list
 
@@ -369,7 +368,7 @@ The admin area at `/admin`, served by Laravel with Filament, for admins only. It
 - **In the admin's language,** the one chosen in the app; Filament's own texts come translated.
 - **Exercises:** list, search and filters like the library, plus a filter of the languages still to review and one of the source; create, edit, delete and restore public exercises, the ones imported from free-exercise-db included ([D2.3](D2-decisions.md#d23-exercise-library)). Never deleted for good, and personal exercises never shown.
 - **Translations:** one tab per language with name, other names, description and steps; under each translation, the English original, folded, to compare with; a **Reviewed by a person** switch per language clears its **Machine translated** flag.
-- **Media:** the photos of public exercises, uploaded, put in order and removed on the edit page; the list shows the first one's small copy. Videos in phase 2.
+- **Media:** the photos of public exercises, uploaded, put in order and removed on the edit page; the list shows the first one's small copy.
 - **Users:** list, role (user / admin), disable an account, which signs it out at once; never on the admin's own account.
 
 - Implemented ([C2.8](../concepts/C2-backend.md#c28-admin-panel-filament)). Phase 2: exercises proposed by users for the public library, to approve or reject.
@@ -409,7 +408,7 @@ Built on shadcn/ui over Tailwind: colours are CSS variables (tokens), so the dar
 | Component | Where | Notes |
 |---|---|---|
 | `ExerciseListItem` | Library, plan editor | Thumbnail, name, muscle, badge; a variant with a checkbox |
-| `ExerciseMedia` | Exercise details, workout mode | Photo / video / YouTube carousel, loaded lazily |
+| `ExerciseMedia` | Exercise details, workout mode | Photo carousel and YouTube link, loaded lazily |
 | `MuscleChip` | Filters, details | One colour per muscle group (built as `MuscleChips`: lime for the main muscles, grey for the others, on the exercise's page and in How to do it) |
 | `PlanDayTabs` | Plan details and editor | Scrolling tabs |
 | `PlanItemRow` | Plan editor | Drag handle, expandable parameters |
@@ -591,7 +590,6 @@ Every screen handles five states: empty, loading, error, offline and syncing.
 **Phase 2 — Ready for other users**
 
 - Progress charts and personal records
-- Video upload
 - Sharing by link and Duplicate
 - Apple sign-in, onboarding
 - Installable PWA, full settings, data export and account deletion

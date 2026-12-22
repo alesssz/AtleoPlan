@@ -33,7 +33,8 @@ use Illuminate\Support\HtmlString;
  *   `translations.it.name`: the shape SavePublicExercise takes. Every tab
  *   but English has a "Reviewed by a person" switch and, on the edit page,
  *   the English original to compare with.
- * - **Exercise:** logging type, equipment, primary and secondary muscles, video.
+ * - **Exercise:** logging type, equipment, primary and secondary muscles,
+ *   YouTube link.
  * - **Photos:** upload, order, remove, with the medialibrary plugin's field.
  * - **Source** (edit page only): where the exercise came from.
  */

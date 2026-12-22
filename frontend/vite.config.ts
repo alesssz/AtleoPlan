@@ -41,8 +41,7 @@ export default defineConfig({
         // Exercise photos, once seen or read ahead (usePrepareWorkouts), for
         // workout mode offline: the library's under /storage, the user's own
         // from the API, which serves them to their owner only. Cache first: a
-        // new photo has a new address. Images only: videos are read in
-        // ranges, which this would break
+        // new photo has a new address
         runtimeCaching: [{
           urlPattern: ({ url, sameOrigin }) => sameOrigin && (
             /^\/storage\/.+\.(?:webp|jpe?g|png|gif)$/i.test(url.pathname)

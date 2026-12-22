@@ -60,10 +60,10 @@ services:
     restart: unless-stopped
 
   # queue:listen reloads the code for every job, so changes apply without a
-  # restart; production will use queue:work. Five minutes for a video.
+  # restart; production will use queue:work.
   queue:
     <<: *backend
-    command: ["php", "artisan", "queue:listen", "--tries=3", "--timeout=300"]
+    command: ["php", "artisan", "queue:listen", "--tries=3"]
     # The image's healthcheck asks Caddy, which does not run in the worker
     healthcheck:
       disable: true
