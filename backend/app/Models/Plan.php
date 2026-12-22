@@ -109,16 +109,23 @@ class Plan extends Model
     }
 
     /**
-     * The suggested day: the one after the last day done, wrapping to the
-     * first. The first day when nothing was done yet or the last day done has
-     * been deleted; null for a plan with no days. Home still offers every day.
+     * The suggested day: the one after the last day done (dayAfter()). Home
+     * still offers every day.
      */
     public function suggestedDay(): ?PlanDay
     {
-        $days = $this->days()->get()->values();
-        // Outside the closure: inside, it would be one query per day
-        $lastDoneId = $this->lastDoneDayId();
-        $index = $days->search(fn (PlanDay $day) => $day->id === $lastDoneId);
+        return $this->dayAfter($this->lastDoneDayId());
+    }
+
+    /**
+     * The day after one, wrapping to the first. The first day when none is
+     * given, or it has been deleted; null for a plan with no days. Reads the
+     * days already loaded, as Home's are.
+     */
+    public function dayAfter(?string $dayId): ?PlanDay
+    {
+        $days = $this->days->values();
+        $index = $days->search(fn (PlanDay $day) => $day->id === $dayId);
 
         return $index === false ? $days->first() : ($days[$index + 1] ?? $days->first());
     }

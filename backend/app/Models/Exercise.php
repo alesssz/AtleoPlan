@@ -180,6 +180,17 @@ class Exercise extends Model implements HasMedia
     }
 
     /**
+     * The library's own exercises, no user's.
+     *
+     * @param  Builder<Exercise>  $query
+     */
+    #[Scope]
+    protected function public(Builder $query): void
+    {
+        $query->whereNull('owner_id');
+    }
+
+    /**
      * The public exercises and the user's own: ExercisePolicy::view() as a
      * query, so a list never loads someone else's personal exercises.
      *
@@ -311,7 +322,7 @@ class Exercise extends Model implements HasMedia
     protected function fromSource(Builder $query, string $source): void
     {
         match ($source) {
-            'public' => $query->whereNull('owner_id'),
+            'public' => $query->public(),
             'mine' => $query->whereNotNull('owner_id'),
             default => null,
         };

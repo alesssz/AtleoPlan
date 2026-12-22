@@ -7,7 +7,9 @@ use App\Enums\SetType;
 use App\Models\Muscle;
 use App\Models\SessionExercise;
 use App\Models\User;
+use App\Models\WorkoutSession;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Query\Builder;
 
 /**
  * The working sets per muscle group in a span, most first. A set counts for
@@ -27,10 +29,9 @@ class MuscleSetCounts
         // Joined to its sets, it counts them: the sets' join leaves the
         // skipped exercises out by itself
         $counts = SessionExercise::doneBy($user->id, withSets: false)
+            ->tap(fn (Builder $query) => WorkoutSession::whereStartedBetween($query, $from, $to))
             ->join('logged_sets', 'logged_sets.session_exercise_id', '=', 'session_exercises.id')
             ->join('exercise_muscle', 'exercise_muscle.exercise_id', '=', 'session_exercises.exercise_id')
-            ->where('workout_sessions.started_at', '>=', $from)
-            ->where('workout_sessions.started_at', '<', $to)
             ->where('exercise_muscle.role', MuscleRole::Primary)
             ->where('logged_sets.set_type', '!=', SetType::WarmUp->value)
             ->groupBy('exercise_muscle.muscle_id')

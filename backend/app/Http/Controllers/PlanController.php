@@ -48,7 +48,7 @@ class PlanController extends Controller
         $plans = $user->plans()
             ->archived($request->wantsArchived())
             ->withCount('days')
-            ->withMax(['workoutSessions as last_used_at' => fn ($sessions) => $sessions->whereNotNull('finished_at')], 'started_at')
+            ->withMax(['workoutSessions as last_used_at' => fn ($sessions) => $sessions->finished()], 'started_at')
             ->activeFirst($user->active_plan_id)
             ->get();
 

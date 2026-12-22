@@ -92,7 +92,7 @@ class ExerciseResource extends Resource
      */
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->whereNull('owner_id');
+        return parent::getEloquentQuery()->public();
     }
 
     /**
@@ -104,7 +104,7 @@ class ExerciseResource extends Resource
     {
         return parent::getRecordRouteBindingEloquentQuery()
             ->withoutGlobalScopes([SoftDeletingScope::class])
-            ->whereNull('owner_id');
+            ->public();
     }
 
     /**

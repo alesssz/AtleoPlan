@@ -6,8 +6,10 @@ use App\Models\Exercise;
 use App\Models\LoggedSet;
 use App\Models\SessionExercise;
 use App\Models\User;
+use App\Models\WorkoutSession;
 use App\Support\DbMoment;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -70,7 +72,7 @@ class ExerciseHistory
     {
         $rows = SessionExercise::doneBy($user->id)
             ->where('session_exercises.exercise_id', $exercise->id)
-            ->when($from, fn ($query, CarbonInterface $from) => $query->where('workout_sessions.started_at', '>=', $from))
+            ->tap(fn (Builder $query) => WorkoutSession::whereStartedBetween($query, $from, null))
             ->selectRaw(self::COLUMNS)
             ->orderByDesc('workout_sessions.started_at')
             ->orderBy('workout_sessions.id')
