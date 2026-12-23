@@ -39,7 +39,8 @@
       "timers": "Temporizadores",
       "sound": "Sonido y vibración",
       "plans": "Planes",
-      "display": "Interfaz"
+      "display": "Interfaz",
+      "device": "Este dispositivo"
     },
     "unit": "Unidad de peso",
     "unitHint": "Cómo se muestran y escriben los pesos. Se guardan en kilogramos, así que no se convierte nada.",
@@ -1068,5 +1069,26 @@
     "reasonForbidden": "Pertenece a otra cuenta: inicia sesión con esa para enviarlo.",
     "reasonInvalid": "El servidor encontró un error en él.",
     "reasonOther": "El servidor respondió con el error {{status}}."
+  },
+  "install": {
+    "title": "Instalar AtleoPlan",
+    "button": "Instalar",
+    "label": "Instalar la app",
+    "hint": "Su propio icono y ventana, y se abre también sin conexión.",
+    "banner": "En la pantalla de inicio, a pantalla completa, y se abre también sin conexión.",
+    "dismiss": "No volver a mostrar",
+    "ios": {
+      "description": "Tu navegador la añade a la pantalla de inicio desde el menú Compartir.",
+      "step1": "Toca <b>Compartir</b>: en la barra del navegador o en su menú •••.",
+      "step2": "Elige <b>Añadir a pantalla de inicio</b>, más abajo en la lista si no se ve.",
+      "step3": "Toca <b>Añadir</b> y abre AtleoPlan desde la pantalla de inicio.",
+      "note": "¿No aparece en el menú Compartir? Abre esta página en Safari e inténtalo allí."
+    },
+    "firefox": {
+      "description": "Firefox la añade a la pantalla de inicio desde su menú.",
+      "step1": "Toca <b>⋮</b> junto a la dirección.",
+      "step2": "Elige <b>Añadir app a la pantalla de inicio</b> (o <b>Instalar</b>).",
+      "step3": "Confirma con <b>Añadir</b> y abre AtleoPlan desde la pantalla de inicio."
+    }
   }
 }

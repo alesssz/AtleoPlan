@@ -9,6 +9,7 @@ import { Link, useLocation } from 'react-router'
 import { useHome } from '@/api/home'
 import { EmptyState } from '@/components/EmptyState'
 import { FormBanner } from '@/components/FormBanner'
+import { InstallBanner } from '@/components/install/InstallBanner'
 import { ActivePlanCard } from '@/components/home/ActivePlanCard'
 import { TrainingCalendar } from '@/components/home/TrainingCalendar'
 import { RecentRecords } from '@/components/progress/RecentRecords'
@@ -57,6 +58,7 @@ export function HomePage() {
         {ended === 'deleted' && <FormBanner variant="success">{t('workout.deleted')}</FormBanner>}
 
         {active && <ResumeBanner session={active} onDiscarded={() => setActive(null)} />}
+        <InstallBanner />
 
         {/* Both columns end on one line: the grid stretches the shorter one,
             and in it the plan's card takes what is left */}

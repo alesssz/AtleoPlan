@@ -1,6 +1,6 @@
 /*
  * Profile: the account, always in view, then the settings in four tabs:
- * Workout (the most used, open by default), App (language, theme), Account
+ * Workout (the most used, open by default), App (language, theme, installing), Account
  * (how the user signs in), About (the server, and the admin panel for admins). The open tab is in the
  * address (?tab=app), so a reload or Back keeps it.
  */
@@ -19,6 +19,7 @@ import { SignInMethods } from '@/components/SignInMethods'
 import { SignOutButton } from '@/components/SignOutButton'
 import { ThemeSelect } from '@/components/ThemeSelect'
 import { WorkoutPreferences } from '@/components/WorkoutPreferences'
+import { InstallRow } from '@/components/install/InstallRow'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { formatWeight } from '@/lib/format'
@@ -79,14 +80,17 @@ export function ProfilePage() {
             it, the rows sit in short titled groups, the same in every tab */}
         <Tabs value={tab} onValueChange={openTab} className="gap-4">
           <FillTabsList aria-label={t('preferences.title')}>
-            {TABS.map(value => <FillTabsTrigger key={value} value={value} label={labels[value]} />)}
+            {/* Each as wide as its name rather than all equal, as on Progress:
+                four equal tabs need more than a phone's width, and the row
+                would scroll */}
+            {TABS.map(value => <FillTabsTrigger key={value} value={value} label={labels[value]} className="min-w-0 basis-auto px-2.5" />)}
           </FillTabsList>
 
           <TabsContent value="workout" className="text-base">
             <WorkoutPreferences />
           </TabsContent>
 
-          <TabsContent value="app" className="text-base">
+          <TabsContent value="app" className="flex flex-col gap-6 text-base">
             <SettingGroup title={t('preferences.groups.display')}>
               {/* The description shows the language's number format, "82,5 kg" */}
               <SettingRow
@@ -101,6 +105,7 @@ export function ProfilePage() {
                 <ThemeSelect id={themeId} />
               </SettingRow>
             </SettingGroup>
+            <InstallRow />
           </TabsContent>
 
           <TabsContent value="account" className="text-base">

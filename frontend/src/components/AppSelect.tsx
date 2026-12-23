@@ -6,7 +6,8 @@
  */
 import { CheckIcon, ChevronDownIcon } from 'lucide-react'
 import { Select as SelectPrimitive } from 'radix-ui'
-import { useSyncExternalStore, type ComponentType } from 'react'
+import type { ComponentType } from 'react'
+import { useTouchScreen } from '@/lib/useTouchScreen'
 import { cn } from '@/lib/utils'
 
 export interface AppSelectOption {
@@ -34,20 +35,6 @@ interface AppSelectProps {
   className?: string
 }
 
-const COARSE = '(pointer: coarse)'
-
-function subscribe(onChange: () => void) {
-  if (typeof window.matchMedia !== 'function') return () => {}
-  const query = window.matchMedia(COARSE)
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
-}
-
-// jsdom has no matchMedia: tests see the mouse's list
-function touchScreen() {
-  return typeof window.matchMedia === 'function' && window.matchMedia(COARSE).matches
-}
-
 const FIELD = 'h-12 w-full min-w-0 rounded-xl border border-input bg-transparent pr-10 pl-3.5 text-left text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50'
 
 // Radix keeps '' for "nothing chosen": an option meaning "none" (all muscles,
@@ -56,7 +43,7 @@ const NONE = '__none__'
 
 export function AppSelect(props: AppSelectProps) {
   const { id, value, onValueChange, options, placeholder, disabled, invalid, label, className } = props
-  const touch = useSyncExternalStore(subscribe, touchScreen, () => false)
+  const touch = useTouchScreen()
   const aria = { 'aria-label': label, 'aria-invalid': invalid || undefined }
   const hasNone = options.some(option => option.value === '')
   const chevron = <ChevronDownIcon aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground" />

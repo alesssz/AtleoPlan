@@ -17,10 +17,12 @@ Recipes for the React app: a new page, data from the API, a form, tests, transla
   - [H3.8.2 Phone screens](#h382-phone-screens)
   - [H3.8.3 The README's screenshots](#h383-the-readmes-screenshots)
   - [H3.8.4 The app with no network](#h384-the-app-with-no-network)
+  - [H3.8.5 Installing the app](#h385-installing-the-app)
 - [H3.9 A shadcn/ui component](#h39-a-shadcnui-component)
 - [H3.10 When something goes wrong](#h310-when-something-goes-wrong)
 - [H3.12 A chart](#h312-a-chart)
 - [H3.13 A value kept on the phone](#h313-a-value-kept-on-the-phone)
+- [H3.14 The app's icon](#h314-the-apps-icon)
 - [H3.11 Commands at a glance](#h311-commands-at-a-glance)
 
 ---
@@ -236,6 +238,18 @@ The service worker exists only in the production build ([C1.21](../concepts/C1-f
 
 After a new build the first reload still shows the old one (the worker swaps in the background); the next has it. On a phone, `make phone` and Chrome at `http://localhost:4673` ([H3.8.2](#h382-phone-screens)).
 
+### H3.8.5 Installing the app
+
+Also on `make fe-preview`: the manifest is in the production build only ([C1.21](../concepts/C1-frontend.md#c121-opening-with-no-network)).
+
+1. DevTools → **Application → Manifest**: name, `standalone`, the three icons drawn, and no warning under **Installability**.
+2. Profile → **App**: under **This device**, **Install**. The browser's window opens; once installed, the app opens in a window of its own and the row is gone there.
+3. **The steps' window and Home's banner,** after step 2, in a tab of the browser: DevTools' device toolbar on an iPhone, then reload. It gives an iPhone's user agent and a touch screen, so Home shows the banner and **Install** opens the Share menu's steps. Not before installing: the computer's Chrome would still offer its own window, which **Install** opens first. ✕ closes the banner for good; **Application → Local storage**, `atleoplan.installBannerDismissed` removed, brings it back.
+4. **On an Android phone,** `make phone` and Chrome at `http://localhost:4673`: the banner and the row, and the icon on the home screen, cut to the phone's shape. Not at once: Chrome there offers to install only after a tap and about 30 seconds on the site; they then show by themselves. Firefox there shows its menu's steps.
+5. **Removing it,** to try again: `chrome://apps` on the computer (right click → Remove), or a long press on the phone's icon.
+
+An iPhone cannot reach `localhost`, and Safari installs only from HTTPS: the real Share menu and the icon are checked once deployed ([OPS-3](../project/backlog.md#ops-3-deploy-to-the-free-server)).
+
 ---
 
 ## H3.9 A shadcn/ui component
@@ -300,6 +314,18 @@ What must survive a reload goes in `localStorage`, per user ([C1.13.2](../concep
 2. **One module per kind of data,** next to its screens (`session-storage.ts`), or in `lib/` when more than one area needs it. It reads and writes with `readOwned()` and `writeOwned()`, never `localStorage` directly: they swallow a private window's or a full storage's errors.
 3. **A value screens follow as it changes** (a queue, a badge) is a `createOwnedStore()`: hooks read it with `useSyncExternalStore(store.subscribe, store.snapshot)`.
 4. **A test** stores, reloads with `load…()`, and checks another user sees nothing (`setDeviceOwner()`); `src/test/setup.ts` clears the storage between tests.
+
+---
+
+## H3.14 The app's icon
+
+`public/favicon.svg` is the source: the mark of `components/brand/Brand.tsx` on the dark theme's background. The installed app's icons are PNG drawings of it ([C1.21](../concepts/C1-frontend.md#c121-opening-with-no-network)), made again whenever it changes:
+
+1. For each icon, a page with no margin, the size of the icon, the SVG centred in it: `pwa-192.png` (192 px, transparent background, the SVG at 192), `pwa-512.png` (512, transparent, at 512), `maskable-512.png` (512, background `#0B0B0F`, the SVG at 400, so the mark stays inside the circle Android may cut), `apple-touch-icon.png` (180, background `#0B0B0F`, at 180: iOS fills transparency with black and rounds the corners itself).
+2. Chrome draws each: `"Google Chrome" --headless=new --hide-scrollbars --default-background-color=00000000 --window-size=512,512 --screenshot=maskable-512.png page.html`.
+3. Into `frontend/public/`, then [H3.8.5](#h385-installing-the-app). An installed app takes the new icon at its next update, which the browser decides.
+
+`email-logo.png` is drawn the same way ([C2.7.7](../concepts/C2-backend.md#c277-messages-in-the-users-language)).
 
 ---
 

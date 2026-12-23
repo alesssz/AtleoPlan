@@ -32,6 +32,7 @@ AtleoPlan builds training plans from a library of almost 900 exercises, follows 
 - **Plans** with days, sets and their types (warm-up, drop, to failure), supersets and drag and drop; the draft survives a closed tab; a plan exported as a file and imported on another server.
 - **Workout mode**: one tap per set, pre-filled with last time's values; a rest timer with sound and vibration; a stopwatch for timed sets; swap, skip or annotate an exercise; the screen kept on.
 - **Progress**: Home suggests the next day and shows a calendar of the days trained; an overview of the week, the streak, the sets per muscle group and how each day of the plan runs against its estimate; for each exercise a chart over time (the estimated one-rep max, for weights), its best set and its workouts, each compared with the one before; personal records, celebrated in workout mode as they fall; history by date.
+- **Offline and installable**: the app opens with no network, with the screens already seen, the active plan and its photos; a workout finished offline waits on the phone and is sent when the network returns; installed from Profile, it opens from its own icon.
 - **Accounts** with email and password or Google; language, theme, unit (kg or lb) and workout preferences follow the user across devices.
 - **Admin panel** for the public library, its translations still to review, and the users.
 
@@ -102,6 +103,6 @@ Every document is indexed in [docs/README.md](docs/README.md); work known and wa
 
 ## Status
 
-Everything above runs locally; deploying is [OPS-3](docs/project/backlog.md#ops-3-deploy-to-the-free-server). Next come the offline app (a PWA that opens with no network), then progress charts, records and shared plans.
+Everything above runs locally; deploying is [OPS-3](docs/project/backlog.md#ops-3-deploy-to-the-free-server). Next come shared plans, Apple sign-in, data export and account deletion ([D1.8](docs/design/D1-ui.md#d18-release-phases-and-open-questions)).
 
 A personal project, made public to be read. There is no licence: the code can be read and studied, but all rights are reserved. A security problem is reported privately, as [SECURITY.md](SECURITY.md) says.
