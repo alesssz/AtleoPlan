@@ -39,7 +39,8 @@
       "timers": "Timer",
       "sound": "Ton und Vibration",
       "plans": "Pläne",
-      "display": "Darstellung"
+      "display": "Darstellung",
+      "device": "Dieses Gerät"
     },
     "unit": "Gewichtseinheit",
     "unitHint": "Wie Gewichte angezeigt und eingegeben werden. Sie werden in Kilogramm gespeichert, nichts wird umgerechnet.",
@@ -1068,5 +1069,26 @@
     "reasonForbidden": "Es gehört zu einem anderen Konto: Melde dich damit an, um es zu senden.",
     "reasonInvalid": "Der Server hat darin einen Fehler gefunden.",
     "reasonOther": "Der Server hat mit Fehler {{status}} geantwortet."
+  },
+  "install": {
+    "title": "AtleoPlan installieren",
+    "button": "Installieren",
+    "label": "App installieren",
+    "hint": "Ein eigenes Symbol und Fenster, und sie öffnet sich auch ohne Netz.",
+    "banner": "Auf dem Startbildschirm, im Vollbild, und sie öffnet sich auch ohne Netz.",
+    "dismiss": "Nicht mehr anzeigen",
+    "ios": {
+      "description": "Dein Browser fügt sie über das Teilen-Menü zum Home-Bildschirm hinzu.",
+      "step1": "Tippe auf <b>Teilen</b>: in der Leiste des Browsers oder in seinem •••-Menü.",
+      "step2": "Wähle <b>Zum Home-Bildschirm</b>, weiter unten in der Liste, falls nicht sichtbar.",
+      "step3": "Tippe auf <b>Hinzufügen</b> und öffne AtleoPlan dann vom Home-Bildschirm.",
+      "note": "Kein solcher Eintrag im Teilen-Menü? Öffne diese Seite in Safari und versuche es dort."
+    },
+    "firefox": {
+      "description": "Firefox fügt sie über sein Menü zum Startbildschirm hinzu.",
+      "step1": "Tippe auf <b>⋮</b> neben der Adresse.",
+      "step2": "Wähle <b>App zum Startbildschirm hinzufügen</b> (oder <b>Installieren</b>).",
+      "step3": "Bestätige mit <b>Hinzufügen</b> und öffne AtleoPlan dann vom Startbildschirm."
+    }
   }
 }

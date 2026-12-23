@@ -27,8 +27,28 @@ export default defineConfig({
       // The new worker takes over in the background and the page keeps the
       // version it loaded until it is next opened: never a reload mid-workout
       registerType: 'autoUpdate',
-      // Installing the app comes later (phase 2): for now it only opens offline
-      manifest: false,
+      // Installed, the app opens on its own, without the browser's bars. The
+      // icons are public/favicon.svg drawn as PNG. The colours are
+      // the dark theme's, the default: the splash shows before the theme a
+      // user chose is known
+      manifest: {
+        id: '/',
+        name: 'AtleoPlan',
+        short_name: 'AtleoPlan',
+        description: 'Workout plans, sets and progress.',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        background_color: '#0B0B0F',
+        theme_color: '#0B0B0F',
+        icons: [
+          { src: '/pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          // Full bleed, the mark inside the safe circle: Android cuts it to
+          // its own shape
+          { src: '/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
       workbox: {
         // The fonts too, or the first offline start draws in a fallback face
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],

@@ -39,7 +39,8 @@
       "timers": "Timer",
       "sound": "Suono e vibrazione",
       "plans": "Piani",
-      "display": "Interfaccia"
+      "display": "Interfaccia",
+      "device": "Questo dispositivo"
     },
     "unit": "Unità di peso",
     "unitHint": "Come vengono mostrati e scritti i pesi. Sono salvati in chilogrammi, quindi nulla viene convertito.",
@@ -1068,5 +1069,26 @@
     "reasonForbidden": "Appartiene a un altro account: accedi con quello per inviarlo.",
     "reasonInvalid": "Il server ci ha trovato un errore.",
     "reasonOther": "Il server ha risposto con l'errore {{status}}."
+  },
+  "install": {
+    "title": "Installa AtleoPlan",
+    "button": "Installa",
+    "label": "Installa l'app",
+    "hint": "Un'icona e una finestra sue, e si apre anche senza rete.",
+    "banner": "Nella schermata Home, a schermo intero, e si apre anche senza rete.",
+    "dismiss": "Non mostrare più",
+    "ios": {
+      "description": "Il browser la aggiunge alla schermata Home dal menu Condividi.",
+      "step1": "Tocca <b>Condividi</b>: nella barra del browser, o nel suo menu •••.",
+      "step2": "Scegli <b>Aggiungi alla schermata Home</b>, più in basso nella lista se non la vedi.",
+      "step3": "Tocca <b>Aggiungi</b>, poi apri AtleoPlan dalla schermata Home.",
+      "note": "Nel menu Condividi non c'è? Apri questa pagina in Safari e riprova lì."
+    },
+    "firefox": {
+      "description": "Firefox la aggiunge alla schermata Home dal suo menu.",
+      "step1": "Tocca <b>⋮</b> accanto all'indirizzo.",
+      "step2": "Scegli <b>Aggiungi app alla schermata Home</b> (o <b>Installa</b>).",
+      "step3": "Conferma con <b>Aggiungi</b>, poi apri AtleoPlan dalla schermata Home."
+    }
   }
 }

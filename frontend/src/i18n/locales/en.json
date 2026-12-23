@@ -39,7 +39,8 @@
       "timers": "Timers",
       "sound": "Sound and vibration",
       "plans": "Plans",
-      "display": "Display"
+      "display": "Display",
+      "device": "This device"
     },
     "unit": "Weight unit",
     "unitHint": "How weights are shown and typed. They are kept in kilograms, so nothing is converted.",
@@ -1068,5 +1069,26 @@
     "reasonForbidden": "It belongs to another account: sign in with that one to send it.",
     "reasonInvalid": "The server found an error in it.",
     "reasonOther": "The server answered with error {{status}}."
+  },
+  "install": {
+    "title": "Install AtleoPlan",
+    "button": "Install",
+    "label": "Install the app",
+    "hint": "Its own icon and window, and it opens with no network too.",
+    "banner": "On your home screen, full screen, and it opens with no network too.",
+    "dismiss": "Don't show again",
+    "ios": {
+      "description": "Your browser adds it to the Home Screen from its Share menu.",
+      "step1": "Tap <b>Share</b>: in the browser's bar, or in its ••• menu.",
+      "step2": "Choose <b>Add to Home Screen</b>, further down the list if it is not in view.",
+      "step3": "Tap <b>Add</b>, then open AtleoPlan from the Home Screen.",
+      "note": "No such item in the Share menu? Open this page in Safari and try there."
+    },
+    "firefox": {
+      "description": "Firefox adds it to the home screen from its menu.",
+      "step1": "Tap <b>⋮</b> next to the address.",
+      "step2": "Choose <b>Add app to Home screen</b> (or <b>Install</b>).",
+      "step3": "Confirm with <b>Add</b>, then open AtleoPlan from the home screen."
+    }
   }
 }

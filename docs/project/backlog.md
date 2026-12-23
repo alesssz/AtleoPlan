@@ -85,6 +85,7 @@ Code clean-up: [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and
   - A cap on request bodies (Caddy's `request_body`), well under PHP's `post_max_size`: a little over the largest upload, a 10 MB photo ([C2.5.10](../concepts/C2-backend.md#c2510-rate-limits)).
   - A production stage of the Docker image running as a user other than root, without git and Composer.
 - Caddy forwards `/api`, `/sanctum`, `/storage` and `/auth/` to Laravel, as Vite does in development; Google's client gets the production return address, and the app is published ([S1.11.6](../start/S1-setup.md#s1116-later-when-deploying)).
+- On an iPhone, which installs only from HTTPS: the Share menu's steps from Home's banner and Profile, the icon on the home screen, the black status bar ([H3.8.5](../how-to/H3-frontend.md#h385-installing-the-app)).
 - Write the deployment section of the docs ([P1.3](P1-conventions.md#p13-documentation)).
 
 **Recommended.** Keep the local stack close to the production one (same Docker images, Postgres rather than SQLite), so that deploying is a configuration step and not a rewrite.
