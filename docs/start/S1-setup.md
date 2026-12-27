@@ -27,7 +27,7 @@ Getting AtleoPlan running locally: prerequisites, the port rule, the first start
 
 ## S1.1 Where the project stands
 
-Both apps run locally; deployment is [OPS-3](../project/backlog.md#ops-3-deploy-to-the-free-server). What the app does is in the [README](../../README.md); what comes next in the [backlog](../project/backlog.md).
+Both apps run locally; the production stack is ready ([H6](../how-to/H6-deployment.md)) and not online yet ([OPS-3](../project/backlog.md#ops-3-deploy-to-the-free-server)). What the app does is in the [README](../../README.md); what comes next in the [backlog](../project/backlog.md).
 
 The development stack ([`Dockerfile`](../../Dockerfile), [`compose.yaml`](../../compose.yaml), [`docker/php/dev.ini`](../../docker/php/dev.ini)) has four services; the React app runs on the host ([S1.7](#s17-the-frontend-on-the-host)):
 
@@ -370,12 +370,12 @@ To check that both are set without printing them: `docker compose exec backend g
 
 ### S1.11.6 Later, when deploying
 
-With [OPS-3](../project/backlog.md#ops-3-deploy-to-the-free-server):
+With the first deploy ([H6.3](../how-to/H6-deployment.md#h63-the-first-deploy)):
 
 1. the client's **Authorized redirect URIs** get `https://<domain>/auth/google/callback`; the development one stays;
 2. **Branding → Authorized domains**: the domain;
 3. **Audience → Publish app**, so that anyone can sign in; with the basic scopes alone, Google asks for no review;
-4. the production server's `.env` gets the same two lines.
+4. the production server's `backend/.env` gets the same two lines ([H6.3.3](../how-to/H6-deployment.md#h633-the-settings)).
 
 ### S1.11.7 When it does not work
 

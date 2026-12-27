@@ -60,7 +60,7 @@ services:
     restart: unless-stopped
 
   # queue:listen reloads the code for every job, so changes apply without a
-  # restart; production will use queue:work.
+  # restart; production uses queue:work (compose.prod.yaml).
   queue:
     <<: *backend
     command: ["php", "artisan", "queue:listen", "--tries=3"]

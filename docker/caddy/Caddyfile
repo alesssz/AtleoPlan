@@ -1,0 +1,63 @@
+# The production server: FrankenPHP's Caddy, the only thing facing the
+# internet. It gets and renews the HTTPS certificate for SERVER_NAME by itself,
+# sends Laravel's paths to PHP and serves the React app's build for the rest:
+# one origin, so Sanctum's session cookie works without CORS, as Vite's proxy
+# gives in development.
+
+{
+	frankenphp
+}
+
+{$SERVER_NAME:localhost} {
+	encode zstd br gzip
+
+	# A little over the largest upload, a 10 MB photo (PHP's own caps are in
+	# docker/php/prod.ini): a larger body is refused here, before PHP reads it
+	request_body {
+		max_size 16MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		# Not no-referrer: Sanctum knows a private photo's <img> by its Referer
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Laravel: the API, Sanctum's cookie, Google's sign-in and the email
+	# links, the admin panel with its Livewire (whose prefix carries a hash)
+	# and Filament's assets and downloads, the public disk, the health check
+	@laravel path /api/* /sanctum/* /auth/* /admin /admin/* /livewire* /filament/* /css/filament/* /js/filament/* /fonts/filament/* /storage/* /up
+	handle @laravel {
+		root * /app/public
+		# Uploaded files are shown, never run: no page of theirs may run
+		# scripts or be framed
+		@files path /storage/*
+		header @files Content-Security-Policy "default-src 'none'; sandbox"
+		# The admin panel's Alpine evaluates expressions: only framing is
+		# forbidden there
+		@pages not path /storage/*
+		header @pages Content-Security-Policy "frame-ancestors 'none'"
+		php_server
+	}
+
+	# The React app: a file of the build, or index.html for any other address,
+	# which the router reads
+	handle {
+		root * /srv/app
+		# The inline script of index.html that applies the theme before the
+		# first paint, allowed by its hash (scripts/caddy-csp.test.mjs checks
+		# it). Styles inline: Radix's dialogs add a <style> to lock scrolling
+		header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-d4WjKsj3QUHoI1W8vfE2IX1AwffE01WBj7YAyqFJ84Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		# The build's assets have their hash in their names: kept for good.
+		# Everything else (index.html, the service worker, the manifest) is
+		# asked again, or an update would never reach the phones
+		@hashed path /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		@named not path /assets/*
+		header @named Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -56,8 +56,9 @@ export default defineConfig({
         // once and online only (build.rolldownOptions below)
         globIgnores: ['**/zxcvbn-*.js'],
         // Laravel's pages, which share the origin in production: a navigation
-        // there must reach the server, not get the React app
-        navigateFallbackDenylist: [/^\/api\//, /^\/sanctum\//, /^\/storage\//, /^\/auth\//, /^\/admin(\/|$)/],
+        // there must reach the server, not get the React app. /filament/ has
+        // the admin's export downloads
+        navigateFallbackDenylist: [/^\/api\//, /^\/sanctum\//, /^\/storage\//, /^\/auth\//, /^\/admin(\/|$)/, /^\/filament\//, /^\/up$/],
         // Exercise photos, once seen or read ahead (usePrepareWorkouts), for
         // workout mode offline: the library's under /storage, the user's own
         // from the API, which serves them to their owner only. Cache first: a

@@ -42,7 +42,7 @@ The how-to guides and the concepts go in pairs: H2 is the recipe for an endpoint
 | Document | What it covers |
 |---|---|
 | [D1. UI design](design/D1-ui.md) | Users, design principles, user journeys, navigation and routes, every screen, design system, states (empty, loading, error, offline), responsive layout and accessibility, release phases |
-| [D2. Decisions](design/D2-decisions.md) | Name, stack, exercise library and its import, languages, photo limits and storage, hosting, offline sync, workout rules, plan files, local development, continuous integration |
+| [D2. Decisions](design/D2-decisions.md) | Name, stack, exercise library and its import, languages, photo limits and storage, hosting and Google-only sign-in, offline sync, workout rules, plan files, local development, continuous integration |
 | [D3. Data model](design/D3-data-model.md) | Every table of the MVP: columns, relations, ids, what happens on delete, what is computed, traps to avoid |
 
 ### C · Concepts
@@ -61,6 +61,7 @@ The how-to guides and the concepts go in pairs: H2 is the recipe for an endpoint
 | [H3. Frontend](how-to/H3-frontend.md) | Recipes: a new page, data from a new endpoint, a form that saves, testing a page, translations, npm packages (and `overrides` for a vulnerable one deep in the tree), the browser's tools, the three widths, a real Android phone and the README's screenshots, shadcn/ui components, common errors |
 | [H4. Opening the database](how-to/H4-database-tools.md) | The connection details, a desktop client, the terminal, connection errors |
 | [H5. Continuous integration](how-to/H5-ci.md) | What GitHub checks on every push and every week (CI, the dependency audit, Dependabot for the actions), the workflows, the settings on GitHub and `make github-check` (reading them with `gh`), CodeQL, the advisories reviewed, reading a failed run, the same checks on the computer |
+| [H6. Deployment](how-to/H6-deployment.md) | The production stack (image, Compose, Caddy), how a request is served and the security settings, the first deploy on the free server step by step, updates, backups to Google Drive and restoring, trying it on the computer, day to day, common problems |
 
 ### P · Project
 
@@ -69,4 +70,4 @@ The how-to guides and the concepts go in pairs: H2 is the recipe for an endpoint
 | [P1. Conventions](project/P1-conventions.md) | Git, code and comments, documentation, backlog, the public repository (what never goes in, checking the history, the settings on GitHub, alerts and reports) |
 | [Backlog](project/backlog.md) | The work known and waiting, one entry per point with options and a recommendation; an entry is deleted when its work is done |
 
-**Reading order the first time:** S1, then D1 to D3, then C1 or C2, depending on the side you work on. Keep H1 to H5 at hand while working.
+**Reading order the first time:** S1, then D1 to D3, then C1 or C2, depending on the side you work on. Keep H1 to H6 at hand while working.

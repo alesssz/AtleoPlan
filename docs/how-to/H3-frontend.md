@@ -248,7 +248,7 @@ Also on `make fe-preview`: the manifest is in the production build only ([C1.21]
 4. **On an Android phone,** `make phone` and Chrome at `http://localhost:4673`: the banner and the row, and the icon on the home screen, cut to the phone's shape. Not at once: Chrome there offers to install only after a tap and about 30 seconds on the site; they then show by themselves. Firefox there shows its menu's steps.
 5. **Removing it,** to try again: `chrome://apps` on the computer (right click → Remove), or a long press on the phone's icon.
 
-An iPhone cannot reach `localhost`, and Safari installs only from HTTPS: the real Share menu and the icon are checked once deployed ([OPS-3](../project/backlog.md#ops-3-deploy-to-the-free-server)).
+An iPhone cannot reach `localhost`, and Safari installs only from HTTPS: the real Share menu and the icon are checked once deployed ([H6.3.4](H6-deployment.md#h634-starting-it)).
 
 ---
 

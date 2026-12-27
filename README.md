@@ -96,13 +96,13 @@ The phone needs *USB debugging* turned on, once. How, and which command to use w
 | [D3. Data model](docs/design/D3-data-model.md) | Every table, ids, what happens on delete, traps |
 | [C1. Frontend](docs/concepts/C1-frontend.md) | The React app's architecture, feature by feature |
 | [C2. Backend](docs/concepts/C2-backend.md) | The Laravel API's architecture, endpoints, admin panel, imports |
-| [H1–H5. How-to](docs/how-to) | Recipes: tables, endpoints, pages, the database client, CI |
+| [H1–H6. How-to](docs/how-to) | Recipes: tables, endpoints, pages, the database client, CI, deployment |
 | [P1. Conventions](docs/project/P1-conventions.md) | Git, code, comments, docs, the public repository |
 
 Every document is indexed in [docs/README.md](docs/README.md); work known and waiting is in the [backlog](docs/project/backlog.md).
 
 ## Status
 
-Everything above runs locally; deploying is [OPS-3](docs/project/backlog.md#ops-3-deploy-to-the-free-server). Next come shared plans, Apple sign-in, data export and account deletion ([D1.8](docs/design/D1-ui.md#d18-release-phases-and-open-questions)).
+Everything above runs locally; the production stack for one free server is ready ([H6](docs/how-to/H6-deployment.md)) and goes online with [OPS-3](docs/project/backlog.md#ops-3-deploy-to-the-free-server). Next come shared plans, Apple sign-in, data export and account deletion ([D1.8](docs/design/D1-ui.md#d18-release-phases-and-open-questions)).
 
 A personal project, made public to be read. There is no licence: the code can be read and studied, but all rights are reserved. A security problem is reported privately, as [SECURITY.md](SECURITY.md) says.
