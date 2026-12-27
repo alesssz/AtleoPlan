@@ -19,6 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // as a future mobile app, will use API tokens
         $middleware->statefulApi();
 
+        // Only APP_URL's host, outside local and tests: links Laravel writes
+        // from the request, such as the email verification one, can never
+        // point to a host an attacker sent
+        $middleware->trustHosts();
+
         // Both groups: Fortify's routes are on `web`, the others on `api`
         $middleware->web(append: [SetLocaleFromRequest::class]);
         $middleware->api(append: [SetLocaleFromRequest::class]);

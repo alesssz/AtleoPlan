@@ -134,13 +134,13 @@ The backend has no asset pipeline: the interface is in `frontend/`, and Filament
 ## C2.4 The life of a request
 
 ```
-Browser ─▶ Vite :5673 (Caddy in production) ─▶ FrankenPHP :8500 ─▶ public/index.php ─▶ bootstrap/app.php
+Browser ─▶ Vite :5673 ─▶ FrankenPHP :8500 ─▶ public/index.php ─▶ bootstrap/app.php
          ─▶ middleware: session and CSRF (statefulApi), Accept-Language, disabled accounts, auth:sanctum, throttle
          ─▶ route ─▶ Form Request ─▶ controller (policy, action) ─▶ API Resource ─▶ JSON
 ```
 
 - **`bootstrap/app.php`** turns on Sanctum's `statefulApi()`, appends `SetLocaleFromRequest` and `SignOutDisabledAccount` to both `web` (Fortify's routes) and `api`, puts the latter before authentication in the priority list ([C2.7.9](#c279-a-disabled-account-is-signed-out-at-once)), and renders exceptions as JSON under `/api/*` or when JSON is expected.
-- **One origin.** The React app and the API share an address, so the session cookie works without CORS ([D2.6](../design/D2-decisions.md#d26-hosting)).
+- **One origin.** The React app and the API share an address, so the session cookie works without CORS ([D2.6](../design/D2-decisions.md#d26-hosting)). In production there is no Vite: the browser reaches FrankenPHP on 443, which serves the React app's files itself ([H6.2](../how-to/H6-deployment.md#h62-how-a-request-is-served)).
 
 **`vendor/` in a Docker volume.** On Docker Desktop a bind-mounted folder makes every OPcache revalidation (about a thousand files per request, 96 % of them packages) cross the VM boundary, costing over a second per request after a pause. `compose.yaml` puts `vendor/` in a named volume on the VM's disk: the app's code stays bind-mounted and live, packages are read at native speed, and `backend/vendor/` on the host is a copy for the editor, refreshed after every Composer change ([D2.10](../design/D2-decisions.md#d210-local-development)).
 
@@ -555,7 +555,7 @@ Signing in has its own limit ([C2.7.4](#c274-slowing-down-password-guessing)). O
 - **Two limits of one limiter have two keys** (`minute:12`, `day:12`), or they would share one count.
 - **A refused body counts too:** the limit runs before the Form Request.
 - **Past a limit, 429** with `Retry-After`. The app treats it as "not now": the queue of workouts tries again later instead of reporting a refusal, a screen keeps the data it has (`shownData()`, [C1.17.5](C1-frontend.md#c1175-the-queue-of-workouts-to-send)), and a form says to wait a minute.
-- **Not limited here:** how much one account may keep (personal exercises, plans, bytes of photos), to add if the limits are not enough; the size of a body, which PHP caps at `post_max_size` (16 MB, room for a 10 MB photo) and Caddy will cap in production. Lists inside a body are counted before validation ([C2.5.6](#c256-validating-nested-data)).
+- **Not limited here:** how much one account may keep (personal exercises, plans, bytes of photos), to add if the limits are not enough; the size of a body, which PHP caps at `post_max_size` (16 MB, room for a 10 MB photo) and Caddy too in production ([H6.2.1](../how-to/H6-deployment.md#h621-security-settings)). Lists inside a body are counted before validation ([C2.5.6](#c256-validating-nested-data)).
 
 ---
 
@@ -928,7 +928,7 @@ SpatieMediaLibraryFileUpload::make('photos')
 
 ### C2.8.4 The way in: a link, and Google on the panel's login
 
-**Where the panel is.** Laravel serves it at `/admin` on its own address: **http://localhost:8500/admin** in development. Vite forwards `/api`, `/sanctum`, `/storage` and `/auth/`, not `/admin`, because a Filament page also loads scripts, styles and Livewire requests from other paths. In production Caddy forwards `/admin` too, so the panel is on the app's address.
+**Where the panel is.** Laravel serves it at `/admin` on its own address: **http://localhost:8500/admin** in development. Vite forwards `/api`, `/sanctum`, `/storage` and `/auth/`, not `/admin`, because a Filament page also loads scripts, styles and Livewire requests from other paths. In production FrankenPHP serves the app and Laravel at one address, so the panel is on the app's address and shares its session ([H6.2](../how-to/H6-deployment.md#h62-how-a-request-is-served)).
 
 **Already signed in.** Same `web` session, and cookies go to the same **host name** whatever the port: signed in on `localhost:5673`, `localhost:8500/admin` opens directly. `127.0.0.1:8500` is another host name, so it shows the login page.
 
@@ -956,7 +956,7 @@ Only the literal `admin` is read from `to`, never an address (open redirect, C2.
 
 - **Queued today:** medialibrary's photo conversions ([C2.5.9](#c259-the-photos-of-an-exercise)).
 - **The queue is a Postgres table** (`QUEUE_CONNECTION=database`): no extra service to run or host.
-- **The worker** is the `queue` container (`queue:listen --tries=3`), which reloads code per job; failures go to `failed_jobs`.
+- **The worker** is the `queue` container (`queue:listen --tries=3`), which reloads code per job; failures go to `failed_jobs`. In production `queue:work`, which keeps the code in memory: each deploy recreates the container, and it ends after an hour for Docker to start it again ([H6.4](../how-to/H6-deployment.md#h64-updating)).
 - **Tests run jobs synchronously** (`QUEUE_CONNECTION=sync` in `phpunit.xml`).
 
 ---

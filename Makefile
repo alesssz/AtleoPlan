@@ -7,7 +7,9 @@ SHELL := bash
 .DEFAULT_GOAL := help
 .PHONY: help doctor setup urls start up down down-v build restart ps logs shell \
         artisan composer vendor migrate fresh reset tinker routes clear psql test-db db-dump db-restore reference-data free-exercise-db exercises-import exercises-extra exercises-correct photos-private exercises-thumbnails exercises-translate plans-demo \
-        node-version dev fe-install fe-build fe-preview phone-setup phone phone-mirror responsive \
+        node-version dev fe-install fe-build fe-preview \
+        prod-env prod-deploy prod-library prod-admin prod-backup prod-restore prod-logs prod-artisan prod-down \
+        phone-setup phone phone-mirror responsive \
         test pint pint-check lint lint-fix typecheck fe-test scripts-test fix check audit github-check toc toc-check \
         branch sync push merge
 
@@ -259,6 +261,72 @@ fe-build: node-version ## Production build of the React app
 fe-preview: fe-build ## The production build, service worker included, at http://localhost:4673
 	$(NPM) run preview
 
+# --- Production -----------------------------------------------------------------
+# Run on the server, in the clone. compose.prod.yaml reads its settings from
+# PROD_ENV: backend/.env there. Another file tries the production stack on this
+# computer, beside the development one.
+PROD_ENV ?= backend/.env
+export PROD_ENV
+PROD := docker compose -f compose.prod.yaml --env-file $(PROD_ENV)
+PROD_ARTISAN := $(PROD) exec app php artisan
+
+PROD_RESTORE_WARNING := This replaces the production database and photos with the backup of $(stamp); what changed since is lost. The app is stopped meanwhile.
+
+# The key as key:generate makes it, without an image built yet
+prod-env: ## On the server: backend/.env from deploy/production.env.example, with a new app key and database password (never over an existing file)
+	@test ! -f $(PROD_ENV) || { echo $(FAIL)" $(PROD_ENV) exists already: nothing changed"; exit 1; }
+	@sed -e "s|^APP_KEY=$$|APP_KEY=base64:$$(openssl rand -base64 32)|" \
+		-e "s|^DB_PASSWORD=$$|DB_PASSWORD=$$(openssl rand -hex 24)|" \
+		deploy/production.env.example > $(PROD_ENV)
+	@chmod 600 $(PROD_ENV)
+	@echo $(OK)" $(PROD_ENV) written: now the domain and Google's two lines in it"
+
+# Migrations run before the new code serves, in a container of their own. The
+# images replaced are deleted: the disk would fill at one per deploy
+prod-deploy: ## On the server: build the image from the code checked out, migrate, start or update everything
+	$(PROD) build
+	$(PROD) up -d --wait postgres
+	$(PROD) run --rm --no-deps app php artisan migrate --force
+	$(PROD) up -d --wait app
+	$(PROD) up -d --remove-orphans
+	docker image prune -f
+	@echo $(OK)" Deployed. First time: make prod-library, then make prod-admin"
+
+# The dataset is fetched by the host's git and lent read-only to a container
+# of its own: the app's caches its config at start, which would ignore the
+# photo conversions' setting
+prod-library: free-exercise-db ## On the server: muscles, equipment and the exercise library with its photos, translated; safe to run again
+	$(PROD_ARTISAN) db:seed --class=MuscleSeeder --force
+	$(PROD_ARTISAN) db:seed --class=EquipmentSeeder --force
+	$(PROD) run --rm --no-deps -v $(CURDIR)/$(FREE_EXERCISE_DB):/free-exercise-db:ro -e QUEUE_CONVERSIONS_BY_DEFAULT=false \
+		app php artisan exercises:import --path=/free-exercise-db
+	$(PROD_ARTISAN) exercises:correct-logging-types
+	$(PROD_ARTISAN) exercises:import-extra
+	$(PROD_ARTISAN) exercises:translate
+
+# No account is made here: people sign up in the app, the admin too
+prod-admin: ## On the server: make an account admin, after it has signed in once: make prod-admin email=<address>
+	@test -n "$(email)" || { echo 'Usage: make prod-admin email=<address>'; exit 1; }
+	$(PROD_ARTISAN) tinker --execute="App\\Models\\User::where('email', '$(email)')->firstOrFail()->forceFill(['is_admin' => true])->save(); echo 'Admin: $(email)'.PHP_EOL;"
+
+prod-backup: ## On the server: the database and the photos into backups/, a week kept (cron runs it every night)
+	deploy/backup.sh
+
+prod-restore: ## On the server: put back a backup of prod-backup, database and photos: make prod-restore stamp=20261224-033000 (asks first)
+	@test -n "$(stamp)" || { echo 'Usage: make prod-restore stamp=<date-time>, from backups/db-<date-time>.dump'; ls backups/ 2> /dev/null; exit 1; }
+	$(call confirm,$(PROD_RESTORE_WARNING))
+	deploy/restore.sh $(stamp)
+
+prod-logs: ## On the server: follow the logs: make prod-logs (app) or make prod-logs s=queue
+	$(PROD) logs -f $(or $(s),app)
+
+prod-artisan: ## On the server: any artisan command: make prod-artisan c="about"
+	@test -n "$(c)" || { echo 'Usage: make prod-artisan c="<command>"'; exit 1; }
+	$(PROD_ARTISAN) $(c)
+
+prod-down: ## Stop the production stack (data is kept)
+	$(PROD) down
+
 # --- Phone screens --------------------------------------------------------------
 # Three ways to see the app of `make start` as a phone shows it:
 #   phone          the real phone (Android, USB), its own Chrome;
@@ -341,7 +409,7 @@ typecheck: node-version ## TypeScript check of the frontend
 fe-test: node-version ## Frontend tests (Vitest); npm run test:watch, in frontend/, reruns them on save
 	$(NPM) test
 
-scripts-test: node-version ## Tests of the scripts in scripts/ (Node's own test runner)
+scripts-test: node-version ## Tests of the scripts in scripts/ and of the production CSP (Node's own test runner)
 	node --test "scripts/**/*.test.mjs"
 
 fix: pint lint-fix ## Fix what can be fixed automatically: PHP format and ESLint

@@ -115,35 +115,34 @@ The imported photos take 98.7 MB; their small copies 20.7 MB (about 12 KB each i
 
 ## D2.6 Hosting
 
-**Not deployed yet.** Everything runs locally with Docker; deployment is postponed until the app is worth putting online ([OPS-3](../project/backlog.md#ops-3-deploy-to-the-free-server)). What follows is the target setup.
+**Ready, not deployed yet.** The production stack is built and tried locally ([H6](../how-to/H6-deployment.md)); putting it online waits until the app is worth it ([OPS-3](../project/backlog.md#ops-3-deploy-to-the-free-server)).
 
-**One free server runs everything:** the React app, Laravel, its queue worker, Postgres and the media.
+**One free server runs everything:** the React app, Laravel, its queue worker, Postgres and the photos.
 
 ```
                atleoplan.duckdns.org (HTTPS)
                           │
-                ┌─────────▼──────────┐
-                │ Caddy (front door) │
-                └───┬────────────┬───┘
-       pages        │            │   /api, /sanctum, /admin, /storage
-          ┌─────────▼──┐     ┌───▼──────────┐
-          │ React app  │     │   Laravel    │
-          │(static PWA)│     │  (API REST)  │
-          └────────────┘     └──┬────────┬──┘
-                                │        │
-                       ┌────────▼─┐  ┌───▼─────────────────┐
-                       │ Postgres │  │ Queue worker        │
-                       └──────────┘  │ scheduler           │
-                                     └─────────────────────┘
-                 Oracle Cloud Always Free VM (Docker Compose)
+        ┌─────────────────▼──────────────────┐
+        │ FrankenPHP: Caddy with PHP inside  │
+        │   pages → React app (static PWA)   │
+        │   /api, /sanctum, /auth, /admin,   │
+        │   /storage → Laravel               │
+        └─────────┬───────────────┬──────────┘
+                  │               │
+           ┌──────▼─────┐  ┌──────▼───────┐
+           │  Postgres  │  │ Queue worker │
+           └────────────┘  └──────────────┘
+          Oracle Cloud Always Free VM (Docker Compose)
 ```
 
 | Piece | Choice | Why |
 |---|---|---|
 | Server | **Oracle Cloud Always Free**, an ARM (Ampere A1) VM with 4 cores and 24 GB of RAM, 200 GB of disk, 10 TB of traffic a month | Free for good, not a trial; more than enough for Laravel, the worker and Postgres; ARM like a Mac with Apple silicon, so the same Docker images run locally and on the server |
-| Front door | **Caddy** (or FrankenPHP, which is Caddy with PHP inside, supported by Laravel Octane) | Gets and renews HTTPS certificates by itself; a short config sends pages to React and API calls to Laravel |
+| Front door | **FrankenPHP**, Caddy with PHP inside, the image development already uses | Gets and renews HTTPS certificates by itself; one container serves the React app's files and runs Laravel, with no proxy between them, so Laravel sees the client's address without trusting a proxy |
 | Domain | **DuckDNS**, `atleoplan.duckdns.org` | Free, HTTPS works with Caddy; a paid domain (`atleoplan.app`, about €14 a year at Cloudflare Registrar) when the app opens to the public |
-| One domain | Frontend and API at the same address | Sanctum's cookie auth works without CORS |
+| One domain | Frontend and API at the same address | Sanctum's cookie auth works without CORS, and the admin panel shares the app's session |
+| Sign-in | **Google only**, no email sent (`MAIL_MAILER=log`) | Sending email for free means an SMTP account, and a Gmail used by a server gets blocked for days at first; Google sign-in needs no confirmation email or password reset. A dedicated Gmail, made well ahead, if email is ever needed. The password forms are still shown: [FEAT-25](../project/backlog.md#feat-25-google-only-sign-in-in-production) |
+| Backups | Every night on the server, a week kept, a copy on Google Drive through rclone | The database and the photos together; free, and off the server |
 
 **Things to know about Oracle:** a credit card is asked for verification only; the home region is chosen once and cannot change (Milan or Frankfurt), and free resources exist only there; ARM VMs are sometimes "out of capacity" in a region and need retrying; a VM idle for 7 days can be reclaimed (an upgrade to Pay As You Go avoids it and stays free within the limits, with a spending alert at €1); Oracle's Ubuntu images block ports 80 and 443 with `iptables` even after they are opened in the console.
 

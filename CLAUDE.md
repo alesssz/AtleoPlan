@@ -10,7 +10,7 @@ A workout-plan app: Laravel 13 API (`backend/`) and React 19 / TypeScript / Vite
 | Every table: columns, relations, ids, what happens on delete | [D3. Data model](docs/design/D3-data-model.md) |
 | The React app's architecture | [C1. Frontend](docs/concepts/C1-frontend.md) |
 | The Laravel API's architecture | [C2. Backend](docs/concepts/C2-backend.md) |
-| Recipes: tables, endpoints and admin screens, pages, the database client, CI | [H1](docs/how-to/H1-database.md) · [H2](docs/how-to/H2-backend.md) · [H3](docs/how-to/H3-frontend.md) · [H4](docs/how-to/H4-database-tools.md) · [H5](docs/how-to/H5-ci.md) |
+| Recipes: tables, endpoints and admin screens, pages, the database client, CI, deployment | [H1](docs/how-to/H1-database.md) · [H2](docs/how-to/H2-backend.md) · [H3](docs/how-to/H3-frontend.md) · [H4](docs/how-to/H4-database-tools.md) · [H5](docs/how-to/H5-ci.md) · [H6](docs/how-to/H6-deployment.md) |
 | Git, code style, comments, docs, the public repository | [P1. Conventions](docs/project/P1-conventions.md) |
 | What to work on next | [Backlog](docs/project/backlog.md) |
 

@@ -1,8 +1,20 @@
-# The `dev` image copies only docker/php/dev.ini; this list matters for an
-# image that copies the code.
+# What the production image must not copy: secrets, what each build makes
+# again, and what development leaves behind. The `dev` image copies only
+# docker/php/dev.ini and its script.
 .git
 **/.env
+**/.env.*
+!**/.env.example
 **/node_modules
+backups
 backend/vendor
+# The build makes the folders again, empty (Dockerfile, backend-build)
 backend/storage
+# Development's caches list its test packages, which production lacks
+backend/bootstrap/cache/*.php
+# Made by the build: Filament's assets and the link to the public disk
+backend/public/css/filament
+backend/public/fonts/filament
+backend/public/js/filament
+backend/public/storage
 frontend/dist

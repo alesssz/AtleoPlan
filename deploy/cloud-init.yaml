@@ -1,0 +1,30 @@
+#cloud-config
+# Pasted in Oracle Cloud's "Create instance" (Advanced options → Management →
+# cloud-init script) for an Ubuntu 24.04 VM: at its first start it opens the
+# web ports, installs Docker, clones the repository and schedules the nightly
+# backup. The settings and the first deploy are left to do by hand.
+
+package_update: true
+packages:
+  - git
+  - make
+  - rclone
+
+write_files:
+  # Does nothing until the app runs; its output goes to the log beside it
+  - path: /etc/cron.d/atleoplan-backup
+    permissions: "0644"
+    content: |
+      30 3 * * * ubuntu cd /home/ubuntu/AtleoPlan && make prod-backup >> /home/ubuntu/backup.log 2>&1
+
+runcmd:
+  # Oracle's Ubuntu images reject everything but SSH in iptables, whatever the
+  # console's rules: 80 and 443 go before that rejection, the sixth rule. Saved
+  # before Docker adds its own, which it writes again at each start
+  - iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
+  - iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+  - iptables -I INPUT 6 -m state --state NEW -p udp --dport 443 -j ACCEPT
+  - netfilter-persistent save
+  - curl -fsSL https://get.docker.com | sh
+  - usermod -aG docker ubuntu
+  - sudo -u ubuntu git clone https://github.com/alesssz/AtleoPlan.git /home/ubuntu/AtleoPlan
