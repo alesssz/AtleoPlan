@@ -25,7 +25,7 @@ return [
         'continue' => 'Continua con Google',
         'or' => 'oppure',
         'errors' => [
-            'cancelled' => 'Accesso con Google annullato. Riprova, oppure usa la tua email.',
+            'cancelled' => 'Accesso con Google annullato. Riprova quando vuoi.',
             'failed' => 'L\'accesso con Google non è riuscito. Riprova tra un momento.',
             'unverified' => 'Google non ha verificato questo indirizzo email, quindi non si può usare per accedere.',
             'disabled' => 'Questo account è stato disattivato.',

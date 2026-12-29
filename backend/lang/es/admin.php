@@ -25,7 +25,7 @@ return [
         'continue' => 'Continuar con Google',
         'or' => 'o',
         'errors' => [
-            'cancelled' => 'Se ha cancelado el inicio de sesión con Google. Inténtalo de nuevo o usa tu correo.',
+            'cancelled' => 'Se ha cancelado el inicio de sesión con Google. Inténtalo de nuevo cuando quieras.',
             'failed' => 'No se ha podido iniciar sesión con Google. Inténtalo de nuevo en un momento.',
             'unverified' => 'Google no ha verificado este correo, así que no se puede usar para iniciar sesión.',
             'disabled' => 'Esta cuenta ha sido desactivada.',

@@ -435,7 +435,13 @@ Every module reads and writes them through `lib/owned-storage.ts`: `readOwned()`
 
 Theme and language stay per device: they are the account's anyway once someone signs in.
 
-**`RequireGuest`** is the opposite: a signed-in user goes to the remembered address, or Home.
+**`RequireGuest`** is the opposite: a signed-in user goes to the remembered address, or Home. It also waits for `useAuthOptions()` (`GET /api/auth/options`), whether the server offers passwords ([C2.7.11](C2-backend.md#c2711-google-only-passwords-off)): asked beside the user, so no form shows and then goes away. Without them `LoginPage` shows Continue with Google alone, with "New here? Continue with Google creates your account", and Profile leaves out the password row unless the account has one.
+
+**`RequirePasswords`** wraps `/register`, `/forgot-password` and `/reset-password`: without passwords, `<Navigate to="/login" />`, for a link from an old email or a bookmark.
+
+- **No answer counts as yes** (`passwordsOffered()`): the server down or offline, the screens offer everything, and a form sent says what is wrong.
+- **Asked once:** `retry: false`, or the guard would show its skeleton for seconds; `retryOnMount: false`, or each screen mounting after a failure would ask again, put the guard back to waiting, take the screen away, and so on for good.
+- **Kept on signing out** with the user (`forgetAccountData()`), so the sign-in page draws at once.
 
 Guards decide only what to show; the data is protected by `auth:sanctum` on the server.
 

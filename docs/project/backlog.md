@@ -17,7 +17,6 @@ This page is not a numbered section of the docs: it changes all the time, and it
 - [FEAT](#feat)
   - [FEAT-3 Workout mode and Home](#feat-3-workout-mode-and-home)
   - [FEAT-8 Write a plan in a spreadsheet, and import it](#feat-8-write-a-plan-in-a-spreadsheet-and-import-it)
-  - [FEAT-25 Google-only sign-in in production](#feat-25-google-only-sign-in-in-production)
 - [FE](#fe)
   - [FE-13 Workout mode's screen, the editor's props, summary and history](#fe-13-workout-modes-screen-the-editors-props-summary-and-history)
 
@@ -53,7 +52,7 @@ This page is not a numbered section of the docs: it changes all the time, and it
 
 Phase 1 ([D1.8](../design/D1-ui.md#d18-release-phases-and-open-questions)) is built: the exercise library, sign-in (Google included), the admin panel, the plans, workout mode, Home, the summary and history, and offline the app, its screens already seen, the workouts and the preferences; the tables are in [D3. Data model](../design/D3-data-model.md). What remains of working offline is postponed: [FEAT-3](#feat-3-workout-mode-and-home).
 
-Before deploying: Google-only sign-in, [FEAT-25](#feat-25-google-only-sign-in-in-production); then [OPS-3](#ops-3-deploy-to-the-free-server).
+Next: deploying, [OPS-3](#ops-3-deploy-to-the-free-server).
 
 Code clean-up: [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and-history), when a feature touches those screens.
 
@@ -71,7 +70,7 @@ Code clean-up: [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and
 
 **Priority:** low · **Kind:** deployment, postponed · **Found:** 2026-11-05
 
-**What is missing.** The production stack is ready and tried locally ([H6](../how-to/H6-deployment.md)), but the app runs only on the computer. Putting it online waits until the app is worth it, and after [FEAT-25](#feat-25-google-only-sign-in-in-production).
+**What is missing.** The production stack is ready and tried locally ([H6](../how-to/H6-deployment.md)), but the app runs only on the computer. Putting it online waits until the app is worth it.
 
 **Steps.**
 - Check the free tiers again (Oracle, DuckDNS): they change often.
@@ -132,20 +131,6 @@ Code clean-up: [FE-13](#fe-13-workout-modes-screen-the-editors-props-summary-and
 - C) Nothing: the editor, with the picker's search and Create «…», is quick enough.
 
 **Recommended.** Defer until there is a real need (a long plan to transcribe from paper); then A, with an Excel template, the format users are most likely to have.
-
-### FEAT-25 Google-only sign-in in production
-
-**Priority:** medium · **Kind:** deployment, sign-in · **Found:** 2026-12-24
-
-**What is missing.** Production sends no email ([D2.6](../design/D2-decisions.md#d26-hosting)), but the app still offers signing up with a password: such an account waits for a confirmation email that never comes, and a forgotten password has no reset. Signing in with Google is the only way that works there.
-
-**Where.** The sign-up route (`SignUpController`), Fortify's password reset (`config/fortify.php`), the password change on Profile; `LoginPage`'s form, `RegisterPage`, `ForgotPasswordPage`, `ResetPasswordPage`, Profile's password section; their tests.
-
-**Options.**
-- A) A setting, `AUTH_PASSWORDS=false` in production: the sign-up and reset routes off on the server (so refused even when called directly), and the frontend reading it from an endpoint it already calls, so one image serves both cases.
-- B) A build flag for the frontend (`VITE_…`) beside the server's setting: simpler on the frontend, two settings to keep in step.
-
-**Recommended.** A, tested both ways; the accounts with a password keep signing in with it, so a demo account still works locally.
 
 ## FE
 

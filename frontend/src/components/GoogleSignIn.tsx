@@ -10,6 +10,7 @@ import { FormBanner } from '@/components/FormBanner'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { FALLBACK_LANGUAGE, isLanguage } from '@/i18n/languages'
+import { cn } from '@/lib/utils'
 
 /**
  * The codes of the backend's SocialSignInError enum. Literal keys, so t()
@@ -52,8 +53,9 @@ export function GoogleMark({ className }: { className?: string }) {
  * The page RequireAuth remembered goes along in the link, since a trip to
  * Google loses the router's state. Until the browser has left, the button shows
  * it is busy.
+ * @param props.alone no form above it: no "or" line
  */
-export function GoogleSignInButton() {
+export function GoogleSignInButton({ alone = false }: { alone?: boolean }) {
   const { t, i18n } = useTranslation()
   const location = useLocation()
   const state = (location.state as { from?: unknown } | null)?.from
@@ -72,12 +74,14 @@ export function GoogleSignInButton() {
   }, [])
 
   return (
-    <div className="mt-5 flex flex-col gap-4">
-      <div className="flex items-center gap-3 text-xs text-muted-foreground uppercase">
-        <span aria-hidden="true" className="h-px flex-1 bg-border" />
-        {t('auth.google.or')}
-        <span aria-hidden="true" className="h-px flex-1 bg-border" />
-      </div>
+    <div className={cn('flex flex-col gap-4', !alone && 'mt-5')}>
+      {!alone && (
+        <div className="flex items-center gap-3 text-xs text-muted-foreground uppercase">
+          <span aria-hidden="true" className="h-px flex-1 bg-border" />
+          {t('auth.google.or')}
+          <span aria-hidden="true" className="h-px flex-1 bg-border" />
+        </div>
+      )}
 
       {/* Not a router <Link>: /auth is Laravel's. `pending` does not work
           with asChild, hence the spinner and aria-busy by hand */}

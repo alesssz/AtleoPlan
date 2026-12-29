@@ -6,9 +6,10 @@ import userEvent from '@testing-library/user-event'
 import { Outlet } from 'react-router'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import i18n from '@/i18n'
-import { fakeApi, renderRoutes, sentBody, signedInAs, visitor, type FakeAnswer } from '@/test/auth-helpers'
+import { fakeApi, passwordsOff, renderRoutes, sentBody, signedInAs, visitor, type FakeAnswer } from '@/test/auth-helpers'
 import { RequireAuth } from '@/routes/RequireAuth'
 import { RequireGuest } from '@/routes/RequireGuest'
+import { RequirePasswords } from '@/routes/RequirePasswords'
 import { ForgotPasswordPage } from './ForgotPasswordPage'
 import { LoginPage } from './LoginPage'
 import { RegisterPage } from './RegisterPage'
@@ -25,11 +26,16 @@ const routes = [
     element: <RequireGuest />,
     children: [
       { path: 'login', element: <LoginPage /> },
-      { path: 'register', element: <RegisterPage /> },
-      { path: 'forgot-password', element: <ForgotPasswordPage /> },
+      {
+        element: <RequirePasswords />,
+        children: [
+          { path: 'register', element: <RegisterPage /> },
+          { path: 'forgot-password', element: <ForgotPasswordPage /> },
+        ],
+      },
     ],
   },
-  { path: 'reset-password', element: <ResetPasswordPage /> },
+  { element: <RequirePasswords />, children: [{ path: 'reset-password', element: <ResetPasswordPage /> }] },
   {
     element: <RequireAuth />,
     children: [{
@@ -486,5 +492,43 @@ describe('ResetPasswordPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'This link doesn\'t work' })).toBeInTheDocument()
     expect(screen.queryByLabelText('New password')).not.toBeInTheDocument()
+  })
+})
+
+describe('where the server offers no passwords', () => {
+  it('signs in with Google alone, and says it makes the account', async () => {
+    fakeApi({ 'GET /api/user': visitor, 'GET /api/auth/options': passwordsOff })
+    renderRoutes(routes, '/login')
+
+    expect(await screen.findByRole('link', { name: 'Continue with Google' })).toBeInTheDocument()
+    expect(screen.getByText('New here? Continue with Google creates your account.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
+    expect(screen.queryByText('or')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Forgot your password?' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'New here? Create an account' })).not.toBeInTheDocument()
+  })
+
+  it('still says why Google sign-in did not work', async () => {
+    fakeApi({ 'GET /api/user': visitor, 'GET /api/auth/options': passwordsOff })
+    renderRoutes(routes, '/login?error=cancelled')
+
+    expect(await screen.findByRole('link', { name: 'Continue with Google' })).toBeInTheDocument()
+    expect(screen.getByText(/cancel/i)).toBeInTheDocument()
+  })
+
+  it.each(['/register', '/forgot-password', '/reset-password?token=the-token&email=ann%40example.com'])('sends %s to sign in', async (path) => {
+    fakeApi({ 'GET /api/user': visitor, 'GET /api/auth/options': passwordsOff })
+    const { router } = renderRoutes(routes, path)
+
+    expect(await screen.findByRole('link', { name: 'Continue with Google' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/login')
+  })
+
+  it('offers everything when the server does not say', async () => {
+    fakeApi({ 'GET /api/user': visitor, 'GET /api/auth/options': { status: 500, body: null } })
+    renderRoutes(routes, '/login')
+
+    expect(await screen.findByLabelText('Email')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'New here? Create an account' })).toBeInTheDocument()
   })
 })

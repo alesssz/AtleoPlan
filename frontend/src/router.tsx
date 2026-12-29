@@ -27,6 +27,7 @@ import { SummaryPage } from '@/pages/SummaryPage'
 import { WorkoutPage } from '@/pages/WorkoutPage'
 import { RequireAuth } from '@/routes/RequireAuth'
 import { RequireGuest } from '@/routes/RequireGuest'
+import { RequirePasswords } from '@/routes/RequirePasswords'
 
 export const router = createBrowserRouter([
   {
@@ -38,8 +39,13 @@ export const router = createBrowserRouter([
         element: <AuthLayout />,
         children: [
           { path: 'login', element: <LoginPage /> },
-          { path: 'register', element: <RegisterPage /> },
-          { path: 'forgot-password', element: <ForgotPasswordPage /> },
+          {
+            element: <RequirePasswords />,
+            children: [
+              { path: 'register', element: <RegisterPage /> },
+              { path: 'forgot-password', element: <ForgotPasswordPage /> },
+            ],
+          },
         ],
       },
     ],
@@ -50,7 +56,10 @@ export const router = createBrowserRouter([
     // Profile, and opens it on the same phone. The page signs out first
     element: <AuthLayout />,
     errorElement: <RouteErrorPage />,
-    children: [{ path: 'reset-password', element: <ResetPasswordPage /> }],
+    children: [{
+      element: <RequirePasswords />,
+      children: [{ path: 'reset-password', element: <ResetPasswordPage /> }],
+    }],
   },
 
   {

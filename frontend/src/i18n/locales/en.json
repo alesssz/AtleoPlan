@@ -757,7 +757,8 @@
       "description": "Your plans and your progress are waiting.",
       "submit": "Sign in",
       "forgot": "Forgot your password?",
-      "noAccount": "New here? Create an account"
+      "noAccount": "New here? Create an account",
+      "googleOnly": "New here? Continue with Google creates your account."
     },
     "signUp": {
       "eyebrow": "Get started",
@@ -809,7 +810,7 @@
       "continue": "Continue with Google",
       "or": "or",
       "errors": {
-        "cancelled": "Signing in with Google was cancelled. Try again, or use your email.",
+        "cancelled": "Signing in with Google was cancelled. Try again when you're ready.",
         "failed": "Signing in with Google didn't work. Please try again in a moment.",
         "unverified": "Google hasn't verified this email address, so it can't be used to sign in.",
         "disabled": "This account has been disabled."
