@@ -189,6 +189,7 @@ The containers restart by themselves after a crash or a reboot (`restart: unless
 
 | What happens | Why |
 |---|---|
+| Oracle refuses to create the VM: "Incorrectly formatted request" | A character outside ASCII in the cloud-init script: the console encodes it in the browser and fails. Also while the account is still being set up, before the "fully provisioned" email |
 | The site does not answer, or the browser warns about the certificate | Caddy could not get one: the name does not point at the VM yet (H6.3.2), or 80 and 443 are closed in the security list or in `iptables` (`sudo iptables -L INPUT --line-numbers`: the ACCEPT lines before the REJECT). `make prod-logs` shows Let's Encrypt's answer |
 | `419` on every form, or signed out at once | `SANCTUM_STATEFUL_DOMAINS` is not the address the browser uses, or `APP_URL` is `http://` |
 | `400 Bad request.` on every Laravel path | `APP_URL`'s host is not `SERVER_NAME` (`trustHosts()`) |
