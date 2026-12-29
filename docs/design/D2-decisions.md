@@ -142,7 +142,7 @@ The imported photos take 98.7 MB; their small copies 20.7 MB (about 12 KB each i
 | Domain | **DuckDNS**, `atleoplan.duckdns.org` | Free, HTTPS works with Caddy; a paid domain (`atleoplan.app`, about €14 a year at Cloudflare Registrar) when the app opens to the public |
 | One domain | Frontend and API at the same address | Sanctum's cookie auth works without CORS, and the admin panel shares the app's session |
 | Sign-in | **Google only**, no email sent (`MAIL_MAILER=log`) | Sending email for free means an SMTP account, and a Gmail used by a server gets blocked for days at first; Google sign-in needs no confirmation email or password reset. A dedicated Gmail, made well ahead, if email is ever needed. `AUTH_PASSWORDS=false` takes the password forms away ([C2.7.11](../concepts/C2-backend.md#c2711-google-only-passwords-off)) |
-| Backups | Every night on the server, a week kept, a copy on Google Drive through rclone | The database and the photos together; free, and off the server |
+| Backups | Every night on the server, the newest 5 kept, a copy on Google Drive through rclone | The database and the photos together; free, and off the server; a fixed number of copies, so they never fill the disk or the Drive |
 
 **Things to know about Oracle:** a credit card is asked for verification only; the home region is chosen once and cannot change (Milan or Frankfurt), and free resources exist only there; ARM VMs are sometimes "out of capacity" in a region and need retrying; a VM idle for 7 days can be reclaimed (an upgrade to Pay As You Go avoids it and stays free within the limits, with a spending alert at €1); Oracle's Ubuntu images block ports 80 and 443 with `iptables` even after they are opened in the console.
 

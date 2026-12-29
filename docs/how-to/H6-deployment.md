@@ -134,17 +134,17 @@ cd ~/AtleoPlan && git pull --ff-only && make prod-deploy
 - `db-<date>.dump`: the database, `pg_dump`'s own format;
 - `storage-<date>.tar.gz`: `storage/app`, both photo disks, the library's and the users' own ([D2.5](../design/D2-decisions.md#d25-photos)), which go together with the rows.
 
-Cron runs it every night at 03:30 (`/etc/cron.d/atleoplan-backup`, from cloud-init), with its output in `~/backup.log`; files older than a week are deleted.
+Cron runs it every night at 03:30 (`/etc/cron.d/atleoplan-backup`, from cloud-init), with its output in `~/backup.log`. Only the newest 5 backups are kept, the oldest deleted by each new one: the space they take never grows, and the most recent is at most a day old. `BACKUP_KEEP=<n>` in the cron line keeps another number; the schedule (`30 3 * * *`) sets how far back the copies go, not the space.
 
 ### H6.5.1 A copy on Google Drive
 
-A copy on the same disk does not survive the server. With `BACKUP_REMOTE` set, each backup is copied by rclone (installed by cloud-init) to Google Drive, and copies there older than a week are deleted.
+A copy on the same disk does not survive the server. With `BACKUP_REMOTE` set, each backup is copied by rclone (installed by cloud-init) to Google Drive, which keeps the newest 5 too. They are counted from the Drive's own list, not mirrored from the server's folder, so a new server's first backup leaves the older copies there.
 
-1. **The remote**, on the server: `rclone config` → `n`, name `gdrive`, storage `drive`, client id and secret empty, scope `drive.file` (rclone sees only what it wrote), then **No** to the browser question: it prints an `rclone authorize "drive" …` command to run on a computer with a browser and rclone (`brew install rclone`); the token it prints goes back into the server's prompt.
+1. **The remote**, on the server: `rclone config` → `n`, name `gdrive`, storage `drive`, client id and secret empty, scope `drive.file` (rclone sees only what it wrote), then **No** to the browser question: it prints an `rclone authorize "drive" …` command to run on a computer with a browser and rclone (`brew install rclone`); the token it prints goes back into the server's prompt. The copies go to the Drive of the Google account signed in at that step, whatever account the app's sign-in uses.
 2. **The cron line** gets the variable: `sudo nano /etc/cron.d/atleoplan-backup`, `BACKUP_REMOTE=gdrive:AtleoPlan` before `make prod-backup`.
 3. **Checked:** `BACKUP_REMOTE=gdrive:AtleoPlan make prod-backup`, then `rclone ls gdrive:AtleoPlan`.
 
-A week of backups is a few hundred MB on the 15 GB of a Google account.
+Five backups take a small part of the 15 GB of a Google account.
 
 ### H6.5.2 Restoring
 
