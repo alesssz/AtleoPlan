@@ -1,8 +1,10 @@
 #cloud-config
-# Pasted in Oracle Cloud's "Create instance" (Advanced options → Management →
+# Pasted in Oracle Cloud's "Create instance" (Advanced options, Management,
 # cloud-init script) for an Ubuntu 24.04 VM: at its first start it opens the
 # web ports, installs Docker, clones the repository and schedules the nightly
 # backup. The settings and the first deploy are left to do by hand.
+# ASCII only: the console encodes it in the browser and refuses any other
+# character with "Incorrectly formatted request".
 
 package_update: true
 packages:
