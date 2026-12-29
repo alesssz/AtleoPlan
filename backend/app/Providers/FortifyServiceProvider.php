@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Middleware\RequirePasswordAccounts;
 use App\Http\Responses\ResetLinkRequestedResponse;
 use App\Models\User;
 use App\Support\ActionEmail;
@@ -47,6 +48,15 @@ class FortifyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
+
+        // The password reset closes with the app's other password routes.
+        // Fortify's own provider boots first and has added them; their names
+        // are given after, so the lookup by name is built again
+        $routes = $this->app['router']->getRoutes();
+        $routes->refreshNameLookups();
+        foreach (['password.email', 'password.update'] as $name) {
+            $routes->getByName($name)?->middleware(RequirePasswordAccounts::class);
+        }
 
         // Fortify's own check, plus one rule: a disabled account cannot sign
         // in. The email arrives lowercased (CanonicalizeUsername)

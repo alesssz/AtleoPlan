@@ -136,6 +136,16 @@ export interface PreferencesData {
 
 export const authKeys = {
   user: ['user'] as const,
+  options: ['authOptions'] as const,
+}
+
+/** GET /api/auth/options. */
+export interface AuthOptions {
+  /**
+   * False where the server sends no email, production: no signing up with a
+   * password, no reset, no link to choose one. Signing in with Google only.
+   */
+  passwords: boolean
 }
 
 const UPDATE_PREFERENCES_KEY = ['updatePreferences']
@@ -202,6 +212,28 @@ export function useWeightUnit(): User['weight_unit'] {
 }
 
 /**
+ * Which ways of signing in the server offers. Asked by RequireGuest, which
+ * waits for it, and kept across signing out: the sign-in screens draw at once.
+ */
+export function useAuthOptions() {
+  return useQuery({
+    queryKey: authKeys.options,
+    queryFn: ({ signal }) => request<AuthOptions>('/api/auth/options', { signal }),
+    // No answer: the screens offer everything, and a form sent says what is
+    // wrong. Not after retries, which would keep a skeleton for seconds; nor
+    // again for each screen that mounts, which would put the guards back to
+    // waiting, the screen away, and so on for good
+    retry: false,
+    retryOnMount: false,
+  })
+}
+
+/** Passwords offered: true too while the server has not said, or cannot. */
+export function passwordsOffered(options: UseQueryResult<AuthOptions>): boolean {
+  return options.data?.passwords ?? true
+}
+
+/**
  * Whether the guards must still wait for the answer. Offline, TanStack Query
  * pauses the request instead of failing it, so the query stays pending until
  * the network returns: waiting for that would keep a skeleton on screen for good.
@@ -257,7 +289,8 @@ export function forgetAccount(queryClient: QueryClient): void {
  * localStorage stay, under their owner's keys (deviceOwner()).
  */
 export function forgetAccountData(queryClient: QueryClient): void {
-  queryClient.removeQueries({ predicate: query => query.queryKey[0] !== authKeys.user[0] })
+  const kept: unknown[] = [authKeys.user[0], authKeys.options[0]]
+  queryClient.removeQueries({ predicate: query => !kept.includes(query.queryKey[0]) })
   // No Cache API without a secure origin, nor in tests
   if ('caches' in window) void caches.delete(PHOTO_CACHE).catch(() => undefined)
 }

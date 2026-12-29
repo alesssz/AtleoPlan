@@ -757,7 +757,8 @@
       "description": "Deine Pläne und Fortschritte warten auf dich.",
       "submit": "Anmelden",
       "forgot": "Passwort vergessen?",
-      "noAccount": "Neu hier? Konto erstellen"
+      "noAccount": "Neu hier? Konto erstellen",
+      "googleOnly": "Neu hier? „Weiter mit Google“ erstellt dein Konto."
     },
     "signUp": {
       "eyebrow": "Los geht's",
@@ -809,7 +810,7 @@
       "continue": "Weiter mit Google",
       "or": "oder",
       "errors": {
-        "cancelled": "Die Anmeldung mit Google wurde abgebrochen. Versuche es erneut oder nutze deine E-Mail.",
+        "cancelled": "Die Anmeldung mit Google wurde abgebrochen. Versuche es erneut, wenn du bereit bist.",
         "failed": "Die Anmeldung mit Google hat nicht geklappt. Versuche es gleich noch einmal.",
         "unverified": "Google hat diese E-Mail-Adresse nicht bestätigt, daher kann sie nicht zur Anmeldung verwendet werden.",
         "disabled": "Dieses Konto wurde deaktiviert."

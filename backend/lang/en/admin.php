@@ -28,7 +28,7 @@ return [
         'continue' => 'Continue with Google',
         'or' => 'or',
         'errors' => [
-            'cancelled' => 'Signing in with Google was cancelled. Try again, or use your email.',
+            'cancelled' => 'Signing in with Google was cancelled. Try again when you\'re ready.',
             'failed' => 'Signing in with Google didn\'t work. Please try again in a moment.',
             'unverified' => 'Google hasn\'t verified this email address, so it can\'t be used to sign in.',
             'disabled' => 'This account has been disabled.',

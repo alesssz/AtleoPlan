@@ -114,4 +114,15 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+     * AUTH_PASSWORDS: true, empty or missing offers password accounts next to
+     * Google; false leaves Google only (RequirePasswordAccounts closes
+     * signing up with a password, the reset and Profile's link to choose one,
+     * while a password that exists still signs in). False where no email is
+     * sent, production: an account made with a password could never confirm
+     * its address, nor reset a forgotten password. The app reads it from
+     * GET /api/auth/options.
+     */
+    'password_accounts' => env('AUTH_PASSWORDS') !== false,
+
 ];

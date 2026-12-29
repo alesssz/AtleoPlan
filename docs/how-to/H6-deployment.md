@@ -64,7 +64,7 @@ FrankenPHP is the front door itself, with no proxy before it: Caddy inside it ge
 - **Headers:** HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` (not `no-referrer`: Sanctum knows a private photo's `<img>` by its `Referer`, [C2.5.9](../concepts/C2-backend.md#c259-the-photos-of-an-exercise)), no `Server` or `X-Powered-By`.
 - **Request bodies** stop at 16 MB in Caddy (`request_body`), PHP's `post_max_size`: a little over the largest upload, a 10 MB photo ([C2.5.10](../concepts/C2-backend.md#c2510-rate-limits)).
 - **In `.env`:** `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, `LOG_LEVEL=info`. The code is public, so the secrets (`APP_KEY`, the database's password, Google's secret) exist only in that file ([P1.5](../project/P1-conventions.md#p15-a-public-repository)).
-- **No email:** people sign in with Google only, and `MAIL_MAILER=log` writes to the log what would be sent ([D2.6](../design/D2-decisions.md#d26-hosting)).
+- **No email:** people sign in with Google only (`AUTH_PASSWORDS=false`: no sign-up, reset or link to choose a password, [C2.7.11](../concepts/C2-backend.md#c2711-google-only-passwords-off)), and `MAIL_MAILER=log` writes to the log what would be sent ([D2.6](../design/D2-decisions.md#d26-hosting)).
 
 ---
 
@@ -166,7 +166,7 @@ make prod-env PROD_ENV=$HOME/atleoplan-prod.env
 
 In that file: `https://localhost:9443` for the three URLs, `SANCTUM_STATEFUL_DOMAINS=localhost:9443`, `SERVER_NAME=localhost`, and two lines more, `HTTP_PORT=9080` and `HTTPS_PORT=9443`. Then `make prod-deploy PROD_ENV=$HOME/atleoplan-prod.env`, and every other `prod-*` target with the same `PROD_ENV`.
 
-At `https://localhost:9443`, the certificate is Caddy's own authority's, which the browser does not know: accept the warning. Google's sign-in needs `https://localhost:9443/auth/google/callback` in the client; without it, an account made in tinker (as in [H3.8.3](H3-frontend.md#h383-the-readmes-screenshots), step 1) signs in with its password. `make prod-down PROD_ENV=…` stops it; `docker volume ls | grep atleoplan-prod` lists its data.
+At `https://localhost:9443`, the certificate is Caddy's own authority's, which the browser does not know: accept the warning. Google's sign-in needs `https://localhost:9443/auth/google/callback` in the client. Without it, `AUTH_PASSWORDS=true` in that file brings the password form back, and an account made in tinker (as in [H3.8.3](H3-frontend.md#h383-the-readmes-screenshots), step 1) signs in with it. `make prod-down PROD_ENV=…` stops it; `docker volume ls | grep atleoplan-prod` lists its data.
 
 ---
 

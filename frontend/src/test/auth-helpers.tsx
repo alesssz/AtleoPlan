@@ -57,8 +57,9 @@ export interface FakeAnswer {
  * @returns the fake fetch, whose `mock.calls` tell what was sent
  */
 export function fakeApi(table: FakeAnswers) {
-  // A signed-in screen by default; a test of a visitor or of no server says so
-  const answers: FakeAnswers = { 'GET /api/user': signedInAs(), ...table }
+  // A signed-in screen with passwords offered by default; a test of a
+  // visitor, of no server or of Google only says so
+  const answers: FakeAnswers = { 'GET /api/user': signedInAs(), 'GET /api/auth/options': passwordsOn, ...table }
   fakeAnswers = answers
   const fake = vi.fn(async (path: string, init?: RequestInit) => {
     const key = `${init?.method ?? 'GET'} ${path}`
@@ -73,6 +74,10 @@ export function fakeApi(table: FakeAnswers) {
   vi.stubGlobal('fetch', fake)
   return fake
 }
+
+/** GET /api/auth/options, as in development and as in production. */
+export const passwordsOn: FakeAnswer = { status: 200, body: { passwords: true } }
+export const passwordsOff: FakeAnswer = { status: 200, body: { passwords: false } }
 
 /** A 200 as the backend wraps a resource: `{ data }`. */
 export function ok(data: unknown): FakeAnswer {

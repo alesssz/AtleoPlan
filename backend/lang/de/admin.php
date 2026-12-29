@@ -25,7 +25,7 @@ return [
         'continue' => 'Weiter mit Google',
         'or' => 'oder',
         'errors' => [
-            'cancelled' => 'Die Anmeldung mit Google wurde abgebrochen. Versuche es erneut oder nutze deine E-Mail.',
+            'cancelled' => 'Die Anmeldung mit Google wurde abgebrochen. Versuche es erneut, wenn du bereit bist.',
             'failed' => 'Die Anmeldung mit Google hat nicht geklappt. Versuche es gleich noch einmal.',
             'unverified' => 'Google hat diese E-Mail-Adresse nicht bestätigt, daher kann sie nicht zur Anmeldung verwendet werden.',
             'disabled' => 'Dieses Konto wurde deaktiviert.',

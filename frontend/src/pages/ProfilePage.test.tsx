@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { storeActiveSession } from '@/components/workout/session-storage'
 import { startFreeSession } from '@/components/workout/workout-session'
 import { loadPendingPreferences } from '@/lib/pending-preferences'
-import { fakeApi, renderRoutes, signedInAs, testUser, visitor, type FakeAnswer } from '@/test/auth-helpers'
+import { fakeApi, passwordsOff, renderRoutes, signedInAs, testUser, visitor, type FakeAnswer } from '@/test/auth-helpers'
 import { fakeAudio } from '@/test/audio-helpers'
 import { choose } from '@/test/select-helpers'
 import { RequireAuth } from '@/routes/RequireAuth'
@@ -92,6 +92,20 @@ describe('ProfilePage', () => {
       expect(fake.mock.calls.some(([path, init]) => path === '/api/user/password-link' && init?.method === 'POST')).toBe(true)
     })
 
+    it('leaves the password out for an account made with Google, where the server offers none', async () => {
+      fakeApi({
+        'GET /api/user': signedInAs({ ...testUser, google: true, has_password: false }),
+        'GET /api/auth/options': passwordsOff,
+        'GET /api/health': health,
+      })
+      renderRoutes(routes, '/profile?tab=account')
+
+      const signIn = await screen.findByRole('region', { name: 'Sign-in' })
+      expect(signIn).toHaveTextContent('Linked')
+      expect(signIn).not.toHaveTextContent('AtleoPlan password')
+      expect(within(signIn).queryByRole('button')).not.toBeInTheDocument()
+    })
+
     it('says to wait when a link went out a moment ago', async () => {
       fakeApi({
         'GET /api/user': signedInAs({ ...testUser, has_password: false }),
@@ -101,7 +115,7 @@ describe('ProfilePage', () => {
       renderRoutes(routes, '/profile?tab=account')
 
       expect(await screen.findByRole('region', { name: 'Sign-in' })).toHaveTextContent('Not linked')
-      await userEvent.click(screen.getByRole('button', { name: 'Send the link' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Send the link' }))
 
       expect(await screen.findByRole('alert')).toHaveTextContent('A link went out a moment ago')
     })

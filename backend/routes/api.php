@@ -17,15 +17,21 @@ use App\Http\Controllers\PlanController;
 use App\Http\Controllers\ProgressController;
 use App\Http\Controllers\SignUpController;
 use App\Http\Controllers\WorkoutSessionController;
+use App\Http\Middleware\RequirePasswordAccounts;
 use Illuminate\Support\Facades\Route;
 
 // Public: proves the whole chain answers (browser → Vite or Caddy → Laravel);
 // shown on Profile (frontend/src/api/health.ts)
 Route::get('/health', fn () => response()->json(['status' => 'ok']))->name('health');
 
+// Public: which ways of signing in the sign-in screens offer
+Route::get('/auth/options', fn () => response()->json([
+    'passwords' => (bool) config('auth.password_accounts'),
+]));
+
 // Where Fortify's would be, with its guard and its limit per address
 Route::post('/auth/register', SignUpController::class)
-    ->middleware(['guest:'.config('fortify.guard'), 'throttle:fortify']);
+    ->middleware([RequirePasswordAccounts::class, 'guest:'.config('fortify.guard'), 'throttle:fortify']);
 
 // Limits per user (AppServiceProvider::configureRateLimiting()): `api` on
 // every route, tighter ones where a request costs disk or many rows
@@ -34,7 +40,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/user', [CurrentUserController::class, 'show']);
     Route::patch('/user/preferences', [CurrentUserController::class, 'updatePreferences']);
     Route::post('/user/verification-email', [EmailVerificationController::class, 'send'])->middleware('throttle:verification-emails');
-    Route::post('/user/password-link', [CurrentUserController::class, 'sendPasswordLink'])->middleware('throttle:password-emails');
+    Route::post('/user/password-link', [CurrentUserController::class, 'sendPasswordLink'])
+        ->middleware([RequirePasswordAccounts::class, 'throttle:password-emails']);
 
     // Everything else waits for it: 403 until then (EmailVerificationController)
     Route::middleware('verified')->group(function () {

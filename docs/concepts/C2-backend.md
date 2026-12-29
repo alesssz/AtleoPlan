@@ -33,6 +33,7 @@ The stack's rationale is in [D2.2](../design/D2-decisions.md#d22-stack), the tab
   - [C2.7.8 Signing in with Google](#c278-signing-in-with-google)
   - [C2.7.9 A disabled account is signed out at once](#c279-a-disabled-account-is-signed-out-at-once)
   - [C2.7.10 Confirming the address](#c2710-confirming-the-address)
+  - [C2.7.11 Google only: passwords off](#c2711-google-only-passwords-off)
 - [C2.8 Admin panel: Filament](#c28-admin-panel-filament)
   - [C2.8.1 The panel's language](#c281-the-panels-language)
   - [C2.8.2 The exercise library screen](#c282-the-exercise-library-screen)
@@ -589,7 +590,7 @@ Tables, columns, ids and delete behaviour are in [D3. Data model](../design/D3-d
 
 ## C2.7 Signing in: Sanctum
 
-**Fortify** handles the moments that change who is signed in (sign-in, sign-out, password reset), and sign-up is ours beside them ([C2.7.3](#c273-signing-up)); **Sanctum** recognises the user on every later request. Google sign-in is a third way in, through **Socialite** and two routes of ours ([C2.7.8](#c278-signing-in-with-google)); afterwards Sanctum sees an ordinary session. The React side: [C1.13](C1-frontend.md#c113-signing-in-and-forms).
+**Fortify** handles the moments that change who is signed in (sign-in, sign-out, password reset), and sign-up is ours beside them ([C2.7.3](#c273-signing-up)); **Sanctum** recognises the user on every later request. Google sign-in is a third way in, through **Socialite** and two routes of ours ([C2.7.8](#c278-signing-in-with-google)); afterwards Sanctum sees an ordinary session. In production it is the only one ([C2.7.11](#c2711-google-only-passwords-off)). The React side: [C1.13](C1-frontend.md#c113-signing-in-and-forms).
 
 ### C2.7.1 How a session works
 
@@ -823,6 +824,20 @@ GET  /api/user ───────────▶ { …, "email_verified": tru
 - **Sending it again:** `POST /api/user/verification-email`, 6 an hour per user (`verification-emails`, [C2.5.10](#c2510-rate-limits)); nothing is sent for an address already confirmed, with the same 204.
 - **Accounts made before this** count as confirmed from their creation (migration `count_existing_accounts_as_verified`); only development data existed.
 - **`EndSessions` assumes the `database` session driver,** the app's; with another, it would only change the remember token.
+
+### C2.7.11 Google only: passwords off
+
+Where no email is sent, production ([D2.6](../design/D2-decisions.md#d26-hosting)), an account made with a password could never confirm its address (C2.7.10), and a forgotten password could not be reset. `AUTH_PASSWORDS=false` (`config('auth.password_accounts')`, true by default) leaves Google as the only way in:
+
+| Route | Passwords off |
+|---|---|
+| `POST /api/auth/register`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`, `POST /api/user/password-link` | 404, as if the route did not exist (`RequirePasswordAccounts`) |
+| `POST /api/auth/login` | Works: an account that has a password still signs in with it, such as one made in tinker to try the production stack |
+| `GET /api/auth/options` | `{ "passwords": false }`, public: which screens the React app offers ([C1.13.2](C1-frontend.md#c1132-the-guards)) |
+
+- **One image for both:** the setting is read at each request, not at build time, so the app's build does not change with it.
+- **Fortify's two reset routes** get the middleware in `FortifyServiceProvider::boot()`, by name: Fortify's own provider has registered them by then.
+- **The admin panel's login** keeps its password form, which fails for an account with none, and its **Continue with Google**; an admin signed in on the app is signed in on the panel too, one origin sharing the session ([H6.2](../how-to/H6-deployment.md#h62-how-a-request-is-served)).
 
 ---
 
