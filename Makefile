@@ -309,7 +309,7 @@ prod-admin: ## On the server: make an account admin, after it has signed in once
 	@test -n "$(email)" || { echo 'Usage: make prod-admin email=<address>'; exit 1; }
 	$(PROD_ARTISAN) tinker --execute="App\\Models\\User::where('email', '$(email)')->firstOrFail()->forceFill(['is_admin' => true])->save(); echo 'Admin: $(email)'.PHP_EOL;"
 
-prod-backup: ## On the server: the database and the photos into backups/, a week kept (cron runs it every night)
+prod-backup: ## On the server: the database and the photos into backups/, the newest 5 kept (cron runs it every night)
 	deploy/backup.sh
 
 prod-restore: ## On the server: put back a backup of prod-backup, database and photos: make prod-restore stamp=20261224-033000 (asks first)
